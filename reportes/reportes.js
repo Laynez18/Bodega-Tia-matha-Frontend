@@ -3,6 +3,10 @@ import { api } from "../login/login.js";
 const badgeRegistros = document.getElementById("badgeRegistros");
 let totalRegistros = 0;
 
+// Filtros de fecha globales
+let filtroDesde = null;
+let filtroHasta = null;
+
 function fm(n) { return "S/ " + (n || 0).toFixed(2); }
 
 function irALoginLocalLocal(err) {
@@ -40,6 +44,24 @@ function actualizarBadge(n) {
   if (badgeRegistros) badgeRegistros.textContent = n + " registros";
 }
 
+/**
+ * Filtra un array de objetos por rango de fecha.
+ * El campoFecha debe ser una cadena ISO (YYYY-MM-DD o ISO completa).
+ */
+function filtrarPorFecha(datos, campoFecha, desde, hasta) {
+  if (!desde && !hasta) return datos;
+  return datos.filter(item => {
+    const valor = item[campoFecha];
+    if (!valor) return false;
+    const fecha = new Date(valor);
+    if (isNaN(fecha.getTime())) return false;
+    const fechaStr = fecha.toISOString().split("T")[0];
+    if (desde && fechaStr < desde) return false;
+    if (hasta && fechaStr > hasta) return false;
+    return true;
+  });
+}
+
 /* ============ RESUMEN GENERAL ============ */
 async function cargarResumen() {
   try {
@@ -49,8 +71,9 @@ async function cargarResumen() {
       api("GET", "/api/aperturas-caja").catch(() => [])
     ]);
 
-    const listaVentas = ventas || [];
-    const listaCompras = compras || [];
+    const listaVentas = filtrarPorFecha(ventas || [], "fVenta", filtroDesde, filtroHasta);
+    const listaCompras = filtrarPorFecha(compras || [], "fCompra", filtroDesde, filtroHasta);
+    const listaAperturas = filtrarPorFecha(aperturas || [], "fApertura", filtroDesde, filtroHasta);
 
     const totalVentas = listaVentas.reduce((s, v) => s + Number(v.total || 0), 0);
     const totalCompras = listaCompras.reduce((s, c) => s + Number(c.total || 0), 0);
@@ -80,7 +103,7 @@ async function cargarResumen() {
     // Tabla caja reciente
     const tbodyCaja = document.getElementById("tbody-resumen-caja");
     tbodyCaja.innerHTML = "";
-    (aperturas || []).slice(0, 5).forEach((a, i) => {
+    (listaAperturas || []).slice(0, 5).forEach((a, i) => {
       const tr = document.createElement("tr");
       tr.appendChild(celdaTexto(i + 1));
       tr.appendChild(celdaTexto(a.fApertura || ""));
@@ -93,7 +116,7 @@ async function cargarResumen() {
 
     actualizarBadge(listaVentas.length + listaCompras.length);
   } catch (err) {
-    if (!irALoginLocal(err)) console.error("Error cargando resumen:", err);
+    if (!irALoginLocalLocal(err)) console.error("Error cargando resumen:", err);
   }
 }
 
@@ -103,9 +126,10 @@ async function cargarVentas() {
   if (!tbody) return;
   try {
     const ventas = (await api("GET", "/api/ventas")) || [];
+    const filtradas = filtrarPorFecha(ventas, "fVenta", filtroDesde, filtroHasta);
     tbody.innerHTML = "";
-    if (!ventas.length) { filaVacia("ventas", 8, "No hay ventas registradas."); actualizarBadge(0); return; }
-    ventas.forEach((v, i) => {
+    if (!filtradas.length) { filaVacia("ventas", 8, "No hay ventas registradas en el rango seleccionado."); actualizarBadge(0); return; }
+    filtradas.forEach((v, i) => {
       const tr = document.createElement("tr");
       tr.appendChild(celdaTexto(i + 1));
       tr.appendChild(celdaTexto(v.fVenta || ""));
@@ -117,7 +141,7 @@ async function cargarVentas() {
       tr.appendChild(celdaTexto(v.nombreUsuario || "-"));
       tbody.appendChild(tr);
     });
-    actualizarBadge(ventas.length);
+    actualizarBadge(filtradas.length);
   } catch (err) {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
@@ -131,9 +155,10 @@ async function cargarCompras() {
   if (!tbody) return;
   try {
     const compras = (await api("GET", "/api/compras")) || [];
+    const filtradas = filtrarPorFecha(compras, "fCompra", filtroDesde, filtroHasta);
     tbody.innerHTML = "";
-    if (!compras.length) { filaVacia("compras", 7, "No hay compras registradas."); actualizarBadge(0); return; }
-    compras.forEach((c, i) => {
+    if (!filtradas.length) { filaVacia("compras", 7, "No hay compras registradas en el rango seleccionado."); actualizarBadge(0); return; }
+    filtradas.forEach((c, i) => {
       const tr = document.createElement("tr");
       tr.appendChild(celdaTexto(i + 1));
       tr.appendChild(celdaTexto(c.fCompra || ""));
@@ -144,7 +169,7 @@ async function cargarCompras() {
       tr.appendChild(celdaTexto(c.nombreUsuario || "-"));
       tbody.appendChild(tr);
     });
-    actualizarBadge(compras.length);
+    actualizarBadge(filtradas.length);
   } catch (err) {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='7' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
@@ -158,9 +183,10 @@ async function cargarCaja() {
   if (!tbody) return;
   try {
     const aperturas = (await api("GET", "/api/aperturas-caja")) || [];
+    const filtradas = filtrarPorFecha(aperturas, "fApertura", filtroDesde, filtroHasta);
     tbody.innerHTML = "";
-    if (!aperturas.length) { filaVacia("caja", 6, "No hay aperturas de caja registradas."); actualizarBadge(0); return; }
-    aperturas.forEach((a, i) => {
+    if (!filtradas.length) { filaVacia("caja", 6, "No hay aperturas de caja en el rango seleccionado."); actualizarBadge(0); return; }
+    filtradas.forEach((a, i) => {
       const abierta = a.situacion !== "C" && a.situacion !== "0";
       const tr = document.createElement("tr");
       tr.appendChild(celdaTexto(i + 1));
@@ -171,7 +197,7 @@ async function cargarCaja() {
       tr.appendChild(celdaTexto(abierta ? "Abierta" : "Cerrada"));
       tbody.appendChild(tr);
     });
-    actualizarBadge(aperturas.length);
+    actualizarBadge(filtradas.length);
   } catch (err) {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='6' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
@@ -185,9 +211,10 @@ async function cargarCreditos() {
   if (!tbody) return;
   try {
     const ventas = (await api("GET", "/api/ventas")) || [];
-    const creditos = ventas.filter(v => Number(v.saldo || 0) > 0);
+    const filtradas = filtrarPorFecha(ventas, "fVenta", filtroDesde, filtroHasta);
+    const creditos = filtradas.filter(v => Number(v.saldo || 0) > 0);
     tbody.innerHTML = "";
-    if (!creditos.length) { filaVacia("creditos", 7, "No hay créditos pendientes."); actualizarBadge(0); return; }
+    if (!creditos.length) { filaVacia("creditos", 7, "No hay créditos pendientes en el rango seleccionado."); actualizarBadge(0); return; }
     creditos.forEach((c, i) => {
       const tr = document.createElement("tr");
       tr.appendChild(celdaTexto(i + 1));
@@ -244,9 +271,10 @@ async function cargarKardex() {
   if (!tbody) return;
   try {
     const movimientos = (await api("GET", "/api/movimientos-inventario")) || [];
+    const filtrados = filtrarPorFecha(movimientos, "fMovimiento", filtroDesde, filtroHasta);
     tbody.innerHTML = "";
-    if (!movimientos.length) { filaVacia("kardex", 7, "No hay movimientos de inventario."); actualizarBadge(0); return; }
-    movimientos.forEach((m, i) => {
+    if (!filtrados.length) { filaVacia("kardex", 7, "No hay movimientos de inventario en el rango seleccionado."); actualizarBadge(0); return; }
+    filtrados.forEach((m, i) => {
       const tr = document.createElement("tr");
       tr.appendChild(celdaTexto(i + 1));
       tr.appendChild(celdaTexto(m.fMovimiento || ""));
@@ -257,7 +285,7 @@ async function cargarKardex() {
       tr.appendChild(celdaTexto(m.stockNuevo || 0));
       tbody.appendChild(tr);
     });
-    actualizarBadge(movimientos.length);
+    actualizarBadge(filtrados.length);
   } catch (err) {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='7' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
@@ -342,6 +370,39 @@ function prepararExportar() {
   });
 }
 
+/* ============ FILTROS DE FECHA ============ */
+function inicializarFiltros() {
+  const btnAplicar = document.getElementById("btnAplicarFiltro");
+  const btnLimpiar = document.getElementById("btnLimpiarFiltro");
+  const inputDesde = document.getElementById("reporte-desde");
+  const inputHasta = document.getElementById("reporte-hasta");
+
+  if (btnAplicar) {
+    btnAplicar.addEventListener("click", () => {
+      filtroDesde = inputDesde.value || null;
+      filtroHasta = inputHasta.value || null;
+      // Recargar la pestaña activa
+      const btnActivo = tabReportes.querySelector(".nav-link.active");
+      if (btnActivo && mapCarga[btnActivo.id]) {
+        mapCarga[btnActivo.id]();
+      }
+    });
+  }
+
+  if (btnLimpiar) {
+    btnLimpiar.addEventListener("click", () => {
+      inputDesde.value = "";
+      inputHasta.value = "";
+      filtroDesde = null;
+      filtroHasta = null;
+      const btnActivo = tabReportes.querySelector(".nav-link.active");
+      if (btnActivo && mapCarga[btnActivo.id]) {
+        mapCarga[btnActivo.id]();
+      }
+    });
+  }
+}
+
 /* ============ NAVEGACIÓN DE PESTAÑAS ============ */
 const tabReportes = document.getElementById("tabReportes");
 const mapCarga = {
@@ -369,3 +430,4 @@ if (btnActivo && mapCarga[btnActivo.id]) {
 }
 
 prepararExportar();
+inicializarFiltros();

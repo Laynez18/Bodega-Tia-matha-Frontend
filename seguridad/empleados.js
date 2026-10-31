@@ -11,6 +11,8 @@ const btnPaginaAnterior = document.getElementById("btn-pagina-anterior");
 const btnPaginaSiguiente = document.getElementById("btn-pagina-siguiente");
 const textoPagina = document.getElementById("texto-pagina-actual");
 
+console.log("[Empleados] JS cargado, modal encontrado:", !!modal);
+
 const CATALOGOS = [
   { ruta: "/api/tipos-identidad", select: "empleado-tipo-doc", id: ["idTipoIdentidad", "id"], texto: ["nTipoIdentidad", "nombre"] },
   { ruta: "/api/cargos", select: "empleado-cargo", id: ["idCargo", "id"], texto: ["nCargo", "nombre"] },
@@ -50,29 +52,31 @@ function irALogin(err) {
 }
 
 function llenarSelect(select, items, catalogo) {
+  if (!select) {
+    console.warn("[Empleados] Select no encontrado:", catalogo.select);
+    return;
+  }
   const placeholder = select.querySelector('option[value=""]');
   select.replaceChildren(placeholder);
   let tieneOpciones = false;
   items.forEach((item) => {
     const opcion = document.createElement("option");
-    opcion.value = leer(item, catalogo.id);
-    opcion.textContent = aTexto(leer(item, catalogo.texto));
-    select.appendChild(opcion);
-    tieneOpciones = true;
+    const valorItem = leer(item, catalogo.id);
+    const textoItem = aTexto(leer(item, catalogo.texto));
+    if (valorItem !== undefined && valorItem !== null) {
+      opcion.value = valorItem;
+      opcion.textContent = textoItem;
+      select.appendChild(opcion);
+      tieneOpciones = true;
+    }
   });
+  console.log("[Empleados] Cargado", catalogo.select, "->", tieneOpciones ? "opciones" : "sin opciones");
   if (!tieneOpciones) {
     if (catalogo.select === "empleado-tipo-doc") {
       [{ id: 1, texto: "DNI" }, { id: 2, texto: "Carnet de Extranjería" }, { id: 3, texto: "Pasaporte" }].forEach((o) => {
         const opcion = document.createElement("option");
         opcion.value = o.id;
         opcion.textContent = o.texto;
-        select.appendChild(opcion);
-      });
-    } else if (catalogo.select === "empleado-distrito") {
-      ["ICA", "PARCONA", "LA TINGUINA", "SUBTANJALLA", "PUEBLO NUEVO"].forEach((nombre, i) => {
-        const opcion = document.createElement("option");
-        opcion.value = i + 1;
-        opcion.textContent = nombre;
         select.appendChild(opcion);
       });
     } else if (catalogo.select === "empleado-cargo") {
@@ -96,11 +100,17 @@ function llenarSelect(select, items, catalogo) {
 async function cargarCatalogo(catalogo) {
   const select = document.getElementById(catalogo.select);
   try {
+    console.log("[Empleados] Solicitando", catalogo.ruta);
     const items = await api("GET", catalogo.ruta);
     llenarSelect(select, items || [], catalogo);
     return true;
   } catch (err) {
-    if (!irALogin(err)) console.error("No se pudo cargar " + catalogo.ruta, err.mensaje);
+    console.error("[Empleados] Error cargando", catalogo.ruta, "status:", err.status, "mensaje:", err.mensaje);
+    if (err.status === 0) {
+      mostrarError("No se pudo conectar con el backend. ¿Está el servidor en Render corriendo? Verifica la consola del navegador (F12).");
+    } else if (!irALogin(err)) {
+      mostrarError("No se pudo cargar " + catalogo.select + ": " + (err.mensaje || err.message) + " (status " + err.status + ")");
+    }
     return false;
   }
 }
@@ -110,6 +120,14 @@ let editando = null;
 let paginaActual = 0;
 const tamanoPagina = 20;
 let totalPaginas = 0;
+
+async function cargarCatalogos() {
+  if (catalogosCargados) return true;
+  console.log("[Empleados] Cargando catálogos...");
+  const resultados = await Promise.all(CATALOGOS.map(cargarCatalogo));
+  catalogosCargados = resultados.every(Boolean);
+  return catalogosCargados;
+}
 
 function celda(texto) {
   const td = document.createElement("td");
@@ -206,7 +224,7 @@ function actualizarControlesPaginacion() {
 }
 
 function asegurarOpcion(select, valor, texto) {
-  if (!valor) return;
+  if (!select || !valor) return;
   const existe = Array.from(select.options).some(o => o.value === String(valor));
   if (!existe) {
     const op = document.createElement("option");
@@ -216,10 +234,10 @@ function asegurarOpcion(select, valor, texto) {
   }
   select.value = String(valor);
 }
-function textoONulo(id) { return valor(id) || null; }
-function numeroONulo(id) { const v = valor(id); return v === "" ? null : Number(v); }
 
 function valor(id) { return document.getElementById(id).value.trim(); }
+function textoONulo(id) { return valor(id) || null; }
+function numeroONulo(id) { const v = valor(id); return v === "" ? null : Number(v); }
 
 function armarPayload() {
   return {
@@ -291,6 +309,7 @@ async function desactivarEmpleado(idEmp) {
 }
 
 function cargarDatosEdicion(emp) {
+  console.log("[Empleados] Cargando datos de edición:", emp);
   const persona = emp.persona || emp;
   const tipoDocSel = document.getElementById("empleado-tipo-doc");
   const cargoSel = document.getElementById("empleado-cargo");
@@ -319,6 +338,7 @@ function cargarDatosEdicion(emp) {
 }
 
 modal.addEventListener("show.bs.modal", async () => {
+  console.log("[Empleados] Modal show.bs.modal, editando:", editando);
   limpiarError();
   await cargarCatalogos();
   if (editando) {
@@ -340,6 +360,7 @@ modal.addEventListener("hidden.bs.modal", () => {
   form.reset();
   limpiarError();
   titulo.textContent = "Nuevo Empleado";
+  catalogosCargados = false;
 });
 
 btnGuardar.addEventListener("click", guardarEmpleado);
@@ -350,7 +371,8 @@ tbody.addEventListener("click", (e) => {
   const id = boton.dataset.id;
   if (boton.dataset.accion === "editar") {
     editando = id;
-    bootstrap.Modal.getOrCreateInstance(modal).show();
+    const modalInstance = bootstrap.Modal.getOrCreateInstance(modal);
+    modalInstance.show();
   } else if (boton.dataset.accion === "desactivar") {
     desactivarEmpleado(id);
   }
