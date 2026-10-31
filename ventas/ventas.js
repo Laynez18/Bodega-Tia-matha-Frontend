@@ -130,8 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
       llenarDatalist(document.getElementById("datalist-productos"), productos, c => c.id, c => c.nombre + " - S/ " + (c.precioVenta || 0));
       setupSearchInput(inputCliente, inputClienteId, clientes, c => c.id, c => c.nombrePersona + " (" + (c.nDocumento || "") + ")");
       setupSearchInput(inputProducto, inputProductoId, productos, c => c.id, c => c.nombre + " - S/ " + (c.precioVenta || 0));
-      await listarVentasDia();
-      await listarComprobantes();
+      await Promise.all([listarVentasDia(), listarComprobantes()]);
     } catch (err) {
       console.error("Error cargando datos iniciales:", err);
       if (!irALogin(err)) {

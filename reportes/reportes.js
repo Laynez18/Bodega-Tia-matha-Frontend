@@ -43,9 +43,10 @@ function actualizarBadge(n) {
 /* ============ RESUMEN GENERAL ============ */
 async function cargarResumen() {
   try {
-    const [ventas, compras] = await Promise.all([
+    const [ventas, compras, aperturas] = await Promise.all([
       api("GET", "/api/ventas").catch(() => []),
-      api("GET", "/api/compras").catch(() => [])
+      api("GET", "/api/compras").catch(() => []),
+      api("GET", "/api/aperturas-caja").catch(() => [])
     ]);
 
     const listaVentas = ventas || [];
@@ -79,21 +80,16 @@ async function cargarResumen() {
     // Tabla caja reciente
     const tbodyCaja = document.getElementById("tbody-resumen-caja");
     tbodyCaja.innerHTML = "";
-    try {
-      const aperturas = await api("GET", "/api/aperturas-caja").catch(() => []);
-      (aperturas || []).slice(0, 5).forEach((a, i) => {
-        const tr = document.createElement("tr");
-        tr.appendChild(celdaTexto(i + 1));
-        tr.appendChild(celdaTexto(a.fApertura || ""));
-        tr.appendChild(celdaTexto(a.fCierre || "-"));
-        tr.appendChild(celdaTexto(a.nombreUsuario || ""));
-        tr.appendChild(celdaTexto("Apertura"));
-        tr.appendChild(celdaTexto(fm(a.montoInicial)));
-        tbodyCaja.appendChild(tr);
-      });
-    } catch (e) {
-      tbodyCaja.innerHTML = "<tr><td colspan='6' class='text-center text-muted'>Sin datos de caja.</td></tr>";
-    }
+    (aperturas || []).slice(0, 5).forEach((a, i) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(celdaTexto(i + 1));
+      tr.appendChild(celdaTexto(a.fApertura || ""));
+      tr.appendChild(celdaTexto(a.fCierre || "-"));
+      tr.appendChild(celdaTexto(a.nombreUsuario || ""));
+      tr.appendChild(celdaTexto("Apertura"));
+      tr.appendChild(celdaTexto(fm(a.montoInicial)));
+      tbodyCaja.appendChild(tr);
+    });
 
     actualizarBadge(listaVentas.length + listaCompras.length);
   } catch (err) {

@@ -15,22 +15,25 @@ async function obtenerFechas() {
 
 async function cargarKPIs() {
   try {
-    // Ventas de hoy (misma fecha inicio=fin=hoy)
     const hoy = new Date().toISOString().split("T")[0];
-    const ventasHoy = await api("GET", `/api/reportes/ventas/resumen?fechaInicio=${hoy}&fechaFin=${hoy}`);
+    const [ventasHoyResp, productosResp, ventasResp] = await Promise.all([
+      api("GET", `/api/reportes/ventas/resumen?fechaInicio=${hoy}&fechaFin=${hoy}`),
+      api("GET", "/api/productos"),
+      api("GET", "/api/ventas")
+    ]);
+
+    const ventasHoy = ventasHoyResp || {};
     document.getElementById("kpi-ventas-hoy").textContent = "S/ " + (ventasHoy.montoTotal || 0).toFixed(2);
     document.getElementById("kpi-ventas-hoy-cambio").textContent = (ventasHoy.totalVentas || 0) + " venta(s) hoy";
 
-    // Productos en stock (sumar stock de todos los productos)
-    const productos = (await api("GET", "/api/productos")) || [];
+    const productos = productosResp || [];
     const totalStock = productos.reduce((s, p) => s + (p.stock || 0), 0);
     const bajoStock = productos.filter(p => (p.stock || 0) <= (p.stockMinimo || 0)).length;
     document.getElementById("kpi-productos-stock").textContent = totalStock;
     document.getElementById("kpi-productos-cambio").innerHTML =
       '<i class="bi bi-exclamation-triangle"></i> ' + bajoStock + " por reponer";
 
-    // Créditos / cuentas por cobrar (usando ventas con saldo pendiente)
-    const ventas = (await api("GET", "/api/ventas")) || [];
+    const ventas = ventasResp || [];
     const creditosPendientes = ventas.filter(v => (v.saldo || 0) > 0);
     const saldoTotal = creditosPendientes.reduce((s, c) => s + Number(c.saldo || 0), 0);
     document.getElementById("kpi-creditos").textContent = "S/ " + saldoTotal.toFixed(2);

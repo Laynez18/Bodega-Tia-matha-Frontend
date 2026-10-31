@@ -6,6 +6,10 @@ const btnGuardar = modal.querySelector(".modal-footer .btn-primary");
 const btnConstatarDni = document.getElementById("btnConstatarDni");
 const tbody = document.getElementById("tbody-empleados");
 const titulo = document.getElementById("modalNuevoEmpleadoLabel");
+const paginacion = document.getElementById("paginacion-empleados");
+const btnPaginaAnterior = document.getElementById("btn-pagina-anterior");
+const btnPaginaSiguiente = document.getElementById("btn-pagina-siguiente");
+const textoPagina = document.getElementById("texto-pagina-actual");
 
 const CATALOGOS = [
   { ruta: "/api/tipos-identidad", select: "empleado-tipo-doc", id: ["idTipoIdentidad", "id"], texto: ["nTipoIdentidad", "nombre"] },
@@ -56,7 +60,6 @@ function llenarSelect(select, items, catalogo) {
     select.appendChild(opcion);
     tieneOpciones = true;
   });
-  // Fallback por defecto si el backend no devolvió opciones
   if (!tieneOpciones) {
     if (catalogo.select === "empleado-tipo-doc") {
       [{ id: 1, texto: "DNI" }, { id: 2, texto: "Carnet de Extranjería" }, { id: 3, texto: "Pasaporte" }].forEach((o) => {
@@ -104,12 +107,9 @@ async function cargarCatalogo(catalogo) {
 
 let catalogosCargados = false;
 let editando = null;
-
-async function cargarCatalogos() {
-  if (catalogosCargados) return;
-  const resultados = await Promise.all(CATALOGOS.map(cargarCatalogo));
-  catalogosCargados = resultados.every(Boolean);
-}
+let paginaActual = 0;
+const tamanoPagina = 20;
+let totalPaginas = 0;
 
 function celda(texto) {
   const td = document.createElement("td");
@@ -128,7 +128,7 @@ function filaEmpleado(e, indice) {
   const idEmp = leer(e, ["idEmpleado", "id"]);
   const activo = leer(e, ["estado"]) !== "0";
 
-  tr.appendChild(celda(idEmp ?? indice + 1));
+  tr.appendChild(celda((paginaActual * tamanoPagina) + indice + 1));
   tr.appendChild(celda(aTexto(leer(persona, ["nDocumento"]))));
   tr.appendChild(celda(nombre));
   tr.appendChild(celda(aTexto(leer(e, ["cargo", "nCargo"]))));
@@ -163,17 +163,46 @@ function filaMensaje(texto) {
   return tr;
 }
 
-async function listarEmpleados() {
+function filaCargando() {
+  const tr = document.createElement("tr");
+  const td = celda("Cargando empleados...");
+  td.colSpan = 8;
+  td.className = "text-center text-muted py-4";
+  tr.appendChild(td);
+  return tr;
+}
+
+async function listarEmpleados(page = paginaActual) {
   try {
-    const empleados = await api("GET", "/api/empleados");
-    if (!empleados || !empleados.length) {
+    tbody.replaceChildren(filaCargando());
+    const respuesta = await api("GET", `/api/empleados?page=${page}&size=${tamanoPagina}`);
+    const empleados = respuesta.content || [];
+    const total = respuesta.totalPages || 0;
+    totalPaginas = total;
+    paginaActual = page;
+
+    actualizarControlesPaginacion();
+
+    if (!empleados || empleados.length === 0) {
       tbody.replaceChildren(filaMensaje("No hay empleados registrados."));
       return;
     }
-    tbody.replaceChildren(...empleados.map(filaEmpleado));
+    tbody.replaceChildren(...empleados.map((e, i) => filaEmpleado(e, i)));
   } catch (err) {
     if (!irALogin(err)) tbody.replaceChildren(filaMensaje(err.mensaje || "No se pudo cargar."));
   }
+}
+
+function actualizarControlesPaginacion() {
+  if (!paginacion) return;
+  if (totalPaginas <= 1) {
+    paginacion.classList.add("d-none");
+    return;
+  }
+  paginacion.classList.remove("d-none");
+  if (textoPagina) textoPagina.textContent = `Página ${paginaActual + 1} de ${totalPaginas}`;
+  if (btnPaginaAnterior) btnPaginaAnterior.disabled = paginaActual === 0;
+  if (btnPaginaSiguiente) btnPaginaSiguiente.disabled = paginaActual >= totalPaginas - 1;
 }
 
 function valor(id) { return document.getElementById(id).value.trim(); }
@@ -230,7 +259,7 @@ async function guardarEmpleado() {
     form.reset();
     bootstrap.Modal.getInstance(modal).hide();
     editando = null;
-    await listarEmpleados();
+    await listarEmpleados(paginaActual);
   } catch (err) {
     if (!irALogin(err)) mostrarError(err.mensaje || "No se pudo guardar el empleado.");
   } finally {
@@ -243,7 +272,7 @@ async function desactivarEmpleado(idEmp) {
   try {
     if (!tieneCsrf()) await yo();
     await api("DELETE", "/api/empleados/" + idEmp);
-    await listarEmpleados();
+    await listarEmpleados(paginaActual);
   } catch (err) {
     if (!irALogin(err)) alert(err.mensaje || "No se pudo desactivar el empleado.");
   }
@@ -308,6 +337,17 @@ tbody.addEventListener("click", (e) => {
   }
 });
 
+if (btnPaginaAnterior) {
+  btnPaginaAnterior.addEventListener("click", () => {
+    if (paginaActual > 0) listarEmpleados(paginaActual - 1);
+  });
+}
+if (btnPaginaSiguiente) {
+  btnPaginaSiguiente.addEventListener("click", () => {
+    if (paginaActual < totalPaginas - 1) listarEmpleados(paginaActual + 1);
+  });
+}
+
 function convertirFecha(fecha) {
   if (!fecha) return "";
   const partes = fecha.split("/");
@@ -350,15 +390,6 @@ async function constatarDni() {
   }
 }
 
-    limpiarError();
-  } catch (err) {
-    mostrarError(err.mensaje || "No se pudo constatar el DNI.");
-  } finally {
-    btnConstatarDni.disabled = false;
-    btnConstatarDni.innerHTML = textoOriginal;
-  }
-}
-
 btnConstatarDni.addEventListener("click", constatarDni);
 
-listarEmpleados();
+listarEmpleados(0);
