@@ -25,11 +25,10 @@ function mostrarResultado(datos) {
   resultado.style.display = "block";
 }
 
-async function consultarDni() {
-  const dni = inputDni.value.trim();
-  if (!dni) return;
+async function consultarFactiliza(path, valor) {
+  if (!valor) return;
   try {
-    const data = await api("GET", "/api/personas/consultar-dni/" + encodeURIComponent(dni));
+    const data = await api("GET", "/api/personas/consultar" + path + encodeURIComponent(valor));
     mostrarResultado(data && data.data ? data.data : data);
   } catch (err) {
     resultado.innerHTML = '<div class="text-danger">Error: ' + (err.mensaje || err.message) + "</div>";
@@ -37,16 +36,12 @@ async function consultarDni() {
   }
 }
 
+async function consultarDni() {
+  await consultarFactiliza("-dni/", inputDni.value.trim());
+}
+
 async function consultarRuc() {
-  const ruc = inputRuc.value.trim();
-  if (!ruc) return;
-  try {
-    const data = await api("GET", "/api/personas/consultar-ruc/" + encodeURIComponent(ruc));
-    mostrarResultado(data && data.data ? data.data : data);
-  } catch (err) {
-    resultado.innerHTML = '<div class="text-danger">Error: ' + (err.mensaje || err.message) + "</div>";
-    resultado.style.display = "block";
-  }
+  await consultarFactiliza("-ruc/", inputRuc.value.trim());
 }
 
 if (btnDni) btnDni.addEventListener("click", consultarDni);

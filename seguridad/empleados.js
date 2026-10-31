@@ -330,9 +330,9 @@ async function constatarDni() {
     if (!data || !data.success || !data.data) throw new Error(data && data.message ? data.message : "No se encontraron datos para ese DNI.");
     const d = data.data;
     document.getElementById("empleado-nombre").value = d.nombres || "";
-    document.getElementById("empleado-ap-paterno").value = d.apellidoPaterno || "";
-    document.getElementById("empleado-ap-materno").value = d.apellidoMaterno || "";
-    document.getElementById("empleado-nacimiento").value = convertirFecha(d.fechaNacimiento) || "";
+    document.getElementById("empleado-ap-paterno").value = d.apellido_paterno || "";
+    document.getElementById("empleado-ap-materno").value = d.apellido_materno || "";
+    document.getElementById("empleado-nacimiento").value = convertirFecha(d.fecha_nacimiento) || "";
     document.getElementById("empleado-genero").value = d.sexo || "";
     document.getElementById("empleado-direccion").value = d.direccion || "";
 
@@ -341,6 +341,14 @@ async function constatarDni() {
       const opcion = Array.from(selectDistrito.options).find((o) => o.textContent.toUpperCase().includes(d.distrito.toUpperCase()));
       if (opcion) selectDistrito.value = opcion.value;
     }
+    limpiarError();
+  } catch (err) {
+    mostrarError(err.mensaje || "No se pudo constatar el DNI.");
+  } finally {
+    btnConstatarDni.disabled = false;
+    btnConstatarDni.innerHTML = textoOriginal;
+  }
+}
 
     limpiarError();
   } catch (err) {

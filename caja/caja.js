@@ -3,6 +3,7 @@ import { api, tieneCsrf, yo } from "../login/login.js";
 document.addEventListener("DOMContentLoaded", () => {
   let cajas = [];
   let aperturas = [];
+  let idUsuarioSesion = null;
 
   const tbodyAperturas = document.querySelector("#pane-apertura tbody");
   const btnAperturar = document.getElementById("btnAperturarCaja");
@@ -21,6 +22,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return false;
   }
 
+  async function obtenerIdUsuario() {
+    try {
+      const sesion = await yo();
+      idUsuarioSesion = sesion.idUsuario;
+    } catch (e) { idUsuarioSesion = null; }
+  }
+
   async function cargarCajas() {
     try {
       cajas = (await api("GET", "/api/cajas")) || [];
@@ -32,6 +40,12 @@ document.addEventListener("DOMContentLoaded", () => {
         selectCaja.appendChild(o);
       });
     } catch (e) { console.error("Error cargando cajas:", e); }
+  }
+
+  function escapeHtml(texto) {
+    const div = document.createElement("div");
+    div.textContent = texto === null || texto === undefined ? "" : texto;
+    return div.innerHTML;
   }
 
   async function cargarAperturas() {
@@ -46,18 +60,45 @@ document.addEventListener("DOMContentLoaded", () => {
       aperturas.forEach((a, i) => {
         const abierta = a.situacion !== "C" && a.situacion !== "0";
         const tr = document.createElement("tr");
-        tr.innerHTML =
-          "<td>" + (i + 1) + "</td>" +
-          "<td>" + (a.nombreUsuario || "") + "</td>" +
-          "<td>" + (a.fApertura || "") + "</td>" +
-          "<td>" + (a.fCierre || "-") + "</td>" +
-          "<td>" + fm(a.montoInicial) + "</td>" +
-          "<td><span class='badge " + (abierta ? "text-bg-success" : "text-bg-secondary") + "'>" + (abierta ? "Abierta" : "Cerrada") + "</span></td>" +
-          "<td>" +
-          (abierta
-            ? '<button class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#modalCerrarCaja" onclick="abrirCierre(' + a.id + ')"><i class="bi bi-lock"></i> Cerrar</button>'
-            : '<button class="btn btn-outline-secondary btn-sm" disabled><i class="bi bi-lock-fill"></i></button>') +
-          "</td>";
+
+        const tdNum = document.createElement("td"); tdNum.textContent = i + 1;
+        const tdUsuario = document.createElement("td"); tdUsuario.textContent = escapeHtml(a.nombreUsuario);
+        const tdFAp = document.createElement("td"); tdFAp.textContent = a.fApertura || "";
+        const tdFCie = document.createElement("td"); tdFCie.textContent = a.fCierre || "-";
+        const tdMonto = document.createElement("td"); tdMonto.textContent = fm(a.montoInicial);
+        const tdEstado = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "badge " + (abierta ? "text-bg-success" : "text-bg-secondary");
+        badge.textContent = abierta ? "Abierta" : "Cerrada";
+        tdEstado.appendChild(badge);
+        const tdAccion = document.createElement("td");
+        const contenedor = document.createElement("div");
+        contenedor.className = "d-flex gap-1";
+        if (abierta) {
+          const btnCerrar = document.createElement("button");
+          btnCerrar.className = "btn btn-warning btn-sm";
+          btnCerrar.setAttribute("data-bs-toggle", "modal");
+          btnCerrar.setAttribute("data-bs-target", "#modalCerrarCaja");
+          btnCerrar.dataset.idApertura = a.id;
+          btnCerrar.innerHTML = '<i class="bi bi-lock"></i> Cerrar';
+          btnCerrar.addEventListener("click", () => { window.idAperturaSeleccionada = a.id; });
+          contenedor.appendChild(btnCerrar);
+        } else {
+          const btnDes = document.createElement("button");
+          btnDes.className = "btn btn-outline-secondary btn-sm";
+          btnDes.disabled = true;
+          btnDes.innerHTML = '<i class="bi bi-lock-fill"></i>';
+          contenedor.appendChild(btnDes);
+        }
+        tdAccion.appendChild(contenedor);
+
+        tr.appendChild(tdNum);
+        tr.appendChild(tdUsuario);
+        tr.appendChild(tdFAp);
+        tr.appendChild(tdFCie);
+        tr.appendChild(tdMonto);
+        tr.appendChild(tdEstado);
+        tr.appendChild(tdAccion);
         tbodyAperturas.appendChild(tr);
       });
     } catch (err) {
@@ -67,8 +108,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  window.abrirCierre = function(idApertura) {
-    btnCerrar.onclick = async () => {
+  const btnCerrarModal = document.getElementById("btnCerrarCaja");
+  if (btnCerrarModal) {
+    btnCerrarModal.addEventListener("click", async () => {
+      const idApertura = window.idAperturaSeleccionada;
+      if (!idApertura) { alert("No se seleccionó ninguna apertura."); return; }
       const montoDecl = inputMontoDeclarado.value.trim();
       const obs = inputObservacion.value.trim();
       if (!montoDecl) { alert("Ingrese el monto declarado."); return; }
@@ -83,12 +127,13 @@ document.addEventListener("DOMContentLoaded", () => {
         modalInst.hide();
         inputMontoDeclarado.value = "";
         inputObservacion.value = "";
+        window.idAperturaSeleccionada = null;
         await cargarAperturas();
       } catch (err) {
         if (!irALoginLocal(err)) alert(err.mensaje || "No se pudo cerrar la caja.");
       }
-    };
-  };
+    });
+  }
 
   if (btnAperturar) {
     btnAperturar.addEventListener("click", async () => {
@@ -97,11 +142,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const numeroTurno = inputTurno ? inputTurno.value : "";
       if (!idCaja) { alert("Seleccione una caja."); return; }
       if (!montoInicial || Number(montoInicial) < 0) { alert("Ingrese monto inicial válido."); return; }
+      if (!idUsuarioSesion) {
+        await obtenerIdUsuario();
+        if (!idUsuarioSesion) { alert("No se pudo identificar el usuario de sesión."); return; }
+      }
       try {
         if (!tieneCsrf()) await yo();
         await api("POST", "/api/aperturas-caja", {
           idCaja: Number(idCaja),
-          idUsuario: 1,
+          idUsuario: idUsuarioSesion,
           numeroTurno: numeroTurno,
           montoInicial: Number(montoInicial),
           observacion: ""
@@ -116,6 +165,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  cargarCajas();
-  cargarAperturas();
+  obtenerIdUsuario().then(() => {
+    cargarCajas();
+    cargarAperturas();
+  });
 });

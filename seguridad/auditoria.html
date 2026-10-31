@@ -160,7 +160,7 @@
               </li>
               <li><hr class="dropdown-divider" /></li>
               <li>
-                <a class="dropdown-item" href="#"
+                <a class="dropdown-item" href="#" onclick="event.preventDefault(); window.cerrarSesion();"
                   ><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a
                 >
               </li>
@@ -334,6 +334,7 @@
     <script>
       // El acordeón se gestiona desde assets/inject-sidebar.js
     </script>
+    <script type="module" src="./auditoria.js"></script>
     <script type="module" src="../assets/sesion.js"></script>
     <script type="module" src="../assets/verificar-sesion.js"></script>
   </body>
