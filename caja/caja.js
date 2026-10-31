@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let cajas = [];
   let aperturas = [];
   let idUsuarioSesion = null;
+  let permisosSesion = [];
 
   const tbodyAperturas = document.querySelector("#pane-apertura tbody");
   const btnAperturar = document.getElementById("btnAperturarCaja");
@@ -21,12 +22,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
     return false;
   }
+  function puede(permiso) {
+    return permisosSesion.includes(permiso) || permisosSesion.includes("*");
+  }
 
-  async function obtenerIdUsuario() {
+  async function obtenerSesion() {
     try {
       const sesion = await yo();
       idUsuarioSesion = sesion.idUsuario;
-    } catch (e) { idUsuarioSesion = null; }
+      permisosSesion = sesion.permisos || [];
+    } catch (e) { idUsuarioSesion = null; permisosSesion = []; }
   }
 
   async function cargarCajas() {
@@ -46,6 +51,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const div = document.createElement("div");
     div.textContent = texto === null || texto === undefined ? "" : texto;
     return div.innerHTML;
+  }
+
+  function puedeCerrar(apertura) {
+    const esDueno = apertura.idUsuario && apertura.idUsuario === idUsuarioSesion;
+    const esAdmin = puede("SEG_USUARIO") || puede("SEG_ROL");
+    return esDueno || esAdmin;
   }
 
   async function cargarAperturas() {
@@ -74,7 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const tdAccion = document.createElement("td");
         const contenedor = document.createElement("div");
         contenedor.className = "d-flex gap-1";
-        if (abierta) {
+        if (abierta && puedeCerrar(a)) {
           const btnCerrar = document.createElement("button");
           btnCerrar.className = "btn btn-warning btn-sm";
           btnCerrar.setAttribute("data-bs-toggle", "modal");
@@ -83,6 +94,13 @@ document.addEventListener("DOMContentLoaded", () => {
           btnCerrar.innerHTML = '<i class="bi bi-lock"></i> Cerrar';
           btnCerrar.addEventListener("click", () => { window.idAperturaSeleccionada = a.id; });
           contenedor.appendChild(btnCerrar);
+        } else if (abierta) {
+          const btnNo = document.createElement("button");
+          btnNo.className = "btn btn-outline-secondary btn-sm";
+          btnNo.disabled = true;
+          btnNo.title = "Solo quien abrio la caja o un administrador puede cerrarla";
+          btnNo.innerHTML = '<i class="bi bi-lock"></i> Cerrar';
+          contenedor.appendChild(btnNo);
         } else {
           const btnDes = document.createElement("button");
           btnDes.className = "btn btn-outline-secondary btn-sm";
@@ -143,7 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!idCaja) { alert("Seleccione una caja."); return; }
       if (!montoInicial || Number(montoInicial) < 0) { alert("Ingrese monto inicial válido."); return; }
       if (!idUsuarioSesion) {
-        await obtenerIdUsuario();
+        await obtenerSesion();
         if (!idUsuarioSesion) { alert("No se pudo identificar el usuario de sesión."); return; }
       }
       try {
@@ -165,7 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  obtenerIdUsuario().then(() => {
+  obtenerSesion().then(() => {
     cargarCajas();
     cargarAperturas();
   });
