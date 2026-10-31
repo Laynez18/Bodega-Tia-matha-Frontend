@@ -205,9 +205,21 @@ function actualizarControlesPaginacion() {
   if (btnPaginaSiguiente) btnPaginaSiguiente.disabled = paginaActual >= totalPaginas - 1;
 }
 
-function valor(id) { return document.getElementById(id).value.trim(); }
+function asegurarOpcion(select, valor, texto) {
+  if (!valor) return;
+  const existe = Array.from(select.options).some(o => o.value === String(valor));
+  if (!existe) {
+    const op = document.createElement("option");
+    op.value = valor;
+    op.textContent = texto || valor;
+    select.appendChild(op);
+  }
+  select.value = String(valor);
+}
 function textoONulo(id) { return valor(id) || null; }
 function numeroONulo(id) { const v = valor(id); return v === "" ? null : Number(v); }
+
+function valor(id) { return document.getElementById(id).value.trim(); }
 
 function armarPayload() {
   return {
@@ -280,19 +292,25 @@ async function desactivarEmpleado(idEmp) {
 
 function cargarDatosEdicion(emp) {
   const persona = emp.persona || emp;
-  document.getElementById("empleado-tipo-doc").value = leer(persona, ["idTipoIdentidad"]) ?? "";
+  const tipoDocSel = document.getElementById("empleado-tipo-doc");
+  const cargoSel = document.getElementById("empleado-cargo");
+  const contratoSel = document.getElementById("empleado-contrato");
+  const distritoSel = document.getElementById("empleado-distrito");
+  const generoSel = document.getElementById("empleado-genero");
+
+  asegurarOpcion(tipoDocSel, leer(persona, ["idTipoIdentidad"]), "");
   document.getElementById("empleado-documento").value = aTexto(leer(persona, ["nDocumento"]));
   document.getElementById("empleado-nombre").value = aTexto(leer(persona, ["nombre"]));
   document.getElementById("empleado-ap-paterno").value = aTexto(leer(persona, ["apPaterno"]));
   document.getElementById("empleado-ap-materno").value = aTexto(leer(persona, ["apMaterno"]));
   document.getElementById("empleado-nacimiento").value = leer(persona, ["fNacimiento"]) || "";
-  document.getElementById("empleado-genero").value = leer(persona, ["genero"]) || "";
+  asegurarOpcion(generoSel, leer(persona, ["genero"]), "");
   document.getElementById("empleado-celular").value = aTexto(leer(persona, ["celular"]));
   document.getElementById("empleado-email").value = aTexto(leer(persona, ["email"]));
   document.getElementById("empleado-direccion").value = aTexto(leer(persona, ["direccion"]));
-  document.getElementById("empleado-distrito").value = leer(persona, ["idDistrito"]) ?? "";
-  document.getElementById("empleado-cargo").value = leer(emp, ["idCargo"]) ?? "";
-  document.getElementById("empleado-contrato").value = leer(emp, ["idContrato"]) ?? "";
+  asegurarOpcion(distritoSel, leer(persona, ["idDistrito"]), "");
+  asegurarOpcion(cargoSel, leer(emp, ["idCargo"]), "");
+  asegurarOpcion(contratoSel, leer(emp, ["idContrato"]), "");
   document.getElementById("empleado-turno").value = aTexto(leer(emp, ["turno"]));
   document.getElementById("empleado-salario").value = leer(emp, ["salario"]) || "";
   document.getElementById("empleado-fondo-pension").value = aTexto(leer(emp, ["fondoPension"]));
@@ -300,16 +318,17 @@ function cargarDatosEdicion(emp) {
   document.getElementById("empleado-essalud").value = aTexto(leer(emp, ["essalud"]));
 }
 
-modal.addEventListener("show.bs.modal", () => {
+modal.addEventListener("show.bs.modal", async () => {
   limpiarError();
-  cargarCatalogos();
+  await cargarCatalogos();
   if (editando) {
     titulo.textContent = "Editar Empleado";
-    api("GET", "/api/empleados/" + editando).then(emp => {
+    try {
+      const emp = await api("GET", "/api/empleados/" + editando);
       cargarDatosEdicion(emp);
-    }).catch(err => {
+    } catch (err) {
       if (!irALogin(err)) mostrarError(err.mensaje || "No se pudo cargar el empleado.");
-    });
+    }
   } else {
     titulo.textContent = "Nuevo Empleado";
     form.reset();
