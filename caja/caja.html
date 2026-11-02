@@ -123,7 +123,7 @@
               aria-expanded="false"
             >
               <i class="bi bi-person-circle fs-4 me-2"></i>
-              <strong>ADMIN</strong>
+              <strong data-usuario-nombre>ADMIN</strong>
             </a>
             <ul class="dropdown-menu dropdown-menu-dark">
               <li>
@@ -229,25 +229,6 @@
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>1</td>
-                        <td>CAJERO01</td>
-                        <td>02/09/2026 08:00</td>
-                        <td>-</td>
-                        <td>S/ 200.00</td>
-                        <td>
-                          <span class="badge text-bg-success">Abierta</span>
-                        </td>
-                        <td>
-                          <button
-                            class="btn btn-warning btn-sm"
-                            data-bs-toggle="modal"
-                            data-bs-target="#modalCerrarCaja"
-                          >
-                            <i class="bi bi-lock"></i> Cerrar
-                          </button>
-                        </td>
-                      </tr>
                     </tbody>
                   </table>
                 </div>
@@ -530,9 +511,9 @@
       </div>
     </div>
 
-    <script src="/assets/theme.js"></script>
-    <script src="/assets/inject-sidebar.js"></script>
-    <script src="/assets/navegacion-persistente.js"></script>
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/inject-sidebar.js"></script>
+    <script src="../assets/navegacion-persistente.js"></script>
     <script>
       (function () {
         var modal = document.getElementById("modalAbrirCaja");
@@ -554,9 +535,9 @@
       // El acordeón se gestiona desde assets/inject-sidebar.js
     </script>
     
-    <script type="module" src="/caja/caja.js"></script>
-    <script src="/assets/pestanas.js"></script>
-    <script type="module" src="/assets/sesion.js"></script>
-    <script type="module" src="/assets/verificar-sesion.js"></script>
+    <script type="module" src="./caja.js"></script>
+    <script src="../assets/pestanas.js"></script>
+    <script type="module" src="../assets/sesion.js"></script>
+    <script type="module" src="../assets/verificar-sesion.js"></script>
   </body>
 </html>

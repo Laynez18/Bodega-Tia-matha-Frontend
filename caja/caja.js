@@ -138,8 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!tieneCsrf()) await yo();
         await api("PUT", "/api/aperturas-caja/" + idApertura, {
           montoDeclarado: Number(montoDecl),
-          observacion: obs,
-          situacion: "C"
+          observacion: obs
         });
         const modalInst = bootstrap.Modal.getInstance(modalCerrar);
         modalInst.hide();

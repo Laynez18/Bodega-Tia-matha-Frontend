@@ -1,3 +1,5 @@
+import { aplicarNombreUsuario } from './verificar-sesion.js';
+
 (async function() {
   try {
     var contenedor = document.getElementById('sidebar-contenedor');
@@ -97,6 +99,14 @@
 
     initAcordeon();
     restaurarAcordeon();
+
+    // Actualizar nombre de usuario una vez el sidebar esté inyectado
+    try {
+      const sesionMod = await import('../login/login.js');
+      if (sesionMod.yo) {
+        sesionMod.yo().then(aplicarNombreUsuario).catch(() => {});
+      }
+    } catch (e) {}
 
     // Restaurar scroll guardado
     var scrollGuardado = sessionStorage.getItem(SCROLL_KEY);
