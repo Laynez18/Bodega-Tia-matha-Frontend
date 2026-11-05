@@ -2,7 +2,7 @@
 const URL_DESARROLLO = "http://127.0.0.1:8080";
 const URL_PRODUCCION = "https://bodega-tia-matha-backend.onrender.com";
 
-export const API_KEY = (typeof window !== "undefined" && window.__API_KEY__) || "Codigo_API";
+export const API_KEY = (typeof window !== "undefined" && window.__API_KEY__) || "ESTENOESELTOKEN";
 
 function esEntornoDesarrollo() {
   const host = window.location.hostname;

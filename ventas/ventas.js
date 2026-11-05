@@ -1,4 +1,5 @@
 import { api, tieneCsrf, yo } from "../login/login.js";
+import { setBtnLoading } from "../assets/btn-loading.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   let clientes = [];
@@ -310,7 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }))
       };
 
-      btnGuardarVenta.disabled = true;
+      setBtnLoading(btnGuardarVenta, true, "Guardando venta...");
       try {
         if (!tieneCsrf()) await yo();
         await api("POST", "/api/ventas", payload);
@@ -324,7 +325,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (err) {
         if (!irALogin(err)) mostrarAlerta(alertaVenta, err.mensaje || "No se pudo registrar la venta.");
       } finally {
-        btnGuardarVenta.disabled = false;
+        setBtnLoading(btnGuardarVenta, false);
       }
     });
   }
@@ -459,7 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const payload = { idVenta: Number(idVenta), numero, serie };
       const url = tipo === "boleta" ? "/api/boletas/venta/" + idVenta : "/api/facturas/venta/" + idVenta;
 
-      btnGuardarComp.disabled = true;
+      setBtnLoading(btnGuardarComp, true, "Emitiendo comprobante...");
       try {
         if (!tieneCsrf()) await yo();
         await api("POST", url, payload);
@@ -469,7 +470,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (err) {
         if (!irALogin(err)) mostrarAlerta(alertaComp, err.mensaje || "No se pudo emitir el comprobante.");
       } finally {
-        btnGuardarComp.disabled = false;
+        setBtnLoading(btnGuardarComp, false);
       }
     });
   }

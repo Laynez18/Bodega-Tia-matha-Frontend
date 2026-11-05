@@ -1,4 +1,5 @@
 import { api, tieneCsrf, yo } from "../login/login.js";
+import { setBtnLoading } from "../assets/btn-loading.js";
 
 const modal = document.getElementById("modalNuevoEmpleado");
 const form = modal.querySelector("form");
@@ -242,7 +243,7 @@ async function guardarEmpleado() {
   const errores = validar(payload);
   if (errores.length) { mostrarError(errores.join(" ")); return; }
 
-  btnGuardar.disabled = true;
+  setBtnLoading(btnGuardar, true, "Guardando empleado...");
   try {
     if (!tieneCsrf()) await yo();
     if (editando) {
@@ -257,7 +258,7 @@ async function guardarEmpleado() {
   } catch (err) {
     if (!irALogin(err)) mostrarError(err.mensaje || "No se pudo guardar el empleado.");
   } finally {
-    btnGuardar.disabled = false;
+    setBtnLoading(btnGuardar, false);
   }
 }
 

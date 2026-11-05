@@ -1,4 +1,5 @@
 import { api, tieneCsrf, yo } from "../login/login.js";
+import { setBtnLoading } from "../assets/btn-loading.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   let proveedores = [];
@@ -334,7 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }))
       };
 
-      btnGuardarCompra.disabled = true;
+      setBtnLoading(btnGuardarCompra, true, "Guardando compra...");
       try {
         if (!tieneCsrf()) await yo();
         await api("POST", "/api/compras", payload);
@@ -347,7 +348,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (err) {
         if (!irALogin(err)) mostrarAlerta(alerta, err.mensaje || "No se pudo registrar la compra.");
       } finally {
-        btnGuardarCompra.disabled = false;
+        setBtnLoading(btnGuardarCompra, false);
       }
     });
   }

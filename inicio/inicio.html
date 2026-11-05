@@ -15,6 +15,7 @@
     <link href="../assets/fonts.css" rel="stylesheet" />
     <link href="../assets/themes.css" rel="stylesheet" />
     <link href="../assets/global.css" rel="stylesheet" />
+<link href="../assets/style-modular.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
       (function () {
@@ -127,7 +128,7 @@
               aria-expanded="false"
             >
               <i class="bi bi-person-circle fs-4 me-2"></i>
-              <strong>ADMIN</strong>
+              <strong data-usuario-nombre>ADMIN</strong>
             </a>
             <ul class="dropdown-menu dropdown-menu-dark">
               <li>
@@ -177,70 +178,70 @@
         </div>
 
         <div class="row g-4 mb-4">
-          <div class="col-md-3">
-            <div class="card kpi-card">
-              <div class="kpi-accent bg-primary"></div>
-              <div class="card-body d-flex align-items-center gap-3">
-                <div class="kpi-icon bg-primary-soft">
+          <div class="col-md-6 col-lg-3">
+            <div class="card-kpi fade-in">
+              <div class="card-kpi-header">
+                <div class="card-kpi-icono card-kpi-icono-rojo">
                   <i class="bi bi-cash-coin"></i>
                 </div>
-                <div>
-                  <div class="text-muted small">Ventas de hoy</div>
-                  <div id="kpi-ventas-hoy" class="fs-4 fw-bold">S/ 0.00</div>
-                  <div id="kpi-ventas-hoy-cambio" class="text-success small">
-                    <i class="bi bi-arrow-up"></i> --%
-                  </div>
+                <span class="badge badge-rojo-soft">Hoy</span>
+              </div>
+              <div class="card-kpi-body">
+                <p class="kpi-label">Ventas del día</p>
+                <p class="kpi-valor kpi-valor-rojo" id="kpi-ventas-hoy">S/ 0.00</p>
+                <div class="kpi-tendencia positiva" id="kpi-ventas-hoy-cambio">
+                  <i class="bi bi-arrow-up"></i> <span>--%</span>
                 </div>
               </div>
             </div>
           </div>
-          <div class="col-md-3">
-            <div class="card kpi-card">
-              <div class="kpi-accent bg-success"></div>
-              <div class="card-body d-flex align-items-center gap-3">
-                <div class="kpi-icon bg-success-soft">
+          <div class="col-md-6 col-lg-3">
+            <div class="card-kpi fade-in">
+              <div class="card-kpi-header">
+                <div class="card-kpi-icono card-kpi-icono-verde">
                   <i class="bi bi-wallet2"></i>
                 </div>
-                <div>
-                  <div class="text-muted small">Caja abierta</div>
-                  <div id="kpi-caja-abierta" class="fs-4 fw-bold">S/ 0.00</div>
-                  <div id="kpi-caja-cambio" class="text-info small">
-                    <i class="bi bi-circle-fill"></i> --
-                  </div>
+                <span class="badge badge-verde-soft">Activo</span>
+              </div>
+              <div class="card-kpi-body">
+                <p class="kpi-label">Caja abierta</p>
+                <p class="kpi-valor kpi-valor-rojo" id="kpi-caja-abierta">S/ 0.00</p>
+                <div class="kpi-tendencia neutra" id="kpi-caja-cambio">
+                  <i class="bi bi-circle-fill"></i> <span>--</span>
                 </div>
               </div>
             </div>
           </div>
-          <div class="col-md-3">
-            <div class="card kpi-card">
-              <div class="kpi-accent bg-warning"></div>
-              <div class="card-body d-flex align-items-center gap-3">
-                <div class="kpi-icon bg-warning-soft">
+          <div class="col-md-6 col-lg-3">
+            <div class="card-kpi fade-in">
+              <div class="card-kpi-header">
+                <div class="card-kpi-icono card-kpi-icono-amarillo">
                   <i class="bi bi-box-seam"></i>
                 </div>
-                <div>
-                  <div class="text-muted small">Productos en stock</div>
-                  <div id="kpi-productos-stock" class="fs-4 fw-bold">0</div>
-                  <div id="kpi-productos-cambio" class="text-danger small">
-                    <i class="bi bi-exclamation-triangle"></i> -- por reponer
-                  </div>
+                <span class="badge badge-amarillo-soft">Stock</span>
+              </div>
+              <div class="card-kpi-body">
+                <p class="kpi-label">Productos en stock</p>
+                <p class="kpi-valor kpi-valor-rojo" id="kpi-productos-stock">0</p>
+                <div class="kpi-tendencia negativa" id="kpi-productos-cambio">
+                  <i class="bi bi-exclamation-triangle"></i> <span>-- por reponer</span>
                 </div>
               </div>
             </div>
           </div>
-          <div class="col-md-3">
-            <div class="card kpi-card">
-              <div class="kpi-accent bg-danger"></div>
-              <div class="card-body d-flex align-items-center gap-3">
-                <div class="kpi-icon bg-danger-soft">
+          <div class="col-md-6 col-lg-3">
+            <div class="card-kpi fade-in">
+              <div class="card-kpi-header">
+                <div class="card-kpi-icono card-kpi-icono-azul">
                   <i class="bi bi-credit-card"></i>
                 </div>
-                <div>
-                  <div class="text-muted small">Cuentas por cobrar</div>
-                  <div id="kpi-creditos" class="fs-4 fw-bold">S/ 0.00</div>
-                  <div id="kpi-creditos-cambio" class="text-danger small">
-                    <i class="bi bi-person-circle"></i> -- clientes
-                  </div>
+                <span class="badge badge-rojo-soft">Pendiente</span>
+              </div>
+              <div class="card-kpi-body">
+                <p class="kpi-label">Cuentas por cobrar</p>
+                <p class="kpi-valor kpi-valor-rojo" id="kpi-creditos">S/ 0.00</p>
+                <div class="kpi-tendencia negativa" id="kpi-creditos-cambio">
+                  <i class="bi bi-person-circle"></i> <span>-- clientes</span>
                 </div>
               </div>
             </div>

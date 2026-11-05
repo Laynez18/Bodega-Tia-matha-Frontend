@@ -24,21 +24,22 @@ async function cargarKPIs() {
 
     const ventasHoy = ventasHoyResp || {};
     document.getElementById("kpi-ventas-hoy").textContent = "S/ " + (ventasHoy.montoTotal || 0).toFixed(2);
-    document.getElementById("kpi-ventas-hoy-cambio").textContent = (ventasHoy.totalVentas || 0) + " venta(s) hoy";
+    document.getElementById("kpi-ventas-hoy-cambio").innerHTML =
+      '<i class="bi bi-arrow-up"></i> <span>' + (ventasHoy.totalVentas || 0) + " venta(s) hoy</span>";
 
     const productos = productosResp || [];
     const totalStock = productos.reduce((s, p) => s + (p.stock || 0), 0);
     const bajoStock = productos.filter(p => (p.stock || 0) <= (p.stockMinimo || 0)).length;
     document.getElementById("kpi-productos-stock").textContent = totalStock;
     document.getElementById("kpi-productos-cambio").innerHTML =
-      '<i class="bi bi-exclamation-triangle"></i> ' + bajoStock + " por reponer";
+      '<i class="bi bi-exclamation-triangle"></i> <span>' + bajoStock + " por reponer</span>";
 
     const ventas = ventasResp || [];
     const creditosPendientes = ventas.filter(v => (v.saldo || 0) > 0);
     const saldoTotal = creditosPendientes.reduce((s, c) => s + Number(c.saldo || 0), 0);
     document.getElementById("kpi-creditos").textContent = "S/ " + saldoTotal.toFixed(2);
     document.getElementById("kpi-creditos-cambio").innerHTML =
-      '<i class="bi bi-person-circle"></i> ' + creditosPendientes.length + " cliente(s)";
+      '<i class="bi bi-person-circle"></i> <span>' + creditosPendientes.length + " cliente(s)</span>";
   } catch (err) {
     console.error("Error cargando KPIs:", err);
   }
@@ -83,8 +84,8 @@ async function cargarGrafico() {
         datasets: [{
           label: "Ventas (S/)",
           data: montos,
-          backgroundColor: "rgba(13, 110, 253, 0.7)",
-          borderColor: "rgba(13, 110, 253, 1)",
+          backgroundColor: "rgba(220, 38, 38, 0.7)",
+          borderColor: "rgba(220, 38, 38, 1)",
           borderWidth: 1,
           borderRadius: 4
         }]
@@ -136,7 +137,7 @@ async function cargarProductosTop() {
         "<div>" + (p.nombre || "") + "</div>" +
         "<small class='text-muted'>" + (p.codigo || "") + "</small>" +
         "</div>" +
-        "<span class='badge text-bg-" + (i === 0 ? "primary" : "secondary") + " rounded-pill'>" + (p.stock || 0) + "</span>";
+        "<span class='badge " + (i === 0 ? "badge-rojo" : "badge-gris") + " rounded-pill'>" + (p.stock || 0) + "</span>";
       lista.appendChild(li);
     });
   } catch (err) {

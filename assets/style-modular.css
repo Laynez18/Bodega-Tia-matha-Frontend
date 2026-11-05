@@ -1,0 +1,321 @@
+/* =============================================================================
+   ESTILOS MODULARES - Bodega Tía Martha
+   Paleta principal: Rojo modular
+   ============================================================================= */
+
+/* --- Paleta de colores --- */
+:root {
+  --color-primary: #dc2626;
+  --color-primary-dark: #b91c1c;
+  --color-primary-light: #fecaca;
+  --color-primary-soft: #fef2f2;
+  --color-success: #059669;
+  --color-success-soft: #ecfdf5;
+  --color-warning: #d97706;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-info: #0891b2;
+  --color-info-soft: #eff6ff;
+  --color-text-dark: #1f2937;
+  --color-text-muted: #6b7280;
+  --color-border: #e5e7eb;
+  --color-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --color-shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+}
+
+/* --- Tema oscuro (opcional, solo si data-theme="oscuro") --- */
+[data-theme="oscuro"] {
+  --color-text-dark: #f3f4f6;
+  --color-text-muted: #9ca3af;
+  --color-border: #374151;
+  --color-primary-soft: #450a0a;
+  --color-success-soft: #022c22;
+  --color-warning-soft: #451a03;
+  --color-danger-soft: #450a0a;
+  --color-info-soft: #0a2530;
+  --color-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+  --color-shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+}
+
+/* --- Botones principales rojo --- */
+.btn-rojo {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.btn-rojo:hover {
+  background-color: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+  color: #ffffff;
+}
+
+.btn-rojo:focus,
+.btn-rojo:active {
+  background-color: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+  color: #ffffff;
+  box-shadow: 0 0 0 0.25rem rgba(220, 38, 38, 0.5);
+}
+
+.btn-rojo:disabled {
+  background-color: #fca5a5;
+  border-color: #fca5a5;
+  color: #ffffff;
+  cursor: not-allowed;
+}
+
+.btn-rojo-sm {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+/* --- Badges de estado --- */
+.badge-rojo {
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.badge-rojo-soft {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
+
+.badge-verde {
+  background-color: var(--color-success);
+  color: #ffffff;
+}
+
+.badge-verde-soft {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.badge-amarillo {
+  background-color: var(--color-warning);
+  color: #ffffff;
+}
+
+.badge-amarillo-soft {
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.badge-gris {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+.badge-gris-soft {
+  background-color: #f3f4f6;
+  color: #4b5563;
+}
+
+/* --- Tarjetas KPI --- */
+.card-kpi {
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--color-shadow);
+  transition: all var(--transition-base);
+  overflow: hidden;
+}
+
+.card-kpi:hover {
+  box-shadow: var(--color-shadow-hover);
+  transform: translateY(-2px);
+}
+
+.card-kpi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.card-kpi-icono {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: #ffffff;
+}
+
+.card-kpi-icono-rojo {
+  background-color: var(--color-primary);
+}
+
+.card-kpi-icono-verde {
+  background-color: var(--color-success);
+}
+
+.card-kpi-icono-amarillo {
+  background-color: var(--color-warning);
+}
+
+.card-kpi-icono-azul {
+  background-color: var(--color-info);
+}
+
+.card-kpi-body {
+  padding: 1rem 1.25rem;
+}
+
+.kpi-valor {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--color-text-dark);
+  margin: 0;
+}
+
+.kpi-valor-rojo {
+  color: var(--color-primary);
+}
+
+.kpi-label {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  margin: 0.25rem 0 0 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.kpi-tendencia {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.kpi-tendencia.positiva {
+  color: var(--color-success);
+}
+
+.kpi-tendencia.negativa {
+  color: var(--color-danger);
+}
+
+.kpi-tendencia.neutra {
+  color: var(--color-text-muted);
+}
+
+/* --- Tablas modulares --- */
+.table-modular {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table-modular thead th {
+  background-color: #f9fafb;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  border-bottom: 2px solid var(--color-border);
+  padding: 0.75rem 1rem;
+}
+
+.table-modular tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-dark);
+}
+
+.table-modular tbody tr:hover {
+  background-color: var(--color-primary-soft);
+}
+
+/* --- Estados de carga --- */
+.spinner-overlay {
+  position: relative;
+  pointer-events: none;
+}
+
+.btn-cargando {
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.btn-cargando .spinner-border {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* --- Alertas y mensajes --- */
+.alerta-vacia {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--color-text-muted);
+}
+
+.alerta-vacia i {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  display: block;
+  opacity: 0.5;
+}
+
+/* --- Animaciones --- */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeIn var(--transition-base) ease-out;
+}
+
+/* --- Responsive --- */
+@media (max-width: 768px) {
+  .kpi-valor {
+    font-size: 1.5rem;
+  }
+  .card-kpi-icono {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.25rem;
+  }
+}
+
+/* --- Dark theme adjustments for modular styles --- */
+[data-theme="oscuro"] .card-kpi {
+  background-color: #1f2937;
+  border-color: var(--color-border);
+  color: var(--color-text-dark);
+}
+
+[data-theme="oscuro"] .table-modular thead th {
+  background-color: #111827;
+  color: var(--color-text-muted);
+}
+
+[data-theme="oscuro"] .table-modular tbody td {
+  border-color: var(--color-border);
+  color: var(--color-text-dark);
+}
+
+[data-theme="oscuro"] .table-modular tbody tr:hover {
+  background-color: var(--color-primary-soft);
+}
+
+[data-theme="oscuro"] .badge-gris {
+  background-color: #374151;
+  color: #f3f4f6;
+}
+
+[data-theme="oscuro"] .badge-gris-soft {
+  background-color: #1f2937;
+  color: #d1d5db;
+}

@@ -1,4 +1,5 @@
 import { api, tieneCsrf, yo } from "../login/login.js";
+import { setBtnLoading } from "../assets/btn-loading.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   let cajas = [];
@@ -139,6 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const montoDecl = inputMontoDeclarado.value.trim();
       const obs = inputObservacion.value.trim();
       if (!montoDecl) { alert("Ingrese el monto declarado."); return; }
+      setBtnLoading(btnCerrarModal, true, "Cerrando...");
       try {
         if (!tieneCsrf()) await yo();
         await api("PUT", "/api/aperturas-caja/" + idApertura, {
@@ -153,6 +155,8 @@ document.addEventListener("DOMContentLoaded", () => {
         await cargarAperturas();
       } catch (err) {
         if (!irALoginLocal(err)) alert(err.mensaje || "No se pudo cerrar la caja.");
+      } finally {
+        setBtnLoading(btnCerrarModal, false);
       }
     });
   }
@@ -168,6 +172,7 @@ document.addEventListener("DOMContentLoaded", () => {
         await obtenerSesion();
         if (!idUsuarioSesion) { alert("No se pudo identificar el usuario de sesión."); return; }
       }
+      setBtnLoading(btnAperturar, true, "Aperturando...");
       try {
         if (!tieneCsrf()) await yo();
         await api("POST", "/api/aperturas-caja", {
@@ -183,6 +188,8 @@ document.addEventListener("DOMContentLoaded", () => {
         await cargarAperturas();
       } catch (err) {
         if (!irALoginLocal(err)) alert(err.mensaje || "No se pudo aperturar la caja.");
+      } finally {
+        setBtnLoading(btnAperturar, false);
       }
     });
   }
