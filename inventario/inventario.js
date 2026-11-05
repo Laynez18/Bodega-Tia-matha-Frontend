@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let productos = [];
   let lotes = [];
   let movimientos = [];
+  let permisosSesion = [];
 
   const tbodyStock = document.querySelector("#pane-stock tbody");
   const tbodyLotes = document.querySelector("#pane-lotes tbody");
@@ -14,6 +15,16 @@ document.addEventListener("DOMContentLoaded", () => {
   function irALoginLocal(err) {
     if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
     return false;
+  }
+  function puede(permiso) {
+    return permisosSesion.includes(permiso) || permisosSesion.includes("*");
+  }
+
+  async function obtenerSesion() {
+    try {
+      const sesion = await yo();
+      permisosSesion = sesion.permisos || [];
+    } catch (e) { permisosSesion = []; }
   }
 
   async function cargarStock() {
@@ -76,7 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "<td>" + (l.cantidadActual || 0) + "</td>" +
           "<td>" + (l.fVencimiento || "") + "</td>" +
           "<td><span class='badge " + clase + "'>" + estado + "</span></td>" +
-          "<td><button class='btn btn-outline-primary btn-sm'><i class='bi bi-eye'></i></button></td>";
+          (puede("INV_STOCK") ? "<td><button class='btn btn-outline-primary btn-sm'><i class='bi bi-eye'></i></button></td>" : "<td></td>");
         tbodyLotes.appendChild(tr);
       });
     } catch (err) {
@@ -105,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "<td>" + (m.cantidad > 0 ? m.cantidad : "-") + "</td>" +
           "<td>" + (m.cantidad < 0 ? Math.abs(m.cantidad) : "-") + "</td>" +
           "<td>" + (m.stockNuevo || 0) + "</td>" +
-          "<td><button class='btn btn-outline-primary btn-sm'><i class='bi bi-eye'></i></button></td>";
+          (puede("INV_KARDEX") ? "<td><button class='btn btn-outline-primary btn-sm'><i class='bi bi-eye'></i></button></td>" : "<td></td>");
         tbodyKardex.appendChild(tr);
       });
     } catch (err) {
@@ -115,7 +126,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  cargarStock();
-  cargarLotes();
-  cargarKardex();
+  obtenerSesion().then(() => {
+    cargarStock();
+    cargarLotes();
+    cargarKardex();
+  });
 });

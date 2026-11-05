@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let ventasDia = [];
   let boletas = [];
   let facturas = [];
+  let permisosSesion = [];
 
   // ============ DOM: Ventas ============
   const modalVenta = document.getElementById("modalNuevaVenta");
@@ -40,6 +41,16 @@ document.addEventListener("DOMContentLoaded", () => {
   function irALogin(err) {
     if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
     return false;
+  }
+  function puede(permiso) {
+    return permisosSesion.includes(permiso) || permisosSesion.includes("*");
+  }
+
+  async function obtenerSesion() {
+    try {
+      const sesion = await yo();
+      permisosSesion = sesion.permisos || [];
+    } catch (e) { permisosSesion = []; }
   }
   function formatearMoneda(n) {
     return "S/ " + (n || 0).toFixed(2);
@@ -115,6 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function cargarDatosIniciales() {
+    await obtenerSesion();
     limpiarAlerta(alertaVenta);
     try {
       const [cs, mp, ps] = await Promise.all([
@@ -174,7 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "<td><div class='d-flex gap-1'>" +
           (activo
             ? '<button class="btn btn-sm btn-outline-primary" title="Ver detalles" data-accion="ver" data-id="' + v.id + '"><i class="bi bi-eye"></i></button>' +
-              '<button class="btn btn-sm btn-outline-danger" title="Anular venta" data-accion="anular" data-id="' + v.id + '"><i class="bi bi-trash"></i></button>'
+              (puede("VEN_ANULAR") ? '<button class="btn btn-sm btn-outline-danger" title="Anular venta" data-accion="anular" data-id="' + v.id + '"><i class="bi bi-trash"></i></button>' : '')
             : '<button class="btn btn-sm btn-outline-secondary" title="Anulado" disabled><i class="bi bi-trash opacity-50"></i></button>') +
           "</div></td>";
         tbodyVentas.appendChild(tr);
@@ -270,6 +282,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (btnGuardarVenta) {
+    if (!puede("VEN_REGISTRAR")) {
+      btnGuardarVenta.style.display = "none";
+    }
     btnGuardarVenta.addEventListener("click", async () => {
       limpiarAlerta(alertaVenta);
       const idCliente = inputClienteId ? inputClienteId.value : null;
@@ -323,6 +338,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (boton.dataset.accion === "ver") {
       alert("Detalles de venta #" + venta.id + "\nCliente: " + (venta.nombreCliente || "") + "\nDocumento: " + (venta.numeroDocumento || "") + "\nTotal: " + formatearMoneda(venta.total) + "\nEstado: " + (venta.estado || ""));
     } else if (boton.dataset.accion === "anular") {
+      if (!puede("VEN_ANULAR")) {
+        mostrarAlerta(alertaVenta, "No tiene permiso para anular ventas.");
+        return;
+      }
       if (!window.confirm("¿Anular la venta #" + venta.id + "?")) return;
       try {
         if (!tieneCsrf()) await yo();
@@ -410,6 +429,9 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (btnEmitirComprobante) {
+    if (!puede("VEN_REGISTRAR")) {
+      btnEmitirComprobante.style.display = "none";
+    }
     btnEmitirComprobante.addEventListener("click", () => {
       limpiarAlerta(alertaComp);
       selectCompVenta.selectedIndex = 0;

@@ -6,6 +6,10 @@ export function getUsuarioActual() {
   return usuarioActual;
 }
 
+export function setUsuarioActual(usuario) {
+  usuarioActual = usuario;
+}
+
 export function aplicarNombreUsuario(usuario) {
   const nombre = usuario.nombreCompleto || usuario.logeo || "Usuario";
   document.querySelectorAll('[data-usuario-nombre]').forEach(el => {

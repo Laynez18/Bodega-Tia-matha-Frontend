@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let metodosPago = [];
   let carrito = [];
   let comprasDia = [];
+  let permisosSesion = [];
 
   const modalCompra = document.getElementById("modalNuevaCompra");
   const btnGuardarCompra = modalCompra.querySelector("#compra-modal-guardar");
@@ -41,6 +42,16 @@ document.addEventListener("DOMContentLoaded", () => {
   function irALogin(err) {
     if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
     return false;
+  }
+  function puede(permiso) {
+    return permisosSesion.includes(permiso) || permisosSesion.includes("*");
+  }
+
+  async function obtenerSesion() {
+    try {
+      const sesion = await yo();
+      permisosSesion = sesion.permisos || [];
+    } catch (e) { permisosSesion = []; }
   }
   function fm(n) { return "S/ " + (n || 0).toFixed(2); }
 
@@ -91,6 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function cargarDatosIniciales() {
+    await obtenerSesion();
     limpiarAlerta(alerta);
     try {
       const [prov, prod, mp] = await Promise.all([
@@ -151,7 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "<td><div class='d-flex gap-1'>" +
           (activo
             ? '<button class="btn btn-sm btn-outline-primary" title="Ver" data-accion="ver" data-id="' + c.id + '"><i class="bi bi-eye"></i></button>' +
-              '<button class="btn btn-sm btn-outline-danger" title="Anular" data-accion="anular" data-id="' + c.id + '"><i class="bi bi-trash"></i></button>'
+              (puede("COM_ANULAR") ? '<button class="btn btn-sm btn-outline-danger" title="Anular" data-accion="anular" data-id="' + c.id + '"><i class="bi bi-trash"></i></button>' : '')
             : '<button class="btn btn-sm btn-outline-secondary" title="Anulado" disabled><i class="bi bi-trash opacity-50"></i></button>') +
           "</div></td>";
         tbodyCompras.appendChild(tr);
@@ -296,6 +308,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (btnGuardarCompra) {
+    if (!puede("COM_REGISTRAR")) {
+      btnGuardarCompra.style.display = "none";
+    }
     btnGuardarCompra.addEventListener("click", async () => {
     limpiarAlerta(alerta);
     const idProveedor = inputProveedorId ? inputProveedorId.value : null;
@@ -346,6 +361,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (boton.dataset.accion === "ver") {
       alert("Detalles de compra #" + compra.id + "\nProveedor: " + (compra.nombreProveedor || "") + "\nTotal: " + fm(compra.total) + "\nEstado: " + (compra.estado || ""));
     } else if (boton.dataset.accion === "anular") {
+      if (!puede("COM_ANULAR")) {
+        mostrarAlerta(alerta, "No tiene permiso para anular compras.");
+        return;
+      }
       if (!window.confirm("¿Anular la compra #" + compra.id + "?")) return;
       try {
         if (!tieneCsrf()) await yo();
@@ -359,6 +378,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- Proveedores CRUD ---
   if (btnNuevoProveedor) {
+    if (!puede("MAN_PROVEEDOR")) {
+      btnNuevoProveedor.style.display = "none";
+    }
     btnNuevoProveedor.addEventListener("click", () => {
       limpiarAlerta(alertaProv);
       const form = modalProv.querySelector("form");

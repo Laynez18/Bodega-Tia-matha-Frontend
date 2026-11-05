@@ -1,7 +1,8 @@
-import { api } from "../login/login.js";
+import { api, yo } from "../login/login.js";
 
 const badgeRegistros = document.getElementById("badgeRegistros");
 let totalRegistros = 0;
+let permisosSesion = [];
 
 // Filtros de fecha globales
 let filtroDesde = null;
@@ -12,6 +13,16 @@ function fm(n) { return "S/ " + (n || 0).toFixed(2); }
 function irALoginLocalLocal(err) {
   if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
   return false;
+}
+function puede(permiso) {
+  return permisosSesion.includes(permiso) || permisosSesion.includes("*");
+}
+
+async function obtenerSesion() {
+  try {
+    const sesion = await yo();
+    permisosSesion = sesion.permisos || [];
+  } catch (e) { permisosSesion = []; }
 }
 
 function celdaTexto(texto) {
@@ -423,11 +434,42 @@ tabReportes.addEventListener("shown.bs.tab", (e) => {
   if (fn) fn();
 });
 
-// Cargar la pestaña activa al iniciar
-const btnActivo = tabReportes.querySelector(".nav-link.active");
-if (btnActivo && mapCarga[btnActivo.id]) {
-  mapCarga[btnActivo.id]();
+// Filtrar pestañas de reportes por permisos
+async function filtrarPestanasReportes() {
+  await obtenerSesion();
+  if (!tabReportes) return;
+  const permisos = new Set(permisosSesion || []);
+  const reglas = {
+    tab-ventas: "REP_VENTAS",
+    tab-compras: "REP_VENTAS",
+    tab-caja: "REP_CAJA",
+    tab-inventario: "REP_INVENTARIO",
+    tab-auditoria: "SEG_AUDITORIA"
+  };
+  Object.keys(reglas).forEach(tabId => {
+    const btn = tabReportes.querySelector("#" + tabId);
+    if (btn && !permisos.has(reglas[tabId]) && !permisos.has("*")) {
+      btn.style.display = "none";
+    }
+  });
 }
+
+// Cargar la pestaña activa al iniciar
+obtenerSesion().then(() => {
+  filtrarPestanasReportes();
+  const btnActivo = tabReportes.querySelector(".nav-link.active:not([style*='display: none'])");
+  if (btnActivo && mapCarga[btnActivo.id]) {
+    mapCarga[btnActivo.id]();
+  } else {
+    // Activar la primera pestaña visible
+    const firstVisible = tabReportes.querySelector(".nav-link:not([style*='display: none'])");
+    if (firstVisible) {
+      firstVisible.classList.add("active");
+      const targetId = firstVisible.getAttribute("data-bs-target").replace("#", "");
+      if (mapCarga[targetId]) mapCarga[targetId]();
+    }
+  }
+});
 
 prepararExportar();
 inicializarFiltros();

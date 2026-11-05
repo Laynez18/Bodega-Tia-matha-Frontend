@@ -1,4 +1,4 @@
-import { aplicarNombreUsuario } from './verificar-sesion.js';
+import { aplicarNombreUsuario, getUsuarioActual, setUsuarioActual } from './verificar-sesion.js';
 
 (async function() {
   try {
@@ -100,12 +100,17 @@ import { aplicarNombreUsuario } from './verificar-sesion.js';
     initAcordeon();
     restaurarAcordeon();
 
-    // Actualizar nombre de usuario una vez el sidebar esté inyectado
+    // Filtrar menús por permisos del usuario (reutilizar sesión si ya existe)
     try {
       const sesionMod = await import('../login/login.js');
-      if (sesionMod.yo) {
-        sesionMod.yo().then(aplicarNombreUsuario).catch(() => {});
+      let datos = getUsuarioActual();
+      if (!datos) {
+        datos = await sesionMod.yo();
+        setUsuarioActual(datos);
       }
+      aplicarNombreUsuario(datos);
+      const permisos = new Set(datos.permisos || []);
+      filtrarMenusPorPermisos(contenedor, permisos);
     } catch (e) {}
 
     // Restaurar scroll guardado
@@ -121,6 +126,24 @@ import { aplicarNombreUsuario } from './verificar-sesion.js';
       var a = document.querySelector('aside');
       if (a) sessionStorage.setItem(SCROLL_KEY, a.scrollTop);
     });
+
+    function filtrarMenusPorPermisos(contenedor, permisos) {
+      contenedor.querySelectorAll('[data-permiso]').forEach(function(item) {
+        var permiso = item.getAttribute('data-permiso');
+        var tiene = permisos.has(permiso) || permisos.has('*');
+        if (!tiene) {
+          item.style.display = 'none';
+        }
+      });
+
+      // Ocultar accordion items que no tengan hijos visibles
+      contenedor.querySelectorAll('.accordion-item').forEach(function(acc) {
+        var visibles = acc.querySelectorAll('.nav-item:not([style*="display: none"])');
+        if (visibles.length === 0) {
+          acc.style.display = 'none';
+        }
+      });
+    }
 
   } catch (e) {
     console.error('Error inyectando sidebar:', e);

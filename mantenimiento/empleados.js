@@ -5,8 +5,21 @@ const form = modal.querySelector("form");
 const btnGuardar = modal.querySelector(".modal-footer .btn-primary");
 const tbody = document.querySelector("#pane-empleados tbody");
 const titulo = document.getElementById("modalNuevoEmpleadoLabel");
+const btnNuevoEmpleado = document.querySelector("#pane-empleados .btn-primary");
+let permisosSesion = [];
 
 console.log("[Mantenimiento Empleados] JS cargado, modal encontrado:", !!modal);
+
+function puede(permiso) {
+  return permisosSesion.includes(permiso) || permisosSesion.includes("*");
+}
+
+async function obtenerSesion() {
+  try {
+    const sesion = await yo();
+    permisosSesion = sesion.permisos || [];
+  } catch (e) { permisosSesion = []; }
+}
 
 const CATALOGOS = [
   { ruta: "/api/tipos-identidad", select: "empleado-tipo-doc", id: ["idTipoIdentidad", "id"], texto: ["nTipoIdentidad", "nombre"] },
@@ -326,19 +339,41 @@ modal.addEventListener("hidden.bs.modal", () => {
   catalogosCargados = false;
 });
 
-btnGuardar.addEventListener("click", guardarEmpleado);
+btnGuardar.addEventListener("click", function(e) {
+  if (!puede("MAN_EMPLEADO")) {
+    e.preventDefault();
+    e.stopPropagation();
+    mostrarError("No tiene permiso para crear o editar empleados.");
+    return;
+  }
+  guardarEmpleado();
+});
 
 tbody.addEventListener("click", (e) => {
   const boton = e.target.closest("button[data-accion]");
   if (!boton) return;
   const id = boton.dataset.id;
   if (boton.dataset.accion === "editar") {
+    if (!puede("MAN_EMPLEADO")) {
+      alert("No tiene permiso para editar empleados.");
+      return;
+    }
     editando = id;
     const modalInstance = bootstrap.Modal.getOrCreateInstance(modal);
     modalInstance.show();
   } else if (boton.dataset.accion === "desactivar") {
+    if (!puede("MAN_EMPLEADO")) {
+      alert("No tiene permiso para desactivar empleados.");
+      return;
+    }
     desactivarEmpleado(id);
   }
 });
 
-listarEmpleados();
+obtenerSesion().then(() => {
+  listarEmpleados();
+
+  if (btnNuevoEmpleado && !puede("MAN_EMPLEADO")) {
+    btnNuevoEmpleado.style.display = "none";
+  }
+});

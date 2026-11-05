@@ -31,6 +31,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const sesion = await yo();
       idUsuarioSesion = sesion.idUsuario;
       permisosSesion = sesion.permisos || [];
+
+      // Ocultar botón Abrir Caja si no tiene permiso
+      if (btnAperturar && !puede("CAJ_APERTURAR")) {
+        btnAperturar.style.display = "none";
+      }
     } catch (e) { idUsuarioSesion = null; permisosSesion = []; }
   }
 
@@ -56,7 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function puedeCerrar(apertura) {
     const esDueno = apertura.idUsuario && apertura.idUsuario === idUsuarioSesion;
     const esAdmin = puede("SEG_USUARIO") || puede("SEG_ROL");
-    return esDueno || esAdmin;
+    return puede("CAJ_CERRAR") && (esDueno || esAdmin);
   }
 
   async function cargarAperturas() {

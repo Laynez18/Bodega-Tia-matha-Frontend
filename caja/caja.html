@@ -58,13 +58,13 @@
                 Inicio
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="SEG_USUARIO">
               <a href="../seguridad/seguridad.html" class="nav-link text-white">
                 <i class="bi bi-shield-lock me-2"></i>
                 Seguridad
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="MAN_PRODUCTO">
               <a
                 href="../mantenimiento/mantenimiento.html"
                 class="nav-link text-white"
@@ -73,31 +73,31 @@
                 Mantenimiento
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="COM_REGISTRAR">
               <a href="../compras/compras.html" class="nav-link text-white">
                 <i class="bi bi-truck me-2"></i>
                 Compras
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="INV_STOCK">
               <a href="../inventario/inventario.html" class="nav-link text-white">
                 <i class="bi bi-box-seam me-2"></i>
                 Inventario
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="VEN_REGISTRAR">
               <a href="../ventas/ventas.html" class="nav-link text-white">
                 <i class="bi bi-basket me-2"></i>
                 Ventas
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="CRE_REGISTRAR">
               <a href="../creditos/creditos.html" class="nav-link text-white">
                 <i class="bi bi-hand-index-thumb me-2"></i>
                 Créditos
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="CAJ_APERTURAR">
               <a
                 href="../caja/caja.html"
                 class="nav-link active"
@@ -107,7 +107,7 @@
                 Caja
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="REP_VENTAS">
               <a href="../reportes/reportes.html" class="nav-link text-white">
                 <i class="bi bi-bar-chart me-2"></i>
                 Reportes
@@ -539,5 +539,20 @@
     <script src="../assets/pestanas.js"></script>
     <script type="module" src="../assets/sesion.js"></script>
     <script type="module" src="../assets/verificar-sesion.js"></script>
+    <script type="module">
+      import { yo } from "../login/login.js";
+      (async function() {
+        try {
+          const datos = await yo();
+          const permisos = new Set(datos.permisos || []);
+          document.querySelectorAll('#menuMovil [data-permiso]').forEach(function(item) {
+            const p = item.getAttribute('data-permiso');
+            if (!permisos.has(p) && !permisos.has('*')) {
+              item.style.display = 'none';
+            }
+          });
+        } catch (e) {}
+      })();
+    </script>
   </body>
 </html>

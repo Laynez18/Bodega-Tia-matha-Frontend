@@ -58,13 +58,13 @@
                 Inicio
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="SEG_USUARIO">
               <a href="../seguridad/seguridad.html" class="nav-link text-white">
                 <i class="bi bi-shield-lock me-2"></i>
                 Seguridad
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="MAN_PRODUCTO">
               <a
                 href="../mantenimiento/mantenimiento.html"
                 class="nav-link active"
@@ -74,13 +74,13 @@
                 Mantenimiento
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="COM_REGISTRAR">
               <a href="../compras/compras.html" class="nav-link text-white">
                 <i class="bi bi-truck me-2"></i>
                 Compras
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="INV_STOCK">
               <a
                 href="../inventario/inventario.html"
                 class="nav-link text-white"
@@ -89,25 +89,25 @@
                 Inventario
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="VEN_REGISTRAR">
               <a href="../ventas/ventas.html" class="nav-link text-white">
                 <i class="bi bi-basket me-2"></i>
                 Ventas
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="CRE_REGISTRAR">
               <a href="../creditos/creditos.html" class="nav-link text-white">
                 <i class="bi bi-hand-index-thumb me-2"></i>
                 Créditos
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="CAJ_APERTURAR">
               <a href="../caja/caja.html" class="nav-link text-white">
                 <i class="bi bi-cash-coin me-2"></i>
                 Caja
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" data-permiso="REP_VENTAS">
               <a href="../reportes/reportes.html" class="nav-link text-white">
                 <i class="bi bi-bar-chart me-2"></i>
                 Reportes
@@ -123,7 +123,7 @@
               aria-expanded="false"
             >
               <i class="bi bi-person-circle fs-4 me-2"></i>
-              <strong>ADMIN</strong>
+              <strong data-usuario-nombre>ADMIN</strong>
             </a>
             <ul class="dropdown-menu dropdown-menu-dark">
               <li>
@@ -175,7 +175,7 @@
           id="tabMantenimiento"
           role="tablist"
         >
-          <li class="nav-item" role="presentation">
+          <li class="nav-item" role="presentation" data-permiso="MAN_PRODUCTO">
             <button
               class="nav-link active"
               id="tab-productos"
@@ -187,7 +187,7 @@
               Productos
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li class="nav-item" role="presentation" data-permiso="MAN_EMPLEADO">
             <button
               class="nav-link"
               id="tab-empleados"
@@ -199,7 +199,7 @@
               Empleados
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li class="nav-item" role="presentation" data-permiso="MAN_CLIENTE">
             <button
               class="nav-link"
               id="tab-clientes"
@@ -211,7 +211,7 @@
               Clientes
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li class="nav-item" role="presentation" data-permiso="MAN_PROVEEDOR">
             <button
               class="nav-link"
               id="tab-proveedores"
@@ -223,7 +223,7 @@
               Proveedores
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li class="nav-item" role="presentation" data-permiso="MAN_CATEGORIA">
             <button
               class="nav-link"
               id="tab-categorias"
@@ -769,10 +769,6 @@
     <script src="../assets/pestanas.js"></script>
     <script type="module" src="../assets/sesion.js"></script>
     <script type="module" src="../assets/verificar-sesion.js"></script>
-    <script type="module">
-      document.querySelectorAll("#pane-productos .btn-primary, #pane-clientes .btn-primary, #pane-proveedores .btn-primary, #pane-categorias .btn-primary").forEach(b=>{
-        b.addEventListener("click",()=>{ alert("Módulo de mantenimiento por implementar para esta sección."); });
-      });
-    </script>
+    <script type="module" src="./mantenimiento.js"></script>
   </body>
 </html>

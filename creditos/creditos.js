@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let cuentas = [];
   let ventas = [];
   let clientes = [];
+  let permisosSesion = [];
 
   const tbodyCtas = document.querySelector("#pane-ctas tbody");
   const tbodyCobros = document.querySelector("#pane-cobros tbody");
@@ -12,6 +13,16 @@ document.addEventListener("DOMContentLoaded", () => {
   function irALoginLocal(err) {
     if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
     return false;
+  }
+  function puede(permiso) {
+    return permisosSesion.includes(permiso) || permisosSesion.includes("*");
+  }
+
+  async function obtenerSesion() {
+    try {
+      const sesion = await yo();
+      permisosSesion = sesion.permisos || [];
+    } catch (e) { permisosSesion = []; }
   }
 
   async function cargarCuentas() {
@@ -36,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "<td>" + fm(c.total || 0) + "</td>" +
           "<td>" + fm(c.saldo || 0) + "</td>" +
           "<td><span class='badge text-bg-warning'>Pendiente</span></td>" +
-          "<td><button class='btn btn-success btn-sm' onclick='abrirCobro(" + c.id + ", " + fm(c.saldo || 0) + ")'><i class='bi bi-cash-coin'></i></button></td>" +
+          (puede("CRE_COBRAR") ? "<td><button class='btn btn-success btn-sm' onclick='abrirCobro(" + c.id + ", " + fm(c.saldo || 0) + ")'><i class='bi bi-cash-coin'></i></button></td>" : "<td></td>") +
           "<td>-</td>";
         tbodyCtas.appendChild(tr);
       });
@@ -55,9 +66,15 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   window.abrirCobro = function(idVenta, saldo) {
+    if (!puede("CRE_COBRAR")) {
+      alert("No tiene permiso para registrar cobros.");
+      return;
+    }
     alert("Cobro para venta #" + idVenta + " con saldo " + saldo + ". Funcionalidad de registro de pago por implementar.");
   };
 
-  cargarCuentas();
-  cargarCobros();
+  obtenerSesion().then(() => {
+    cargarCuentas();
+    cargarCobros();
+  });
 });
