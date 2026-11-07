@@ -15,26 +15,48 @@
     };
   }
 
-  function ejecutarScripts(scripts, baseUrl) {
-    scripts.forEach(function (original) {
-      if (original.src && GLOBAL_SRC.test(original.src)) return;
+  // Carga un script (module o normal) y retorna Promise que resuelve cuando está listo
+  function cargarScript(original, baseUrl) {
+    return new Promise(function (resolve, reject) {
+      if (original.src && GLOBAL_SRC.test(original.src)) {
+        resolve();
+        return;
+      }
       var s = document.createElement('script');
       Array.from(original.attributes).forEach(function (attr) {
         s.setAttribute(attr.name, attr.value);
       });
       if (original.src) {
-        // Resolver ruta relativa contra la URL base de la página de origen
         s.src = resolverUrlRelativa(original.src, baseUrl);
       } else {
         s.text = original.textContent;
       }
       s.setAttribute('data-persistente', 'true');
       document.head.appendChild(s);
-      if (!original.src) {
-        s.onload = function () { s.remove(); };
-        s.onerror = function () { s.remove(); };
-      }
+
+      // Manejo de carga y error
+      s.onload = function () {
+        // Para módulos, onload dispara cuando el módulo y sus dependencias cargaron
+        // Pero la ejecución puede ser asíncrona; dar un tick para que se ejecute
+        setTimeout(function () { resolve(); }, 0);
+      };
+      s.onerror = function (e) {
+        s.remove();
+        reject(new Error('Error cargando script: ' + (original.src || 'inline')));
+      };
     });
+  }
+
+  function ejecutarScripts(scripts, baseUrl) {
+    // Limpiar scripts persistentes previos ANTES de añadir nuevos
+    document.querySelectorAll('script[data-persistente="true"]').forEach(function (s) { s.remove(); });
+
+    // Cargar en secuencia para preservar orden de dependencias
+    var promesas = scripts.map(function (original) {
+      return cargarScript(original, baseUrl);
+    });
+
+    return Promise.all(promesas);
   }
 
   // Resuelve una URL relativa (./archivo.js, ../otro.js, /absoluta.js) contra una base URL
@@ -80,6 +102,24 @@
     }, 100);
   }
 
+  // Indicador de carga simple
+  function mostrarCargando(mostrar) {
+    var loader = document.getElementById('spa-loader');
+    if (mostrar) {
+      if (!loader) {
+        loader = document.createElement('div');
+        loader.id = 'spa-loader';
+        loader.style.cssText = 'position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#B71C1C,#EF5350);z-index:9999;animation:spa-pulse 1s infinite';
+        var style = document.createElement('style');
+        style.textContent = '@keyframes spa-pulse{0%{opacity:0.5}50%{opacity:1}100%{opacity:0.5}}';
+        document.head.appendChild(style);
+        document.body.appendChild(loader);
+      }
+    } else if (loader) {
+      loader.remove();
+    }
+  }
+
   function navegar(url) {
     var urlBase = obtenerUrlBase(url);
     if (!/\.html$/i.test(urlBase)) return;
@@ -100,9 +140,11 @@
       return;
     }
 
-    fetch(urlBase, { headers: { 'X-Requested-With': 'fetch' } })
+    mostrarCargando(true);
+
+    fetch(urlBase, { headers: { 'X-Requested-With': 'fetch' }, cache: 'no-cache' })
       .then(function (res) {
-        if (!res.ok) throw new Error('No se pudo cargar ' + url);
+        if (!res.ok) throw new Error('No se pudo cargar ' + url + ' (' + res.status + ')');
         return res.text();
       })
       .then(function (html) {
@@ -128,30 +170,34 @@
         document.body.querySelectorAll('.modal').forEach(function (m) { m.remove(); });
         extraido.modales.forEach(function (m) { document.body.appendChild(m); });
 
-        // Ejecutar scripts de la página destino (menos los globales)
-        document.body.querySelectorAll('script[data-persistente="true"]').forEach(function (s) { s.remove(); });
-        ejecutarScripts(extraido.scripts, urlBase);
-
-        // Restaurar scroll del sidebar
-        var scrollGuardado = sessionStorage.getItem('mmSidebarScroll');
-        if (scrollGuardado !== null) {
-          var aside2 = document.querySelector('aside');
-          if (aside2) {
-            aside2.scrollTop = parseInt(scrollGuardado, 10);
+        // Ejecutar scripts de la página destino (menos los globales) - RETORNA PROMESA
+        return ejecutarScripts(extraido.scripts, urlBase).then(function () {
+          // Restaurar scroll del sidebar
+          var scrollGuardado = sessionStorage.getItem('mmSidebarScroll');
+          if (scrollGuardado !== null) {
+            var aside2 = document.querySelector('aside');
+            if (aside2) {
+              aside2.scrollTop = parseInt(scrollGuardado, 10);
+            }
+            sessionStorage.removeItem('mmSidebarScroll');
           }
-          sessionStorage.removeItem('mmSidebarScroll');
-        }
 
-        if (extraido.title) document.title = extraido.title;
-        actualizarActivo(url);
-        aplicarAncla(obtenerAncla(url));
-        history.pushState(null, '', url);
+          if (extraido.title) document.title = extraido.title;
+          actualizarActivo(url);
+          aplicarAncla(obtenerAncla(url));
+          history.pushState(null, '', url);
 
-        window.dispatchEvent(new CustomEvent(EVENTO_CAMBIO, { detail: { url: url } }));
+          window.dispatchEvent(new CustomEvent(EVENTO_CAMBIO, { detail: { url: url } }));
+        });
       })
       .catch(function (err) {
-        console.error(err);
+        console.error('[SPA] Error navegando a ' + url + ':', err);
+        mostrarCargando(false);
+        // Fallback a navegación completa
         window.location.href = url;
+      })
+      .finally(function () {
+        mostrarCargando(false);
       });
   }
 
