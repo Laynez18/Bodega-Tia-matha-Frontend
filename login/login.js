@@ -1,4 +1,4 @@
-import { API_BASE, API_KEY, API_URLS, obtenerURL } from "../assets/config.js";
+import { API_BASE, API_KEY, API_URLS, obtenerURL, getApiBase, injectConfig } from "../assets/config.js";
 
 let CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -24,7 +24,7 @@ function guardarCacheGet(ruta, datos) {
 
 // ✅ Exportar funciones helper
 export function getApiBase() {
-  return API_BASE;
+  return getApiBase(); // Usar la función getApiBase() de config.js
 }
 
 export function getCsrfHeader() {
@@ -46,9 +46,19 @@ export function limpiarSesion() {
   setCsrf(null);
 }
 
-// ✅ Nueva función: Construir URL completa usando la configuración centralizada
+// ✅ Nueva función: Obtener API_BASE actual (reactivo)
+function obtenerApiBaseActual() {
+  // Intentar obtener de window.__ENV__ primero, luego de la config exportada
+  if (typeof window !== "undefined" && window.__ENV__ && window.__ENV__.API_BASE) {
+    return window.__ENV__.API_BASE;
+  }
+  // Retornar la API_BASE exportada (puede tener fallback desarrollo)
+  return API_BASE;
+}
+
+// ✅ Actualizar: Construir URL usando obtenerAPIBaseActual
 function construirRuta(ruta) {
-  // Si la ruta ya empieza con /api/, usarla directamente con obtenerURL
+  // Si la ruta ya empieza con /api/, usar obtenerURL
   if (ruta.startsWith("/api/")) {
     return obtenerURL(ruta);
   }
@@ -56,11 +66,21 @@ function construirRuta(ruta) {
   if (ruta.startsWith("http://") || ruta.startsWith("https://")) {
     return ruta;
   }
-  // Ruta relativa o corta - completar con base
-  return obtenerURL("", ruta);
+  // Ruta relativa o corta - completar con base actual
+  const base = obtenerApiBaseActual();
+  if (!base || base === URL_DESARROLLO && window.location.hostname !== "localhost") {
+    // En producción sin config, intentar con URL por defecto
+    return obtenerURL(ruta);
+  }
+  // Construir URL manualmente si base es válida
+  const baseLimpia = base.endsWith("/") ? base : base + "/";
+  if (ruta.startsWith("/")) {
+    return baseLimpia + ruta.slice(1);
+  }
+  return baseLimpia + ruta;
 }
 
-// ✅ Actualizado: Usar function parse interna
+// ✅ Actualizado: Usar función parse interna
 async function parse(res) {
   const texto = await res.text();
   if (!texto) {
@@ -111,8 +131,10 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
   }
 
   const headers = { Accept: "application/json" };
-  if (API_KEY) {
-    headers["X-API-Key"] = API_KEY;
+  // Usar API_KEY si está definida (no usar default "ESTENOESELTOKEN")
+  const apiKey = API_KEY && API_KEY !== "ESTENOESELTOKEN" ? API_KEY : "";
+  if (apiKey) {
+    headers["X-API-Key"] = apiKey;
   }
   if (cuerpo !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -123,7 +145,7 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
 
   let res;
   try {
-    // ✅ Usar obtenerURL para construir la URL completa
+    // ✅ Usar obtenerURL que interna usa getApiBaseActual()
     const urlCompleta = obtenerURL(ruta);
     res = await fetch(urlCompleta, {
       method: metodo,

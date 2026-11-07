@@ -4,7 +4,7 @@
     "builder": "NIXPACKS"
   },
   "deploy": {
-    "startCommand": "npm start",
+    "startCommand": "bash railway-start.sh",
     "healthcheckPath": "/login/login.html",
     "healthcheckTimeout": 100,
     "restartPolicyType": "ON_FAILURE",

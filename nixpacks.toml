@@ -8,7 +8,7 @@ cmds = ["npm ci"]
 cmds = []
 
 [phases.start]
-cmd = "npm start"
+cmd = "bash railway-start.sh"
 
 [variables]
 NODE_ENV = "production"
