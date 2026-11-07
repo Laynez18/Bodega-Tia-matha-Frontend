@@ -1,4 +1,4 @@
-import { api } from "../login/login.js";
+import { api, obtenerURL } from "../login/login.js";
 
 const btnDni = document.getElementById("btnCfgConstatarDni");
 const btnRuc = document.getElementById("btnCfgConstatarRuc");
@@ -28,7 +28,8 @@ function mostrarResultado(datos) {
 async function consultarFactiliza(path, valor) {
   if (!valor) return;
   try {
-    const data = await api("GET", "/api/personas/consultar" + path + encodeURIComponent(valor));
+    // ✅ Usar obtenerURL en lugar de ruta directa
+    const data = await api("GET", obtenerURL("/api/personas/consultar") + path + encodeURIComponent(valor));
     mostrarResultado(data && data.data ? data.data : data);
   } catch (err) {
     resultado.innerHTML = '<div class="text-danger">Error: ' + (err.mensaje || err.message) + "</div>";

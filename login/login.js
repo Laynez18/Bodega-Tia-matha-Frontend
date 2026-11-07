@@ -1,4 +1,4 @@
-import { API_BASE, API_KEY } from "../assets/config.js";
+import { API_BASE, API_KEY, API_URLS, obtenerURL } from "../assets/config.js";
 
 let CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -22,6 +22,7 @@ function guardarCacheGet(ruta, datos) {
   cacheGet.set(ruta, { datos, tiempo: Date.now() });
 }
 
+// ✅ Exportar funciones helper
 export function getApiBase() {
   return API_BASE;
 }
@@ -45,6 +46,21 @@ export function limpiarSesion() {
   setCsrf(null);
 }
 
+// ✅ Nueva función: Construir URL completa usando la configuración centralizada
+function construirRuta(ruta) {
+  // Si la ruta ya empieza con /api/, usarla directamente con obtenerURL
+  if (ruta.startsWith("/api/")) {
+    return obtenerURL(ruta);
+  }
+  // Si es una ruta completa (ya tiene dominio), usarla tal cual
+  if (ruta.startsWith("http://") || ruta.startsWith("https://")) {
+    return ruta;
+  }
+  // Ruta relativa o corta - completar con base
+  return obtenerURL("", ruta);
+}
+
+// ✅ Actualizado: Usar function parse interna
 async function parse(res) {
   const texto = await res.text();
   if (!texto) {
@@ -107,7 +123,9 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
 
   let res;
   try {
-    res = await fetch(API_BASE + ruta, {
+    // ✅ Usar obtenerURL para construir la URL completa
+    const urlCompleta = obtenerURL(ruta);
+    res = await fetch(urlCompleta, {
       method: metodo,
       headers: headers,
       credentials: "include",
@@ -134,7 +152,9 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
 }
 
 async function renovarCsrf() {
-  const res = await fetch(API_BASE + "/api/auth/me", {
+  // ✅ Usar obtenerURL en lugar de concatenación directa
+  const url = obtenerURL("/api/auth/me");
+  const res = await fetch(url, {
     credentials: "include",
   });
   if (!res.ok) {
@@ -148,8 +168,10 @@ async function renovarCsrf() {
   return true;
 }
 
+// ✅ Actualizado: Usar obtenerURL en la definición de api
 export async function api(metodo, ruta, cuerpo, opciones) {
   try {
+    // ✅ Pasar la ruta tal cual - ejecutar() se encargará de obtenerURL
     return await ejecutar(metodo, ruta, cuerpo, opciones);
   } catch (err) {
     if (!err.esCsrf) {
@@ -167,6 +189,7 @@ export async function api(metodo, ruta, cuerpo, opciones) {
   }
 }
 
+// ✅ Actualizado: Usar obtenerURL para las rutas
 export async function login(logeo, clave) {
   const data = await api("POST", "/api/auth/login", {
     logeo: logeo,
@@ -177,22 +200,26 @@ export async function login(logeo, clave) {
 }
 
 export async function yo() {
-  const data = await api("GET", "/api/auth/me");
+  // ✅ Usar obtenerURL en lugar de ruta directa
+  const data = await api("GET", obtenerURL("/api/auth/me"));
   setCsrf(data.csrfToken, data.csrfHeader);
   return data;
 }
 
 export async function logout() {
   try {
-    await api("POST", "/api/auth/logout");
+    // ✅ Usar obtenerURL en lugar de ruta directa
+    await api("POST", obtenerURL("/api/auth/logout"));
   } finally {
     limpiarSesion();
   }
 }
 
+// ✅ Exportar funciones de sesión desde assets/sesion-compartida.js
 export { obtenerSesion, limpiarSesionCache } from "../assets/sesion-compartida.js";
 export { aplicarNombreUsuario } from "../assets/sesion-compartida.js";
 
+// ✅ Función auxiliar para verificar permisos
 export function puede(permiso, permisos) {
   if (!permisos || !permisos.length) {
     return false;

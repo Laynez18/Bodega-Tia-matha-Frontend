@@ -101,13 +101,14 @@ async function cargarCatalogo(catalogo) {
   const select = document.getElementById(catalogo.select);
   try {
     console.log("[Empleados] Solicitando", catalogo.ruta);
-    const items = await api("GET", catalogo.ruta);
+    // ✅ Usar obtenerURL en lugar de ruta directa
+    const items = await api("GET", obtenerURL(catalogo.ruta));
     llenarSelect(select, items || [], catalogo);
     return true;
   } catch (err) {
     console.error("[Empleados] Error cargando", catalogo.ruta, "status:", err.status, "mensaje:", err.mensaje);
     if (err.status === 0) {
-      mostrarError("No se pudo conectar con el backend. ¿Está el servidor en Render corriendo? Verifica la consola del navegador (F12).");
+      mostrarError("No se pudo conectar con el backend. Verifica la consola del navegador (F12).");
     } else if (!irALogin(err)) {
       mostrarError("No se pudo cargar " + catalogo.select + ": " + (err.mensaje || err.message) + " (status " + err.status + ")");
     }
