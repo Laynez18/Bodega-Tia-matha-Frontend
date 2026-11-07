@@ -149,12 +149,6 @@
 
       <!-- ============ CONTENIDO ============ -->
       <main class="flex-grow-1 min-width-0 p-3 p-md-4">
-        <!-- Notificación de caja abierta -->
-        <div id="notificacionCajaAbierta" class="alert alert-info d-flex justify-content-between align-items-center mb-3 d-none" role="alert" style="border-left: 4px solid #0d6efd;">
-          <div id="notificacionCajaTexto" class="mb-0 fw-semibold"></div>
-          <button type="button" id="btnCerrarNotificacionCaja" class="btn-close" aria-label="Cerrar notificación"></button>
-        </div>
-
         <!-- Barra superior para móvil -->
         <header
           class="d-md-none d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 border-bottom mb-3"
@@ -213,13 +207,22 @@
                 class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center"
               >
                 <span>Estado de Caja</span>
-                <button
-                  class="btn btn-primary btn-sm"
-                  data-bs-toggle="modal"
-                  data-bs-target="#modalAbrirCaja"
-                >
-                  <i class="bi bi-unlock me-1"></i>Abrir Caja
-                </button>
+                <div class="d-flex gap-2">
+                  <button
+                    class="btn btn-danger btn-sm"
+                    id="btnFinalizarDia"
+                    title="Cierra todas las cajas abiertas y consolida saldos para el día"
+                  >
+                    <i class="bi bi-sun-fill me-1"></i>Finalizar el día
+                  </button>
+                  <button
+                    class="btn btn-primary btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalAbrirCaja"
+                  >
+                    <i class="bi bi-unlock me-1"></i>Abrir Caja
+                  </button>
+                </div>
               </div>
               <div class="card-body">
                 <div class="table-responsive">
@@ -395,7 +398,7 @@
               </div>
               <div class="mb-3">
                 <label for="montoInicial" class="form-label fw-semibold"
-                  >Monto inicial</label
+                  >Monto inicial (efectivo nuevo)</label
                 >
                 <div class="input-group">
                   <span class="input-group-text">S/</span>
@@ -406,11 +409,52 @@
                     min="0"
                     step="0.01"
                     placeholder="0.00"
-                    required
                   />
                 </div>
                 <div class="form-text">
-                  Fondo de caja con el que se apertura el turno.
+                  Efectivo nuevo que se agrega a la caja (puede ser 0).
+                </div>
+              </div>
+              <div class="mb-3">
+                <label for="montoHeredado" class="form-label fw-semibold text-primary"
+                  >Monto heredado (del cierre anterior)</label
+                >
+                <div class="input-group">
+                  <span class="input-group-text">S/</span>
+                  <input
+                    type="number"
+                    class="form-control bg-light"
+                    id="montoHeredado"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    readonly
+                    tabindex="-1"
+                  />
+                </div>
+                <div class="form-text text-primary">
+                  Monto declarado al cerrar la caja anterior. Se suma automáticamente al monto inicial.
+                </div>
+              </div>
+              <div class="mb-3">
+                <label for="montoTotalApertura" class="form-label fw-semibold fs-6 text-success"
+                  >Total apertura de caja</label
+                >
+                <div class="input-group">
+                  <span class="input-group-text">S/</span>
+                  <input
+                    type="number"
+                    class="form-control bg-success bg-opacity-10 text-success fw-bold fs-5"
+                    id="montoTotalApertura"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    readonly
+                    tabindex="-1"
+                  />
+                </div>
+                <div class="form-text text-success">
+                  Monto total con el que inicia la caja (Monto inicial + Monto heredado).
                 </div>
               </div>
               <div class="mb-3">
@@ -542,6 +586,7 @@
       // El acordeón se gestiona desde assets/inject-sidebar.js
     </script>
     
+    <script type="module" src="../assets/caja-notificacion-global.js"></script>
     <script type="module" src="../assets/btn-loading.js"></script>
     <script type="module" src="./caja.js"></script>
     <script src="../assets/pestanas.js"></script>

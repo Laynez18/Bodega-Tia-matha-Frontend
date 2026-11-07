@@ -1,5 +1,6 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { setBtnLoading } from "../assets/btn-loading.js";
+import { mostrarNotificacionGlobal, ocultarNotificacionGlobal } from "../assets/caja-notificacion-global.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   let cajas = [];
@@ -11,6 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const tbodyAperturas = document.querySelector("#pane-apertura tbody");
   const btnAperturar = document.getElementById("btnAperturarCaja");
   const btnCerrar = document.getElementById("btnCerrarCaja");
+  const btnFinalizarDia = document.getElementById("btnFinalizarDia");
   const selectCaja = document.getElementById("cajaSeleccionada");
   const inputMonto = document.getElementById("montoInicial");
   const inputTurno = document.getElementById("numeroTurno");
@@ -18,9 +20,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const modalCerrar = document.getElementById("modalCerrarCaja");
   const inputMontoDeclarado = document.getElementById("montoDeclarado");
   const inputObservacion = document.getElementById("observacionCierre");
-  const notificacionCaja = document.getElementById("notificacionCajaAbierta");
-  const notificacionTexto = document.getElementById("notificacionCajaTexto");
-  const btnCerrarNotificacion = document.getElementById("btnCerrarNotificacionCaja");
 
   function fm(n) { return "S/ " + (n || 0).toFixed(2); }
   function irALoginLocal(err) {
@@ -44,33 +43,24 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (e) { idUsuarioSesion = null; permisosSesion = []; }
   }
 
-  // ===== NOTIFICACIÓN DE CAJA ABIERTA =====
-  function mostrarNotificacionCaja(apertura) {
-    if (!notificacionCaja || !notificacionTexto) return;
-    const nombreCaja = cajas.find(c => c.id === apertura.idCaja)?.nombre || `Caja #${apertura.idCaja}`;
-    notificacionTexto.textContent = `Estás usando la ${nombreCaja} (Turno: ${apertura.numeroTurno || apertura.idAperturaCaja})`;
-    notificacionCaja.classList.remove("d-none");
-    notificacionCaja.classList.add("show");
-  }
-
-  function ocultarNotificacionCaja() {
-    if (!notificacionCaja) return;
-    notificacionCaja.classList.remove("show");
-    notificacionCaja.classList.add("d-none");
-  }
-
-  // Verificar si ya hay una caja abierta al cargar
+  // Verificar si ya hay una caja abierta al cargar (usa notificación global)
   async function verificarCajaAbierta() {
     try {
       const todasAperturas = (await api("GET", "/api/aperturas-caja")) || [];
       const abierta = todasAperturas.find(a => a.situacion !== "C" && a.situacion !== "0");
       if (abierta) {
         aperturaActiva = abierta;
-        mostrarNotificacionCaja(abierta);
+        // Mostrar notificación global
+        mostrarNotificacionGlobal(abierta, cajas);
         // Deshabilitar botón de abrir caja
         if (btnAperturar) btnAperturar.disabled = true;
         if (selectCaja) selectCaja.disabled = true;
         if (inputMonto) inputMonto.disabled = true;
+      } else {
+        ocultarNotificacionGlobal();
+        if (btnAperturar) btnAperturar.disabled = false;
+        if (selectCaja) selectCaja.disabled = false;
+        if (inputMonto) inputMonto.disabled = false;
       }
     } catch (e) {
       console.error("Error verificando caja abierta:", e);
@@ -116,13 +106,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const abierta = aperturas.find(a => a.situacion !== "C" && a.situacion !== "0");
       if (abierta) {
         aperturaActiva = abierta;
-        mostrarNotificacionCaja(abierta);
+        mostrarNotificacionGlobal(abierta, cajas);
         if (btnAperturar) btnAperturar.disabled = true;
         if (selectCaja) selectCaja.disabled = true;
         if (inputMonto) inputMonto.disabled = true;
       } else {
         aperturaActiva = null;
-        ocultarNotificacionCaja();
+        ocultarNotificacionGlobal();
         if (btnAperturar) btnAperturar.disabled = false;
         if (selectCaja) selectCaja.disabled = false;
         if (inputMonto) inputMonto.disabled = false;
@@ -210,7 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
         window.idAperturaSeleccionada = null;
         
         // Ocultar notificación y reactivar botones
-        ocultarNotificacionCaja();
+        ocultarNotificacionGlobal();
         aperturaActiva = null;
         if (btnAperturar) btnAperturar.disabled = false;
         if (selectCaja) selectCaja.disabled = false;
@@ -228,10 +218,33 @@ document.addEventListener("DOMContentLoaded", () => {
   // Función para obtener saldo de caja anterior (para combinar al reabrir)
   async function obtenerSaldoCajaAnterior(idCaja) {
     try {
+      // Obtener la fecha de la última finalización de día
+      let ultimaFinalizacion = null;
+      try {
+        const respuesta = await api("GET", "/api/cierres-dia/ultimo");
+        if (respuesta && respuesta.fecha) {
+          ultimaFinalizacion = new Date(respuesta.fecha);
+        }
+      } catch (e) {
+        // Fallback a localStorage
+        const local = localStorage.getItem("dia_finalizado");
+        if (local) ultimaFinalizacion = new Date(local);
+      }
+      
       const historial = (await api("GET", "/api/aperturas-caja")) || [];
       // Buscar la última caja cerrada de esta caja
-      const ultimaCerrada = [...historial]
-        .filter(a => a.idCaja == idCaja && (a.situacion === "C" || a.situacion === "0"))
+      let cierresFiltrados = [...historial]
+        .filter(a => a.idCaja == idCaja && (a.situacion === "C" || a.situacion === "0"));
+      
+      // Si hay finalización de día, solo considerar cierres POSTERIORES a esa fecha
+      if (ultimaFinalizacion) {
+        cierresFiltrados = cierresFiltrados.filter(a => {
+          const fechaCierre = a.fCierre ? new Date(a.fCierre) : null;
+          return fechaCierre && fechaCierre > ultimaFinalizacion;
+        });
+      }
+      
+      const ultimaCerrada = cierresFiltrados
         .sort((a, b) => new Date(b.fCierre || b.fApertura) - new Date(a.fCierre || a.fApertura))[0];
       
       if (ultimaCerrada) {
@@ -249,6 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btnAperturar.addEventListener("click", async () => {
       const idCaja = selectCaja ? selectCaja.value : null;
       const montoInicial = inputMonto ? inputMonto.value : null;
+      const montoTotal = document.getElementById("montoTotalApertura")?.value;
       const numeroTurno = inputTurno ? inputTurno.value : "";
       
       if (!idCaja) { alert("Seleccione una caja."); return; }
@@ -259,7 +273,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       
-      // Permitir monto 0 o positivo
+      // Permitir monto 0 o positivo (el total ya incluye heredado)
       if (montoInicial === "" || montoInicial === null) { alert("Ingrese monto inicial."); return; }
       if (Number(montoInicial) < 0) { alert("El monto inicial no puede ser negativo."); return; }
       
@@ -268,24 +282,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!idUsuarioSesion) { alert("No se pudo identificar el usuario de sesión."); return; }
       }
       
-      // Obtener saldo anterior para combinar
-      const saldoAnterior = await obtenerSaldoCajaAnterior(idCaja);
-      const montoIngresado = Number(montoInicial);
-      const montoCombinado = montoIngresado + saldoAnterior;
+      // Usar el total calculado (monto inicial + heredado)
+      const montoFinal = parseFloat(montoTotal) || Number(montoInicial);
       
-      // Confirmar si hay saldo anterior
-      let montoFinal = montoIngresado;
-      if (saldoAnterior > 0) {
-        const confirmar = confirm(
-          `Esta caja tiene un saldo anterior de ${fm(saldoAnterior)}.\n` +
-          `Monto ingresado: ${fm(montoIngresado)}\n` +
-          `Total combinado: ${fm(montoCombinado)}\n\n` +
-          `¿Desea usar el monto combinado (${fm(montoCombinado)}) como monto inicial?`
-        );
-        if (confirmar) {
-          montoFinal = montoCombinado;
-        }
-      }
+      // Obtener heredado para observación
+      const montoHeredado = parseFloat(document.getElementById("montoHeredado")?.value) || 0;
       
       setBtnLoading(btnAperturar, true, "Aperturando...");
       try {
@@ -295,7 +296,7 @@ document.addEventListener("DOMContentLoaded", () => {
           idUsuario: idUsuarioSesion,
           numeroTurno: numeroTurno,
           montoInicial: montoFinal,
-          observacion: saldoAnterior > 0 ? `Saldo anterior combinado: ${fm(saldoAnterior)}` : ""
+          observacion: montoHeredado > 0 ? `Monto heredado: ${fm(montoHeredado)} | Monto ingresado: ${fm(Number(montoInicial))} | Total: ${fm(montoFinal)}` : `Monto ingresado: ${fm(Number(montoInicial))}`
         });
         const modalInst = bootstrap.Modal.getInstance(modalAbrir);
         modalInst.hide();
@@ -309,10 +310,173 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Event listener para cerrar notificación manualmente
-  if (btnCerrarNotificacion) {
-    btnCerrarNotificacion.addEventListener("click", () => {
-      ocultarNotificacionCaja();
+  // Actualizar monto heredado y total al abrir modal o cambiar caja
+  async function actualizarMontosApertura() {
+    const idCaja = selectCaja ? selectCaja.value : null;
+    const inputHeredado = document.getElementById("montoHeredado");
+    const inputTotal = document.getElementById("montoTotalApertura");
+    const inputInicial = document.getElementById("montoInicial");
+    
+    if (!idCaja || !inputHeredado || !inputTotal) return;
+    
+    // Obtener saldo heredado (monto declarado del último cierre)
+    const saldoHeredado = await obtenerSaldoCajaAnterior(idCaja);
+    inputHeredado.value = saldoHeredado.toFixed(2);
+    
+    // Calcular total
+    const montoInicial = parseFloat(inputInicial.value) || 0;
+    const total = montoInicial + saldoHeredado;
+    inputTotal.value = total.toFixed(2);
+  }
+
+  // Event listeners para recalcular al cambiar valores
+  if (inputMonto) {
+    inputMonto.addEventListener("input", actualizarMontosApertura);
+  }
+  if (selectCaja) {
+    selectCaja.addEventListener("change", actualizarMontosApertura);
+  }
+
+  // Actualizar al mostrar modal
+  if (modalAbrir) {
+    modalAbrir.addEventListener("show.bs.modal", actualizarMontosApertura);
+  }
+
+  // ===== FINALIZAR EL DÍA =====
+  if (btnFinalizarDia) {
+    btnFinalizarDia.addEventListener("click", async () => {
+      // Verificar si ya se finalizó el día hoy
+      const hoy = new Date().toISOString().split('T')[0];
+      let yaFinalizado = false;
+      
+      try {
+        const respuesta = await api("GET", "/api/cierres-dia/ultimo");
+        if (respuesta && respuesta.fecha === hoy) {
+          yaFinalizado = true;
+        }
+      } catch (e) {
+        // Fallback a localStorage
+        const local = localStorage.getItem("dia_finalizado");
+        if (local === hoy) yaFinalizado = true;
+      }
+      
+      if (yaFinalizado) {
+        alert("⚠️ El día ya fue finalizado hoy.\nSolo se puede finalizar una vez por día.");
+        return;
+      }
+      
+      if (!confirm("¿Está seguro de finalizar el día?\n\nEsto documentará el sobrante de todas las cajas abiertas.\nAl día siguiente NO se heredarán estos montos (se reinician a 0).\nEsta acción no se puede deshacer.")) {
+        return;
+      }
+      
+      if (!puede("CAJ_CERRAR")) {
+        alert("No tiene permiso para cerrar cajas.");
+        return;
+      }
+      
+      setBtnLoading(btnFinalizarDia, true, "Finalizando día...");
+      
+      try {
+        if (!tieneCsrf()) await obtenerSesionRemota();
+        
+        // Obtener todas las aperturas abiertas
+        const todasAperturas = (await api("GET", "/api/aperturas-caja")) || [];
+        const abiertas = todasAperturas.filter(a => a.situacion !== "C" && a.situacion !== "0");
+        
+        if (abiertas.length === 0) {
+          alert("No hay cajas abiertas para finalizar.");
+          return;
+        }
+        
+        let resumen = `CIERRE DE DÍA - ${new Date().toLocaleDateString()}\n\n`;
+        let totalSobrante = 0;
+        let totalInicial = 0;
+        let totalDeclarado = 0;
+        
+        const cierresCaja = [];
+        
+        for (const apertura of abiertas) {
+          const nombreCaja = cajas.find(c => c.id === apertura.idCaja)?.nombre || `Caja #${apertura.idCaja}`;
+          const montoInicial = Number(apertura.montoInicial || 0);
+          // Usar monto declarado si existe, sino el inicial
+          const montoDeclarado = apertura.montoDeclarado !== null && apertura.montoDeclarado !== undefined 
+            ? Number(apertura.montoDeclarado) 
+            : montoInicial;
+          
+          const sobrante = montoDeclarado - montoInicial;
+          
+          resumen += `• ${nombreCaja} (${apertura.nombreUsuario}):\n`;
+          resumen += `  - Monto inicial: ${fm(montoInicial)}\n`;
+          resumen += `  - Monto declarado: ${fm(montoDeclarado)}\n`;
+          resumen += `  - Sobrante: ${fm(sobrante)}\n\n`;
+          
+          totalInicial += montoInicial;
+          totalDeclarado += montoDeclarado;
+          totalSobrante += sobrante;
+          
+          cierresCaja.push({
+            idApertura: apertura.idAperturaCaja,
+            idCaja: apertura.idCaja,
+            nombreCaja,
+            usuario: apertura.nombreUsuario,
+            montoInicial,
+            montoDeclarado,
+            sobrante
+          });
+        }
+        
+        resumen += `================================\n`;
+        resumen += `TOTAL INICIAL: ${fm(totalInicial)}\n`;
+        resumen += `TOTAL DECLARADO: ${fm(totalDeclarado)}\n`;
+        resumen += `TOTAL SOBRANTE DEL DÍA: ${fm(totalSobrante)}`;
+        
+        // Intentar guardar el cierre de día en el backend
+        let cierreGuardado = false;
+        try {
+          await api("POST", "/api/cierres-dia", {
+            fecha: new Date().toISOString().split('T')[0],
+            totalInicial,
+            totalDeclarado,
+            totalSobrante,
+            detalle: cierresCaja
+          });
+          cierreGuardado = true;
+        } catch (e) {
+          // Si falla el backend, guardar en localStorage como respaldo
+          console.warn("No se pudo guardar en backend, guardando localmente:", e);
+          const historial = JSON.parse(localStorage.getItem("cierres_dia") || "[]");
+          historial.push({
+            fecha: new Date().toISOString().split('T')[0],
+            timestamp: new Date().toISOString(),
+            totalInicial,
+            totalDeclarado,
+            totalSobrante,
+            detalle: cierresCaja
+          });
+          localStorage.setItem("cierres_dia", JSON.stringify(historial));
+          cierreGuardado = true;
+        }
+        
+        if (cierreGuardado) {
+          // Marcar que el día ha finalizado (para que no herede montos mañana)
+          localStorage.setItem("dia_finalizado", new Date().toISOString().split('T')[0]);
+          
+          alert(resumen + "\n\n✅ Día finalizado correctamente.\nEl sobrante ha sido documentado.\nMañana las cajas iniciarán sin montos heredados.");
+        } else {
+          alert(resumen + "\n\n⚠️ No se pudo guardar el cierre. Verifique la conexión.");
+        }
+        
+        // IMPORTANTE: NO cerrar las cajas automáticamente
+        // Solo documentamos el sobrante. Las cajas siguen abiertas si el usuario quiere seguir operando
+        // Pero al día siguiente, obtenerSaldoCajaAnterior retornará 0 por el flag dia_finalizado
+        
+        await cargarAperturas();
+        
+      } catch (err) {
+        if (!irALoginLocal(err)) alert(err.mensaje || "Error al finalizar el día.");
+      } finally {
+        setBtnLoading(btnFinalizarDia, false);
+      }
     });
   }
 

@@ -73,6 +73,32 @@ const MOCK_DATA = {
     { idUsuario: 2, logeo: "cajero1", fecCre: "2026-10-02", nombreCompleto: "Juan Pérez Gómez" },
     { idUsuario: 3, logeo: "almacen1", fecCre: "2026-10-03", nombreCompleto: "María González Ruiz" },
     { idUsuario: 4, logeo: "vendedor1", fecCre: "2026-10-04", nombreCompleto: "Carlos Mendoza Torres" },
+  ],
+  cierres_dia: [
+    { 
+      id: 1, 
+      fecha: "2026-11-05", 
+      timestamp: "2026-11-05T20:30:00", 
+      totalInicial: 400, 
+      totalDeclarado: 650.50, 
+      totalSobrante: 250.50,
+      detalle: [
+        { idCaja: 1, nombreCaja: "CAJA 01 - Mostrador principal", usuario: "cajero1", montoInicial: 200, montoDeclarado: 350.50, sobrante: 150.50 },
+        { idCaja: 2, nombreCaja: "CAJA 02 - Almacén", usuario: "admin", montoInicial: 200, montoDeclarado: 300, sobrante: 100 }
+      ]
+    },
+    { 
+      id: 2, 
+      fecha: "2026-11-04", 
+      timestamp: "2026-11-04T20:15:00", 
+      totalInicial: 400, 
+      totalDeclarado: 580, 
+      totalSobrante: 180,
+      detalle: [
+        { idCaja: 1, nombreCaja: "CAJA 01 - Mostrador principal", usuario: "cajero1", montoInicial: 200, montoDeclarado: 320, sobrante: 120 },
+        { idCaja: 2, nombreCaja: "CAJA 02 - Almacén", usuario: "admin", montoInicial: 200, montoDeclarado: 260, sobrante: 60 }
+      ]
+    }
   ]
 };
 
@@ -445,25 +471,79 @@ async function cargarCaja() {
   const tbody = document.getElementById("tbody-caja");
   if (!tbody) return;
   try {
-    const aperturas = (await fetchWithMock("/api/aperturas-caja", "aperturas")) || [];
-    const filtradas = filtrarPorFecha(aperturas, "fApertura", filtroDesde, filtroHasta);
+    const [aperturas, cierresDia] = await Promise.all([
+      fetchWithMock("/api/aperturas-caja", "aperturas"),
+      fetchWithMock("/api/cierres-dia", "cierres_dia").catch(() => [])
+    ]);
+    
+    const listaAperturas = (aperturas || []).filter(a => a.situacion !== "C" && a.situacion !== "0" || 
+      (a.situacion === "C" || a.situacion === "0"));
+    const filtradas = filtrarPorFecha(listaAperturas, "fApertura", filtroDesde, filtroHasta);
+    
+    // Obtener la fecha del último "Finalizar día" para calcular heredados correctamente
+    let ultimaFinalizacion = null;
+    if (cierresDia && cierresDia.length > 0) {
+      const sorted = [...cierresDia].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+      ultimaFinalizacion = sorted[0]?.fecha ? new Date(sorted[0].fecha) : null;
+    }
+    
     tbody.innerHTML = "";
-    if (!filtradas.length) { filaVacia("caja", 6, "No hay aperturas de caja en el rango seleccionado."); actualizarBadge(0); return; }
-    filtradas.forEach((a, i) => {
+    if (!filtradas.length) { 
+      filaVacia("caja", 9, "No hay aperturas de caja en el rango seleccionado."); 
+      actualizarBadge(0); 
+      return; 
+    }
+    
+    // Para cada apertura, calcular monto heredado (monto declarado del cierre anterior de la misma caja)
+    for (let i = 0; i < filtradas.length; i++) {
+      const a = filtradas[i];
       const abierta = a.situacion !== "C" && a.situacion !== "0";
+      
+      // Buscar el cierre anterior de ESTA caja
+      let montoHeredado = 0;
+      const cierresAnteriores = (aperturas || [])
+        .filter(ap => ap.idCaja === a.idCaja && (ap.situacion === "C" || ap.situacion === "0") && ap.idAperturaCaja !== a.idAperturaCaja)
+        .sort((x, y) => new Date(y.fCierre || y.fApertura) - new Date(x.fCierre || x.fApertura));
+      
+      // Si hay un "Finalizar día", solo considerar cierres posteriores a ese
+      let cierresValidos = cierresAnteriores;
+      if (ultimaFinalizacion) {
+        cierresValidos = cierresAnteriores.filter(ap => {
+          const fechaCierre = ap.fCierre ? new Date(ap.fCierre) : null;
+          return fechaCierre && fechaCierre > ultimaFinalizacion;
+        });
+      }
+      
+      if (cierresValidos.length > 0) {
+        const ultimoCierre = cierresValidos[0];
+        montoHeredado = Number(ultimoCierre.montoDeclarado || ultimoCierre.montoInicial || 0);
+      }
+      
+      const montoInicial = Number(a.montoInicial || 0);
+      const totalApertura = montoInicial + montoHeredado;
+      const montoDeclarado = a.montoDeclarado !== null && a.montoDeclarado !== undefined 
+        ? Number(a.montoDeclarado) 
+        : (abierta ? null : montoInicial);
+      const sobrante = montoDeclarado !== null ? montoDeclarado - totalApertura : null;
+      
       const tr = document.createElement("tr");
       tr.appendChild(celdaTexto(i + 1));
       tr.appendChild(celdaTexto(a.fApertura || ""));
       tr.appendChild(celdaTexto(a.fCierre || "-"));
       tr.appendChild(celdaTexto(a.nombreUsuario || ""));
-      tr.appendChild(celdaTexto(fm(a.montoInicial)));
+      tr.appendChild(celdaTexto(fm(montoInicial)));
+      tr.appendChild(celdaTexto(montoHeredado > 0 ? fm(montoHeredado) : "-"));
+      tr.appendChild(celdaTexto(fm(totalApertura)));
+      tr.appendChild(celdaTexto(montoDeclarado !== null ? fm(montoDeclarado) : (abierta ? "—" : fm(montoInicial))));
+      tr.appendChild(celdaTexto(sobrante !== null ? fm(sobrante) : (abierta ? "—" : "—")));
       tr.appendChild(celdaTexto(abierta ? "Abierta" : "Cerrada"));
       tbody.appendChild(tr);
-    });
+    }
+    
     actualizarBadge(filtradas.length);
   } catch (err) {
     if (!irALoginLocal(err)) {
-      tbody.innerHTML = "<tr><td colspan='6' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+      tbody.innerHTML = "<tr><td colspan='9' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
     }
   }
 }
