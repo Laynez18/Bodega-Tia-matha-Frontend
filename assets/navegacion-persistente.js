@@ -15,15 +15,19 @@
     };
   }
 
-  function ejecutarScripts(scripts) {
+  function ejecutarScripts(scripts, baseUrl) {
     scripts.forEach(function (original) {
       if (original.src && GLOBAL_SRC.test(original.src)) return;
       var s = document.createElement('script');
       Array.from(original.attributes).forEach(function (attr) {
         s.setAttribute(attr.name, attr.value);
       });
-      if (original.src) s.src = original.src;
-      else s.text = original.textContent;
+      if (original.src) {
+        // Resolver ruta relativa contra la URL base de la página de origen
+        s.src = resolverUrlRelativa(original.src, baseUrl);
+      } else {
+        s.text = original.textContent;
+      }
       s.setAttribute('data-persistente', 'true');
       document.head.appendChild(s);
       if (!original.src) {
@@ -31,6 +35,18 @@
         s.onerror = function () { s.remove(); };
       }
     });
+  }
+
+  // Resuelve una URL relativa (./archivo.js, ../otro.js, /absoluta.js) contra una base URL
+  function resolverUrlRelativa(href, base) {
+    // Si ya es absoluta (empieza con /, http:, https:), devolverla tal cual
+    if (/^\//.test(href) || /^[a-z]+:/i.test(href)) return href;
+    // Normalizar base: quitar hash, query y archivo final
+    var basePath = base.split('#')[0].split('?')[0];
+    basePath = basePath.replace(/\/[^\/]*$/, '/'); // subir al directorio
+    // Resolver ./, ../
+    var url = new URL(href, basePath);
+    return url.pathname + url.search + url.hash;
   }
 
   function obtenerUrlBase(url) {
@@ -114,7 +130,7 @@
 
         // Ejecutar scripts de la página destino (menos los globales)
         document.body.querySelectorAll('script[data-persistente="true"]').forEach(function (s) { s.remove(); });
-        ejecutarScripts(extraido.scripts);
+        ejecutarScripts(extraido.scripts, urlBase);
 
         // Restaurar scroll del sidebar
         var scrollGuardado = sessionStorage.getItem('mmSidebarScroll');
