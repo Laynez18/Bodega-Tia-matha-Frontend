@@ -1,0 +1,42 @@
+# Git
+.git/
+.gitignore
+
+# Node
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Railway
+.railway/
+railway.json
+nixpacks.toml
+
+# Docker
+Dockerfile
+.dockerignore
+
+# Documentation
+*.md
+CAMBIOS_ESQUEMA_BD.md
+PLAN_*.md
+MODELO_BODEGA_TIA_MARTHA.png
+Basededatos.sql
+
+# Scripts
+railway-start.sh

@@ -1,3 +1,12 @@
+// Inyectar variables de entorno ANTES de cargar el sidebar
+// Esto permite que config.js lea API_BASE y API_KEY
+(function() {
+  window.__ENV__ = window.__ENV__ || {
+    API_BASE: "{{API_BASE}}",
+    API_KEY: "{{API_KEY}}"
+  };
+})();
+
 import { aplicarNombreUsuario, obtenerSesion } from './sesion-compartida.js';
 
 (async function() {

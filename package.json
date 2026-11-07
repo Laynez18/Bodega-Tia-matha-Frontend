@@ -1,0 +1,16 @@
+{
+  "name": "bodeguita-frontend",
+  "version": "1.0.0",
+  "description": "Bodega Tía Martha - Frontend Mini Market",
+  "private": true,
+  "scripts": {
+    "start": "bash railway-start.sh",
+    "dev": "npx serve -s . -l 3000"
+  },
+  "devDependencies": {
+    "serve": "^14.2.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

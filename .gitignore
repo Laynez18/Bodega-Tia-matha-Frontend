@@ -1,11 +1,19 @@
-# Node / npm
+# Dependencies
 node_modules/
-package-lock.json
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
-# Build
+# Environment files
+.env
+.env.local
+.env.production
+.env.staging
+
+# Build outputs
 dist/
 build/
+*.log
 
 # IDE
 .vscode/
@@ -13,6 +21,9 @@ build/
 *.swp
 *.swo
 
-# Environment
-.env
-*.local
+# OS
+.DS_Store
+Thumbs.db
+
+# Railway
+.railway/
