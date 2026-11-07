@@ -80,11 +80,19 @@
     return partes.length > 1 ? '#' + partes[1] : '';
   }
 
+  // Normaliza URL para comparación: quita hash, trailing slash, query
+  function normalizarUrl(u) {
+    return (u || '').split('#')[0].split('?')[0].replace(/\/$/, '');
+  }
+
   function actualizarActivo(url) {
+    var urlNorm = normalizarUrl(url);
     document.querySelectorAll('aside .nav-link').forEach(function (link) {
       var href = link.getAttribute('href');
       if (!href) return;
-      var coincide = href === url;
+      var hrefNorm = normalizarUrl(href);
+      // Coincidencia exacta normalizada O si el href es base de la URL actual (para hashes internos)
+      var coincide = hrefNorm === urlNorm || (hrefNorm && urlNorm.startsWith(hrefNorm + '#'));
       link.classList.toggle('active', coincide);
       link.setAttribute('aria-current', coincide ? 'page' : null);
     });
@@ -130,13 +138,15 @@
       sessionStorage.setItem('mmSidebarScroll', asideActual.scrollTop);
     }
 
-    // Mismo archivo, solo cambió el hash (ej: pestañas dentro de seguridad.html)
+    // Mismo archivo, solo cambió el hash (ej: pestañas dentro de reportes.html)
     if (urlBase === window.location.pathname + window.location.search) {
       var ancla = obtenerAncla(url);
       var anclaActual = obtenerAncla(window.location.href);
       if (ancla && ancla !== anclaActual) {
         window.location.hash = ancla;
       }
+      // Actualizar activo también para cambios de hash
+      actualizarActivo(url);
       return;
     }
 
