@@ -203,13 +203,39 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!tbodyComprobantes) return;
     try {
       tbodyComprobantes.innerHTML = "";
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 8;
-      td.className = "text-center text-muted";
-      td.textContent = "Los comprobantes se emiten al guardar una venta (Boleta/Factura).";
-      tr.appendChild(td);
-      tbodyComprobantes.appendChild(tr);
+      const [boletas, facturas] = await Promise.all([
+        api("GET", "/api/boletas").catch(() => []),
+        api("GET", "/api/facturas").catch(() => [])
+      ]);
+      const comprobantes = [
+        ...(boletas || []).map(b => ({ ...b, tipo: "Boleta", tipoClass: "primary" })),
+        ...(facturas || []).map(f => ({ ...f, tipo: "Factura", tipoClass: "success" }))
+      ].sort((a, b) => new Date(b.fEmision) - new Date(a.fEmision)); // Más recientes primero
+
+      if (!comprobantes.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 8;
+        td.className = "text-center text-muted";
+        td.textContent = "No hay comprobantes emitidos.";
+        tr.appendChild(td);
+        tbodyComprobantes.appendChild(tr);
+        return;
+      }
+
+      comprobantes.forEach((c, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + (i + 1) + "</td>" +
+          "<td><span class='badge text-bg-" + c.tipoClass + "'>" + c.tipo + "</span></td>" +
+          "<td>" + (c.serie || "") + "-" + (c.numero || "") + "</td>" +
+          "<td>Venta #" + (c.idVenta || "") + "</td>" +
+          "<td>" + (c.fEmision || "").split("T")[0] + "</td>" +
+          "<td>" + (c.estado === "1" ? "Activo" : "Anulado") + "</td>" +
+          "<td>" + formatearMoneda(c.total || 0) + "</td>" +
+          "<td><button class='btn btn-sm btn-outline-primary' title='Ver detalles' data-id='" + c.id + "' data-tipo='" + c.tipo.toLowerCase() + "'><i class='bi bi-eye'></i></button></td>";
+        tbodyComprobantes.appendChild(tr);
+      });
     } catch (err) {
       if (!irALogin(err)) {
         tbodyComprobantes.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";

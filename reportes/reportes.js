@@ -11,7 +11,7 @@ let filtroHasta = null;
 // ============================================================
 // MOCK DATA SERVICE (desarrollo) — se desactiva si hay backend real
 // ============================================================
-const MOCK_ENABLED = true; // Cambiar a false cuando el backend implemente los endpoints
+const MOCK_ENABLED = false; // Backend ya implementa todos los endpoints
 
 const MOCK_DATA = {
   ventas: [
