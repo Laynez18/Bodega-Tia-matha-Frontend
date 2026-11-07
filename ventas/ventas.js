@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { setBtnLoading } from "../assets/btn-loading.js";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -49,7 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function obtenerSesion() {
     try {
-      const sesion = await yo();
+      const sesion = await obtenerSesionRemota();
       permisosSesion = sesion.permisos || [];
     } catch (e) { permisosSesion = []; }
   }
@@ -313,7 +313,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       setBtnLoading(btnGuardarVenta, true, "Guardando venta...");
       try {
-        if (!tieneCsrf()) await yo();
+        if (!tieneCsrf()) await obtenerSesionRemota();
         await api("POST", "/api/ventas", payload);
         carrito = [];
         renderCarrito();
@@ -345,7 +345,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (!window.confirm("¿Anular la venta #" + venta.id + "?")) return;
       try {
-        if (!tieneCsrf()) await yo();
+        if (!tieneCsrf()) await obtenerSesionRemota();
         await api("DELETE", "/api/ventas/" + venta.id);
         await listarVentasDia();
         await listarComprobantes();
@@ -462,7 +462,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       setBtnLoading(btnGuardarComp, true, "Emitiendo comprobante...");
       try {
-        if (!tieneCsrf()) await yo();
+        if (!tieneCsrf()) await obtenerSesionRemota();
         await api("POST", url, payload);
         const mInstance = bootstrap.Modal.getInstance(modalComp) || new bootstrap.Modal(modalComp);
         mInstance.hide();

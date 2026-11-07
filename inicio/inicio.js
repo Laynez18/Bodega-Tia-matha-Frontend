@@ -1,4 +1,4 @@
-import { api, yo } from "../login/login.js";
+import { api, obtenerSesion } from "../login/login.js";
 
 let graficoVentas = null;
 let chartRango = 7;
@@ -23,22 +23,28 @@ async function cargarKPIs() {
     ]);
 
     const ventasHoy = ventasHoyResp || {};
-    document.getElementById("kpi-ventas-hoy").textContent = "S/ " + (ventasHoy.montoTotal || 0).toFixed(2);
-    document.getElementById("kpi-ventas-hoy-cambio").innerHTML =
+    const elVentasHoy = document.getElementById("kpi-ventas-hoy");
+    const elVentasCambio = document.getElementById("kpi-ventas-hoy-cambio");
+    if (elVentasHoy) elVentasHoy.textContent = "S/ " + (ventasHoy.montoTotal || 0).toFixed(2);
+    if (elVentasCambio) elVentasCambio.innerHTML =
       '<i class="bi bi-arrow-up"></i> <span>' + (ventasHoy.totalVentas || 0) + " venta(s) hoy</span>";
 
     const productos = productosResp || [];
     const totalStock = productos.reduce((s, p) => s + (p.stock || 0), 0);
     const bajoStock = productos.filter(p => (p.stock || 0) <= (p.stockMinimo || 0)).length;
-    document.getElementById("kpi-productos-stock").textContent = totalStock;
-    document.getElementById("kpi-productos-cambio").innerHTML =
+    const elStock = document.getElementById("kpi-productos-stock");
+    const elStockCambio = document.getElementById("kpi-productos-cambio");
+    if (elStock) elStock.textContent = totalStock;
+    if (elStockCambio) elStockCambio.innerHTML =
       '<i class="bi bi-exclamation-triangle"></i> <span>' + bajoStock + " por reponer</span>";
 
     const ventas = ventasResp || [];
     const creditosPendientes = ventas.filter(v => (v.saldo || 0) > 0);
     const saldoTotal = creditosPendientes.reduce((s, c) => s + Number(c.saldo || 0), 0);
-    document.getElementById("kpi-creditos").textContent = "S/ " + saldoTotal.toFixed(2);
-    document.getElementById("kpi-creditos-cambio").innerHTML =
+    const elCreditos = document.getElementById("kpi-creditos");
+    const elCreditosCambio = document.getElementById("kpi-creditos-cambio");
+    if (elCreditos) elCreditos.textContent = "S/ " + saldoTotal.toFixed(2);
+    if (elCreditosCambio) elCreditosCambio.innerHTML =
       '<i class="bi bi-person-circle"></i> <span>' + creditosPendientes.length + " cliente(s)</span>";
   } catch (err) {
     console.error("Error cargando KPIs:", err);
@@ -50,7 +56,6 @@ async function cargarGrafico() {
     const { inicio, fin } = await obtenerFechas();
     const ventasPorDia = (await api("GET", `/api/reportes/ventas/por-dia?fechaInicio=${inicio}&fechaFin=${fin}`)) || [];
 
-    // Agrupar por fecha
     const datosPorFecha = {};
     ventasPorDia.forEach(v => {
       const fecha = v.fecha;
@@ -59,7 +64,6 @@ async function cargarGrafico() {
       datosPorFecha[fecha].monto += Number(v.monto || 0);
     });
 
-    // Generar array de fechas completas (incluir días sin ventas)
     const fechas = [];
     const montos = [];
     const cantidades = [];
@@ -84,8 +88,8 @@ async function cargarGrafico() {
         datasets: [{
           label: "Ventas (S/)",
           data: montos,
-          backgroundColor: "rgba(220, 38, 38, 0.7)",
-          borderColor: "rgba(220, 38, 38, 1)",
+          backgroundColor: "rgba(229, 57, 53, 0.7)",
+          borderColor: "rgba(229, 57, 53, 1)",
           borderWidth: 1,
           borderRadius: 4
         }]
@@ -147,7 +151,8 @@ async function cargarProductosTop() {
 
 (async function() {
   try {
-    await yo();
+    // Cargar sesión UNA sola vez (compartida con sidebar)
+    await obtenerSesion();
 
     if (rangoSelect) {
       rangoSelect.addEventListener("change", e => {
@@ -156,9 +161,12 @@ async function cargarProductosTop() {
       });
     }
 
-    await cargarKPIs();
-    await cargarGrafico();
-    await cargarProductosTop();
+    // Cargar datos en PARALELO (no secuencial)
+    await Promise.all([
+      cargarKPIs(),
+      cargarGrafico(),
+      cargarProductosTop()
+    ]);
   } catch (err) {
     if (err.status === 401) {
       window.location.href = "../login/login.html";

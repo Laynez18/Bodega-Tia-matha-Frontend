@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { setBtnLoading } from "../assets/btn-loading.js";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function obtenerSesion() {
     try {
-      const sesion = await yo();
+      const sesion = await obtenerSesionRemota();
       idUsuarioSesion = sesion.idUsuario;
       permisosSesion = sesion.permisos || [];
 
@@ -142,7 +142,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!montoDecl) { alert("Ingrese el monto declarado."); return; }
       setBtnLoading(btnCerrarModal, true, "Cerrando...");
       try {
-        if (!tieneCsrf()) await yo();
+        if (!tieneCsrf()) await obtenerSesionRemota();
         await api("PUT", "/api/aperturas-caja/" + idApertura, {
           montoDeclarado: Number(montoDecl),
           observacion: obs
@@ -174,7 +174,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       setBtnLoading(btnAperturar, true, "Aperturando...");
       try {
-        if (!tieneCsrf()) await yo();
+        if (!tieneCsrf()) await obtenerSesionRemota();
         await api("POST", "/api/aperturas-caja", {
           idCaja: Number(idCaja),
           idUsuario: idUsuarioSesion,
@@ -195,7 +195,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   obtenerSesion().then(() => {
-    cargarCajas();
-    cargarAperturas();
+    Promise.all([cargarCajas(), cargarAperturas()]);
   });
 });

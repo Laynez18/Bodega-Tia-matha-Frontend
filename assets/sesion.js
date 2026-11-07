@@ -1,4 +1,4 @@
-import { logout } from "./login.js";
+import { logout } from "../login/login.js";
 
 const TIEMPO_INACTIVIDAD_MINUTOS = 15;
 const URL_LOGIN = "../login/login.html";

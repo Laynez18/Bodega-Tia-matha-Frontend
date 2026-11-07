@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 
 const tbody = document.getElementById("tbody-auditoria");
 const selUsuario = document.getElementById("auditoriaUsuario");
@@ -113,7 +113,7 @@ selModulo.addEventListener("change", aplicarFiltros);
 inputDesde.addEventListener("change", aplicarFiltros);
 inputHasta.addEventListener("change", aplicarFiltros);
 
-yo().then(() => {
+obtenerSesionRemota().then(() => {
   llenarFiltros();
   cargar();
 }).catch((err) => {

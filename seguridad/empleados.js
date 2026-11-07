@@ -280,7 +280,7 @@ async function guardarEmpleado() {
 
   btnGuardar.disabled = true;
   try {
-    if (!tieneCsrf()) await yo();
+    if (!tieneCsrf()) await obtenerSesionRemota();
     if (editando) {
       await api("PUT", "/api/empleados/" + editando, payload);
     } else {
@@ -300,7 +300,7 @@ async function guardarEmpleado() {
 async function desactivarEmpleado(idEmp) {
   if (!window.confirm("¿Desactivar al empleado #" + idEmp + "?")) return;
   try {
-    if (!tieneCsrf()) await yo();
+    if (!tieneCsrf()) await obtenerSesionRemota();
     await api("DELETE", "/api/empleados/" + idEmp);
     await listarEmpleados(paginaActual);
   } catch (err) {

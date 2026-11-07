@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { setBtnLoading } from "../assets/btn-loading.js";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function obtenerSesion() {
     try {
-      const sesion = await yo();
+      const sesion = await obtenerSesionRemota();
       permisosSesion = sesion.permisos || [];
     } catch (e) { permisosSesion = []; }
   }
@@ -337,7 +337,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       setBtnLoading(btnGuardarCompra, true, "Guardando compra...");
       try {
-        if (!tieneCsrf()) await yo();
+        if (!tieneCsrf()) await obtenerSesionRemota();
         await api("POST", "/api/compras", payload);
         carrito = [];
         renderCarrito();
@@ -368,7 +368,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (!window.confirm("¿Anular la compra #" + compra.id + "?")) return;
       try {
-        if (!tieneCsrf()) await yo();
+        if (!tieneCsrf()) await obtenerSesionRemota();
         await api("DELETE", "/api/compras/" + compra.id);
         await listarComprasDia();
       } catch (err) {
@@ -412,7 +412,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (boton.dataset.accion === "desactivar") {
       if (!window.confirm("¿Desactivar al proveedor " + prov.nombrePersona + "?")) return;
       try {
-        if (!tieneCsrf()) await yo();
+        if (!tieneCsrf()) await obtenerSesionRemota();
         await api("DELETE", "/api/proveedores/" + prov.id);
         await listarProveedores();
       } catch (err) {

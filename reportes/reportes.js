@@ -1,4 +1,4 @@
-import { api, yo } from "../login/login.js";
+import { api, obtenerSesion } from "../login/login.js";
 
 const badgeRegistros = document.getElementById("badgeRegistros");
 let totalRegistros = 0;
@@ -20,7 +20,7 @@ function puede(permiso) {
 
 async function obtenerSesion() {
   try {
-    const sesion = await yo();
+    const sesion = await obtenerSesion();
     permisosSesion = sesion.permisos || [];
   } catch (e) { permisosSesion = []; }
 }

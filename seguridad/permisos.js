@@ -106,7 +106,7 @@ async function guardarMatriz() {
     });
   });
   try {
-    if (!tieneCsrf()) await yo();
+    if (!tieneCsrf()) await obtenerSesionRemota();
     await api("PUT", "/api/permisos/matriz", { cambios });
     alert("Permisos guardados correctamente.");
     await cargarMatriz();

@@ -1,4 +1,4 @@
-import { aplicarNombreUsuario, getUsuarioActual, setUsuarioActual } from './verificar-sesion.js';
+import { aplicarNombreUsuario, obtenerSesion } from './sesion-compartida.js';
 
 (async function() {
   try {
@@ -102,12 +102,7 @@ import { aplicarNombreUsuario, getUsuarioActual, setUsuarioActual } from './veri
 
     // Filtrar menús por permisos del usuario (reutilizar sesión si ya existe)
     try {
-      const sesionMod = await import('../login/login.js');
-      let datos = getUsuarioActual();
-      if (!datos) {
-        datos = await sesionMod.yo();
-        setUsuarioActual(datos);
-      }
+      const datos = await obtenerSesion();
       aplicarNombreUsuario(datos);
       const permisos = new Set(datos.permisos || []);
       filtrarMenusPorPermisos(contenedor, permisos);

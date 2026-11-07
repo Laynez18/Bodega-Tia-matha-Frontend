@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 
 const tabMantenimiento = document.getElementById("tabMantenimiento");
 let permisosSesion = [];
@@ -9,7 +9,7 @@ function puede(permiso) {
 
 async function obtenerSesion() {
   try {
-    const sesion = await yo();
+    const sesion = await obtenerSesionRemota();
     permisosSesion = sesion.permisos || [];
   } catch (e) { permisosSesion = []; }
 }
@@ -234,7 +234,7 @@ document.addEventListener("click", async (e) => {
     }
     if (!window.confirm("¿Desactivar el registro #" + id + "?")) return;
     try {
-      if (!tieneCsrf()) await yo();
+      if (!tieneCsrf()) await obtenerSesionRemota();
       const entidad = boton.closest("tr").querySelector("td:nth-child(2)").textContent.trim();
       await api("DELETE", "/api/" + (boton.closest("table").id || "productos") + "/" + id);
       location.reload();

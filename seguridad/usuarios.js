@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 
 const modal = document.getElementById("modalNuevoUsuario");
 const form = modal.querySelector("form");
@@ -290,7 +290,7 @@ async function guardarUsuario() {
   btnGuardar.disabled = true;
   try {
     if (!tieneCsrf()) {
-      await yo();
+      await obtenerSesionRemota();
     }
     if (editando) {
       if (!payload.clave) {
@@ -380,7 +380,7 @@ async function desactivarUsuario(u) {
   }
   try {
     if (!tieneCsrf()) {
-      await yo();
+      await obtenerSesionRemota();
     }
     await api("DELETE", "/api/usuarios/" + leer(u, ["idUsuario", "id"]));
     desactivados.push({ ...u, estado: false });

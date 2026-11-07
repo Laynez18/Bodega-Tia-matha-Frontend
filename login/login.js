@@ -4,6 +4,24 @@ let CSRF_HEADER = "X-CSRF-TOKEN";
 
 let csrfToken = null;
 
+// --- Caché de peticiones GET para evitar llamadas duplicadas ---
+const cacheGet = new Map(); // ruta -> { datos, tiempo }
+const CACHE_TTL_MS = 30000; // 30 segundos
+
+function obtenerCacheGet(ruta) {
+  const entrada = cacheGet.get(ruta);
+  if (!entrada) return null;
+  if (Date.now() - entrada.tiempo > CACHE_TTL_MS) {
+    cacheGet.delete(ruta);
+    return null;
+  }
+  return entrada.datos;
+}
+
+function guardarCacheGet(ruta, datos) {
+  cacheGet.set(ruta, { datos, tiempo: Date.now() });
+}
+
 export function getApiBase() {
   return API_BASE;
 }
@@ -68,6 +86,14 @@ function errorDeRespuesta(res, datos) {
 }
 
 async function ejecutar(metodo, ruta, cuerpo, opciones) {
+  // Usar caché para GET si existe y no expiró
+  if (metodo === "GET") {
+    const cache = obtenerCacheGet(ruta);
+    if (cache !== null) {
+      return cache;
+    }
+  }
+
   const headers = { Accept: "application/json" };
   if (API_KEY) {
     headers["X-API-Key"] = API_KEY;
@@ -98,6 +124,12 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
     err.esCsrf = esFalloCsrf(metodo, res, datos);
     throw err;
   }
+
+  // Guardar en caché para GET exitosos
+  if (metodo === "GET") {
+    guardarCacheGet(ruta, datos);
+  }
+
   return datos;
 }
 
@@ -157,6 +189,9 @@ export async function logout() {
     limpiarSesion();
   }
 }
+
+export { obtenerSesion, limpiarSesionCache } from "../assets/sesion-compartida.js";
+export { aplicarNombreUsuario } from "../assets/sesion-compartida.js";
 
 export function puede(permiso, permisos) {
   if (!permisos || !permisos.length) {

@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 
 const tbody = document.getElementById("tbody-roles");
 const modal = document.getElementById("modalNuevoRol");
@@ -164,7 +164,7 @@ async function guardarRol() {
   btnGuardar.disabled = true;
   try {
     if (!tieneCsrf()) {
-      await yo();
+      await obtenerSesionRemota();
     }
     if (editando) {
       await api("PUT", "/api/roles/" + editando.idRol, payload);
@@ -190,7 +190,7 @@ async function cambiarEstado(rol) {
   }
   try {
     if (!tieneCsrf()) {
-      await yo();
+      await obtenerSesionRemota();
     }
     await api("PATCH", `/api/roles/${rol.idRol}/estado`, {
       estado: activo ? "0" : "1",

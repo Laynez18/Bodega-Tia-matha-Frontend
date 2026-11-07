@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { setBtnLoading } from "../assets/btn-loading.js";
 
 const modal = document.getElementById("modalNuevoEmpleado");
@@ -17,7 +17,7 @@ function puede(permiso) {
 
 async function obtenerSesion() {
   try {
-    const sesion = await yo();
+    const sesion = await obtenerSesionRemota();
     permisosSesion = sesion.permisos || [];
   } catch (e) { permisosSesion = []; }
 }
@@ -245,7 +245,7 @@ async function guardarEmpleado() {
 
   setBtnLoading(btnGuardar, true, "Guardando empleado...");
   try {
-    if (!tieneCsrf()) await yo();
+    if (!tieneCsrf()) await obtenerSesionRemota();
     if (editando) {
       await api("PUT", "/api/empleados/" + editando, payload);
     } else {
@@ -265,7 +265,7 @@ async function guardarEmpleado() {
 async function desactivarEmpleado(idEmp) {
   if (!window.confirm("¿Desactivar al empleado #" + idEmp + "?")) return;
   try {
-    if (!tieneCsrf()) await yo();
+    if (!tieneCsrf()) await obtenerSesionRemota();
     await api("DELETE", "/api/empleados/" + idEmp);
     await listarEmpleados();
   } catch (err) {

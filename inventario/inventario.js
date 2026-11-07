@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   let productos = [];
@@ -22,7 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function obtenerSesion() {
     try {
-      const sesion = await yo();
+      const sesion = await obtenerSesionRemota();
       permisosSesion = sesion.permisos || [];
     } catch (e) { permisosSesion = []; }
   }
