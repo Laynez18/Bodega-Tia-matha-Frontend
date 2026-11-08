@@ -23,9 +23,7 @@ function guardarCacheGet(ruta, datos) {
 }
 
 // ✅ Exportar funciones helper
-export function getApiBase() {
-  return getApiBase(); // Usar la función getApiBase() de config.js
-}
+// getApiBase se importa desde config.js (línea 1)
 
 export function getCsrfHeader() {
   return CSRF_HEADER;
