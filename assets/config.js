@@ -24,6 +24,19 @@ function getEnv(key, defaultValue = "") {
   return fallbacks[key] || defaultValue;
 }
 
+// Helper para normalizar URLs y evitar dobles barras
+function normalizeBaseUrl(base) {
+  if (!base) return "";
+  // Eliminar barra final si existe
+  return base.replace(/\/+$/, "");
+}
+
+function normalizeEndpoint(endpoint) {
+  if (!endpoint) return "";
+  // Eliminar barras iniciales
+  return endpoint.replace(/^\/+/, "");
+}
+
 // Configuración centralizada de API
 // API_BASE se obtendrá de window.__ENV__ o fallback a desarrollo
 export const API_BASE = (() => {
@@ -95,22 +108,22 @@ export function obtenerURL(endpoint, ruta = "") {
     // En producción, esto debería nunca ocurrir si Railway inyecta vars correctas
     // En desarrollo, caeremos en localhost
     const baseUsar = URL_DESARROLLO;
-    const baseLimpia = baseUsar.endsWith("/") ? baseUsar : baseUsar + "/";
-    const endpointLimpio = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
-    const rutaLimpia = ruta.startsWith("/") ? ruta.slice(1) : ruta;
-    return baseLimpia + endpointLimpio + (rutaLimpia ? "/" + rutaLimpia : "");
+    const baseLimpia = normalizeBaseUrl(baseUsar);
+    const endpointLimpio = normalizeEndpoint(endpoint);
+    const rutaLimpia = normalizeEndpoint(ruta);
+    return baseLimpia + "/api/" + endpointLimpio + (rutaLimpia ? "/" + rutaLimpia : "");
   }
 
   // Usar API_BASE real (debe ser HTTPS en producción)
-  const baseLimpia = base.endsWith("/") ? base : base + "/";
+  const baseLimpia = normalizeBaseUrl(base);
   // Normalizar endpoint: si ya empieza con /api/, quitarlo para evitar doble
   const endpointNormalizado = endpoint.startsWith("/api/")
     ? endpoint.slice(5) // Quitar "/api/"
     : endpoint;
-  const endpointLimpio = `/api/${endpointNormalizado}`;
-  const rutaLimpia = ruta.startsWith("/") ? ruta.slice(1) : ruta;
+  const endpointLimpio = normalizeEndpoint(endpointNormalizado);
+  const rutaLimpia = normalizeEndpoint(ruta);
 
-  return baseLimpia + endpointLimpio + (rutaLimpia ? "/" + rutaLimpia : "");
+  return baseLimpia + "/api/" + endpointLimpio + (rutaLimpia ? "/" + rutaLimpia : "");
 }
 
 /**
@@ -154,14 +167,24 @@ if (typeof window !== "undefined") {
   // Verificar si window.__ENV__ fue inyectado correctamente
   const envBase = window.__ENV__ ? window.__ENV__.API_BASE : null;
   const configBase = getEnv("API_BASE");
+  const esProduccion = window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1";
 
   // Si no hay envBase y no estamos en localhost, advertir
-  if (!envBase && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+  if (!envBase && esProduccion) {
     console.warn(
       "[API Config] Advertencia: window.__ENV__.API_BASE no encontrado. ",
       "Asegúrate de que railway-start.sh esté reemplazando los placeholders.",
       "API_BASE actual:", configBase,
       "URL del frontend:", window.location.origin
+    );
+  }
+  
+  // En producción, validar que API_BASE no sea localhost
+  if (esProduccion && configBase && configBase.includes("127.0.0.1")) {
+    console.error(
+      "[API Config] ERROR CRÍTICO: API_BASE apunta a localhost en producción!",
+      "Esto indica que las variables de entorno no se inyectaron correctamente.",
+      "Configura API_BASE en Railway con la URL del backend de producción."
     );
   }
 }

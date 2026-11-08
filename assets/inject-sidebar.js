@@ -5,6 +5,11 @@
     API_BASE: "{{API_BASE}}",
     API_KEY: "{{API_KEY}}"
   };
+  
+  // Validación temprana: detectar placeholders sin reemplazar
+  if (window.__ENV__.API_BASE === "{{API_BASE}}" || !window.__ENV__.API_BASE) {
+    console.error("[CONFIG] ERROR en inject-sidebar: API_BASE no configurado.");
+  }
 })();
 
 import { aplicarNombreUsuario, obtenerSesion } from './sesion-compartida.js';
