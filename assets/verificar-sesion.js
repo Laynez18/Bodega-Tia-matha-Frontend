@@ -7,7 +7,7 @@ import { obtenerSesion, aplicarNombreUsuario, limpiarSesionCache } from "./sesio
   } catch (err) {
     if (err.status === 401 || err.status === 0) {
       limpiarSesionCache();
-      window.location.href = "../login/login.html";
+      window.location.href = "../login/";
     } else {
       console.error("Error verificando sesion:", err);
     }

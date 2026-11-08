@@ -7,7 +7,7 @@ echo "🔧 Replacing environment placeholders..."
 
 # Files to process
 FILES=(
-  "login/login.html"
+  "login/index.html"
   "assets/inject-sidebar.js"
 )
 

@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (el) { el.textContent = ""; el.classList.add("d-none"); }
   }
   function irALogin(err) {
-    if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
+    if (err && err.status === 401) { window.location.href = "../login/"; return true; }
     return false;
   }
   function puede(permiso) {

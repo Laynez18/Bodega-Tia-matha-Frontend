@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function fm(n) { return "S/ " + (n || 0).toFixed(2); }
 
   function irALoginLocal(err) {
-    if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
+    if (err && err.status === 401) { window.location.href = "../login/"; return true; }
     return false;
   }
   function puede(permiso) {
