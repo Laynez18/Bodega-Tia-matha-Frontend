@@ -13,13 +13,13 @@ if [ -z "${API_BASE}" ]; then
   exit 1
 fi
 
-if [ -z "${API_KEY}" ]; then
-  echo "⚠️  WARNING: Variable de entorno API_KEY no está definida."
+if [ -z "${CODIGO_API}" ]; then
+  echo "⚠️  WARNING: Variable de entorno CODIGO_API no está definida."
   echo "   Si el backend requiere API Key, configúrala en Railway."
 fi
 
 echo "✅ API_BASE configurado: ${API_BASE}"
-echo "✅ API_KEY configurado: ${API_KEY:+(oculto)}"
+echo "✅ CODIGO_API configurado: ${CODIGO_API:+(oculto)}"
 
 # Files to process
 FILES=(
@@ -33,7 +33,7 @@ for file in "${FILES[@]}"; do
     echo "Processing $file..."
     # Replace placeholders with actual environment variables
     sed -i "s|{{API_BASE}}|${API_BASE}|g" "$file"
-    sed -i "s|{{API_KEY}}|${API_KEY}|g" "$file"
+    sed -i "s|{{CODIGO_API}}|${CODIGO_API}|g" "$file"
   else
     echo "Warning: $file not found"
   fi

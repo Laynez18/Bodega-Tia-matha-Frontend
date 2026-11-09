@@ -25,21 +25,24 @@
       // Estas variables se reemplazan en build time via railway-start.sh
       window.__ENV__ = {
         API_BASE: "{{API_BASE}}",
-        API_KEY: "{{API_KEY}}"
+        CODIGO_API: "{{CODIGO_API}}"
       };
       
       // Validación temprana: detectar placeholders sin reemplazar ANTES de cargar módulos
       if (window.__ENV__.API_BASE === "{{API_BASE}}" || !window.__ENV__.API_BASE) {
         console.error("[CONFIG] ERROR: API_BASE no configurado. Placeholder sin reemplazar.");
         console.error("Configura la variable de entorno API_BASE en Railway.");
-        document.body.innerHTML = `
-          <div style="padding:2rem;text-align:center;color:#dc3545;font-family:system-ui">
-            <h2>⚠️ Error de configuración</h2>
-            <p>La variable <code>API_BASE</code> no está configurada en Railway.</p>
-            <p>Ve a Railway Dashboard → Variables → Agrega <code>API_BASE</code> con la URL de tu backend.</p>
-            <p><small>Ejemplo: <code>https://tu-backend.up.railway.app</code></small></p>
-          </div>
-        `;
+        // Mostrar error cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', function() {
+          document.body.innerHTML = `
+            <div style="padding:2rem;text-align:center;color:#dc3545;font-family:system-ui">
+              <h2>⚠️ Error de configuración</h2>
+              <p>La variable <code>API_BASE</code> no está configurada en Railway.</p>
+              <p>Ve a Railway Dashboard → Variables → Agrega <code>API_BASE</code> con la URL de tu backend.</p>
+              <p><small>Ejemplo: <code>https://tu-backend.up.railway.app</code></small></p>
+            </div>
+          `;
+        });
       }
       
       // Redirección al login (index.html en /login/ para evitar redirecciones de clean URLs)

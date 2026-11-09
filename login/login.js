@@ -1,4 +1,4 @@
-import { API_BASE, API_KEY, API_URLS, obtenerURL, getApiBase, injectConfig } from "../assets/config.js";
+import { API_BASE, CODIGO_API, API_URLS, obtenerURL, getApiBase, injectConfig } from "../assets/config.js";
 
 let CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -129,10 +129,10 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
   }
 
   const headers = { Accept: "application/json" };
-  // Usar API_KEY si está definida (no usar default "ESTENOESELTOKEN")
-  const apiKey = API_KEY && API_KEY !== "ESTENOESELTOKEN" ? API_KEY : "";
-  if (apiKey) {
-    headers["X-API-Key"] = apiKey;
+  // Usar CODIGO_API si está definida (no usar default "ESTENOESELTOKEN")
+  const codigoApi = CODIGO_API && CODIGO_API !== "ESTENOESELTOKEN" ? CODIGO_API : "";
+  if (codigoApi) {
+    headers["X-CODIGO-Key"] = codigoApi;
   }
   if (cuerpo !== undefined) {
     headers["Content-Type"] = "application/json";

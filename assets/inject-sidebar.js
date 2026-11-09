@@ -1,9 +1,9 @@
 // Inyectar variables de entorno ANTES de cargar el sidebar
-// Esto permite que config.js lea API_BASE y API_KEY
+// Esto permite que config.js lea API_BASE y CODIGO_API
 (function() {
   window.__ENV__ = window.__ENV__ || {
     API_BASE: "{{API_BASE}}",
-    API_KEY: "{{API_KEY}}"
+    CODIGO_API: "{{CODIGO_API}}"
   };
   
   // Validación temprana: detectar placeholders sin reemplazar

@@ -7,7 +7,7 @@ const URL_PRODUCCION_BASE = "https://bodega-tia-matha-backend-production.up.rail
 
 // Variable global inyectada por Railway u otro servicio de hosting estático
 // o definida en el HTML al cargar la página mediante placeholders railway-start.sh
-// Formato esperado: window.__ENV__ = { API_BASE: "...", API_KEY: "..." }
+// Formato esperado: window.__ENV__ = { API_BASE: "...", CODIGO_API: "..." }
 // Si no existe, usará el fallback configurado abajo
 function getEnv(key, defaultValue = "") {
   // Prioridad: window.__ENV__ > configuración por defecto > default
@@ -19,7 +19,7 @@ function getEnv(key, defaultValue = "") {
   // En producción Railway, window.__ENV__ debería estar siempre definido
   const fallbacks = {
     API_BASE: URL_DESARROLLO,
-    API_KEY: "",
+    CODIGO_API: "",
   };
   return fallbacks[key] || defaultValue;
 }
@@ -52,9 +52,9 @@ export function getApiBase() {
   return getEnv("API_BASE");
 }
 
-// Exportar API_KEY - NUNCA usar default "ESTENOESELTOKEN" en producción
-// Si no hay API_KEY definida, será cadena vacía o undefined
-export const API_KEY = getEnv("API_KEY");
+// Exportar CODIGO_API - NUNCA usar default "ESTENOESELTOKEN" en producción
+// Si no hay CODIGO_API definida, será cadena vacía o undefined
+export const CODIGO_API = getEnv("CODIGO_API");
 
 // URLs helpers - Usar API_BASE principal para todas las llamadas
 // Estos son nombres lógicos, las URLs completas se construyen con obtenerURL()
@@ -148,15 +148,15 @@ export function injectConfig(config) {
     // Fusionar con window.__ENV__ existente, dando prioridad a los nuevos valores
     window.__ENV__ = { ...window.__ENV__, ...config };
 
-    // Forzar actualización de API_BASE y API_KEY después de inyectar
+    // Forzar actualización de API_BASE y CODIGO_API después de inyectar
     // Esto permite que módulos que ya hayan importado vean los nuevos valores
     // a través de getApiBase() en lugar de API_BASE estático
     if (config.API_BASE !== undefined) {
       // Marcar que la configuración fue actualizada
       // Los módulos deben usar getApiBase() para obtener el valor más reciente
     }
-    if (config.API_KEY !== undefined) {
-      // Igual para API_KEY
+    if (config.CODIGO_API !== undefined) {
+      // Igual para CODIGO_API
     }
   }
 }

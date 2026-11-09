@@ -24,7 +24,7 @@ echo "Replacing environment placeholders..."\n\
 for file in login/login.html assets/inject-sidebar.js; do\n\
   if [ -f "$file" ]; then\n\
     sed -i "s|{{API_BASE}}|${API_BASE:-}|g" "$file"\n\
-    sed -i "s|{{API_KEY}}|${API_KEY:-}|g" "$file"\n\
+    sed -i "s|{{CODIGO_API}}|${CODIGO_API:-}|g" "$file"\n\
   fi\ndone\n\
 echo "Starting server on port ${PORT:-3000}..."\n\
 exec serve -s . -l "${PORT:-3000}"\n' > /app/railway-start.sh && chmod +x /app/railway-start.sh
