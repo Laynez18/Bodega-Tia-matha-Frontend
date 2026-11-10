@@ -6,7 +6,7 @@ const URL_DESARROLLO = "http://127.0.0.1:8080";
 const URL_PRODUCCION_BASE = "https://bodega-tia-matha-backend-production.up.railway.app";
 
 // Variable global inyectada por Railway u otro servicio de hosting estático
-// o definida en el HTML al cargar la página mediante placeholders railway-start.sh
+// o definida en el HTML al cargar la página mediante los placeholders del Dockerfile
 // Formato esperado: window.__ENV__ = { API_BASE: "...", CODIGO_API: "..." }
 // Si no existe, usará el fallback configurado abajo
 function getEnv(key, defaultValue = "") {
@@ -173,7 +173,7 @@ if (typeof window !== "undefined") {
   if (!envBase && esProduccion) {
     console.warn(
       "[API Config] Advertencia: window.__ENV__.API_BASE no encontrado. ",
-      "Asegúrate de que railway-start.sh esté reemplazando los placeholders.",
+      "Asegúrate de que el Dockerfile esté reemplazando los placeholders.",
       "API_BASE actual:", configBase,
       "URL del frontend:", window.location.origin
     );

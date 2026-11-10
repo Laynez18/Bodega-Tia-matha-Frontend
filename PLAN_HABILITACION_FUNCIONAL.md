@@ -369,7 +369,7 @@ DB_USERNAME=postgres
 DB_PASSWORD=xxx
 
 # API Key (header X-API-Key)
-CODIGO_API=tu_api_key_segura_aqui
+CODIGO_API=ESTENOESELTOKEN
 
 # CORS (dominio Vercel exacto)
 CORS_ORIGINS=https://bodega-tia-martha-frontend.vercel.app

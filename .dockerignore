@@ -22,21 +22,20 @@ package-lock.json
 .DS_Store
 Thumbs.db
 
-# Railway
+# Railway / Docker / hosting configs (no se necesitan dentro de la imagen)
 .railway/
 railway.json
-nixpacks.toml
-
-# Docker
 Dockerfile
 .dockerignore
+vercel.json
 
-# Documentation
+# Documentación y datos
 *.md
 CAMBIOS_ESQUEMA_BD.md
 PLAN_*.md
 MODELO_BODEGA_TIA_MARTHA.png
 Basededatos.sql
 
-# Scripts
-railway-start.sh
+# Servidores de prueba locales
+server-test.js
+server-test2.js

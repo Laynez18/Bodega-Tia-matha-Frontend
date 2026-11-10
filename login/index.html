@@ -22,7 +22,7 @@
       })();
       
       // Inyectar variables de entorno para Railway/static hosting
-      // Estas variables se reemplazan en build time via railway-start.sh
+      // Estas variables se reemplazan al arrancar el contenedor (ver Dockerfile)
       window.__ENV__ = {
           API_BASE: "{{API_BASE}}",
          CODIGO_API: "{{CODIGO_API}}"

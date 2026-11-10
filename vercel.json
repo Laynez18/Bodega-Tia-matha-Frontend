@@ -2,7 +2,7 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/login/login.html",
+      "destination": "/login/",
       "permanent": false
     }
   ]
