@@ -29,7 +29,7 @@
       };
       
       // Validación temprana: detectar placeholders sin reemplazar ANTES de cargar módulos
-      if (window.__ENV__.API_BASE === "{{API_BASE}}" || !window.__ENV__.API_BASE) {
+      if (!window.__ENV__.API_BASE || window.__ENV__.API_BASE.indexOf("{{") !== -1) {
         console.error("[CONFIG] ERROR: API_BASE no configurado. Placeholder sin reemplazar.");
         console.error("Configura la variable de entorno API_BASE en Railway.");
         document.addEventListener('DOMContentLoaded', function() {
