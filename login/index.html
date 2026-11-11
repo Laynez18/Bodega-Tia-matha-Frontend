@@ -44,6 +44,20 @@
         });
       }
     </script>
+
+    // Si ya hay sesión activa, no mostrar el login: ir directo al dashboard.
+    // Esto evita que un usuario autenticado se quede dando vueltas en /login/.
+    <script type="module">
+      import { obtenerSesion } from "../assets/sesion-compartida.js";
+      (async function () {
+        try {
+          await obtenerSesion();
+          window.location.replace("../inicio/inicio.html");
+        } catch (e) {
+          // No hay sesión válida: se muestra el formulario de login normalmente
+        }
+      })();
+    </script>
   </head>
   <body class="bg-body">
     <div class="container">
