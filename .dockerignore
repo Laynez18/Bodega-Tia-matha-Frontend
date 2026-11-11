@@ -22,12 +22,11 @@ package-lock.json
 .DS_Store
 Thumbs.db
 
-# Railway / Docker / hosting configs (no se necesitan dentro de la imagen)
+# Railway / Docker configs (no se necesitan dentro de la imagen)
 .railway/
 railway.json
 Dockerfile
 .dockerignore
-vercel.json
 
 # Documentación y datos
 *.md
@@ -35,7 +34,3 @@ CAMBIOS_ESQUEMA_BD.md
 PLAN_*.md
 MODELO_BODEGA_TIA_MARTHA.png
 Basededatos.sql
-
-# Servidores de prueba locales
-server-test.js
-server-test2.js
