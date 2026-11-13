@@ -23,9 +23,12 @@
       
       // Inyectar variables de entorno para Railway/static hosting
       // Estas variables se reemplazan al arrancar el contenedor (ver Dockerfile)
+      const apiBase = "{{API_BASE}}";
+      const codigoApi = "{{CODIGO_API}}";
       window.__ENV__ = {
-          API_BASE: "{{API_BASE}}",
-         CODIGO_API: "{{CODIGO_API}}"
+        API_BASE: apiBase.includes("{{") && ["localhost", "127.0.0.1"].includes(window.location.hostname)
+          ? "http://127.0.0.1:8080" : apiBase,
+        CODIGO_API: codigoApi.includes("{{") ? "" : codigoApi
       };
       
       // Validación temprana: detectar placeholders sin reemplazar ANTES de cargar módulos
@@ -45,19 +48,6 @@
       }
     </script>
 
-    // Si ya hay sesión activa, no mostrar el login: ir directo al dashboard.
-    // Esto evita que un usuario autenticado se quede dando vueltas en /login/.
-    <script type="module">
-      import { obtenerSesion } from "../assets/sesion-compartida.js";
-      (async function () {
-        try {
-          await obtenerSesion();
-          window.location.replace("../inicio/inicio.html");
-        } catch (e) {
-          // No hay sesión válida: se muestra el formulario de login normalmente
-        }
-      })();
-    </script>
   </head>
   <body class="bg-body">
     <div class="container">

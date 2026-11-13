@@ -87,7 +87,7 @@ export async function cargarMatriz() {
     pintar(await api("GET", "/api/permisos/matriz"));
   } catch (err) {
     if (err.status === 401) {
-      window.location.href = "../login/";
+      window.location.href = "../login/login.html";
       return;
     }
     tbody.replaceChildren(
@@ -112,7 +112,7 @@ async function guardarMatriz() {
     await cargarMatriz();
   } catch (err) {
     if (err.status === 401) {
-      window.location.href = "../login/";
+      window.location.href = "../login/login.html";
       return;
     }
     alert(err.mensaje || "No se pudo guardar los permisos.");

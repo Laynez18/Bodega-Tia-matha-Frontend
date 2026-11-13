@@ -169,7 +169,7 @@ async function cargarProductosTop() {
     ]);
   } catch (err) {
     if (err.status === 401) {
-      window.location.href = "../login/";
+      window.location.href = "../login/login.html";
     } else {
       console.error("Error inicializando dashboard:", err);
     }

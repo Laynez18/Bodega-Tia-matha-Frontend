@@ -1,7 +1,7 @@
 import { logout } from "../login/login.js";
 
 const TIEMPO_INACTIVIDAD_MINUTOS = 15;
-const URL_LOGIN = "../login/";
+const URL_LOGIN = "../login/login.html";
 
 let temporizador = null;
 let eventos = ["mousemove", "keydown", "click", "scroll", "touchstart"];
@@ -28,7 +28,7 @@ function resetearTemporizador() {
 window.cerrarSesion = cerrarSesion;
 
 const rutaActual = window.location.pathname;
-if (!rutaActual.includes("/login/")) {
+if (rutaActual !== "/login/login.html") {
   iniciarControlInactividad();
 }
 

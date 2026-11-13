@@ -47,7 +47,7 @@ function limpiarError() {
 }
 
 function irALogin(err) {
-  if (err.status === 401) { window.location.href = "../login/"; return true; }
+  if (err.status === 401) { window.location.href = "../login/login.html"; return true; }
   return false;
 }
 

@@ -19,7 +19,7 @@ function getEnv(key, defaultValue = "") {
   // En producción Railway, window.__ENV__ debería estar siempre definido
   const fallbacks = {
     API_BASE: URL_DESARROLLO,
-    CODIGO_API: "",
+    CODIGO_API: "ESTENOESELTOKEN",
   };
   return fallbacks[key] || defaultValue;
 }

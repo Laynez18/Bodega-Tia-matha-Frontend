@@ -1,22 +1,45 @@
 import { obtenerSesion, aplicarNombreUsuario, limpiarSesionCache } from "./sesion-compartida.js";
 
-(async function() {
-  try {
-    const datos = await obtenerSesion();
-    aplicarNombreUsuario(datos);
-  } catch (err) {
-    // 🚫 Evitar bucle infinito: si ya estamos en la ruta de login, no se redirige a login.
-    const yaEstaEnLogin = window.location.pathname.indexOf("/login/") !== -1;
-    if (yaEstaEnLogin) {
-      console.warn("[verificar-sesion] Sesión inválida pero ya estamos en /login/, se omite redirección.");
-      return;
-    }
+const REDIRIGIR_A_LOGIN_KEY = "mm_redirect_login";
 
-    if (err.status === 401 || err.status === 0) {
-      limpiarSesionCache();
-      window.location.href = "../login/";
-    } else {
-      console.error("Error verificando sesion:", err);
-    }
+function yaFueRedirigidoRecientemente() {
+  try {
+    return sessionStorage.getItem(REDIRIGIR_A_LOGIN_KEY) === "1";
+  } catch (e) {
+    return false;
   }
+}
+
+function marcarRedirigido() {
+  try {
+    sessionStorage.setItem(REDIRIGIR_A_LOGIN_KEY, "1");
+  } catch (e) {}
+}
+
+(function() {
+  // 🚫 Nunca autoredirigir si ya estamos en la página de login
+  const yaEstaEnLogin = window.location.pathname === "/login/login.html";
+  if (yaEstaEnLogin) {
+    return;
+  }
+
+  (async function() {
+    try {
+      const datos = await obtenerSesion();
+      aplicarNombreUsuario(datos);
+    } catch (err) {
+      // Solo redirigir en 401 (sesión expirada/inválida). No redirigir en errores de red (0):
+      // si el backend está caído, enviar al usuario al login no sirve de nada porque
+      // tampoco podrá autenticarse ahí.
+      if (err.status === 401 && !yaFueRedirigidoRecientemente()) {
+        limpiarSesionCache();
+        marcarRedirigido();
+        window.location.href = "../login/login.html";
+      } else if (err.status === 0) {
+        console.warn("[verificar-sesion] Error de red, no se redirige a login.");
+      } else {
+        console.error("Error verificando sesion:", err);
+      }
+    }
+  })();
 })();

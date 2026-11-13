@@ -10,7 +10,7 @@ let registros = [];
 
 function irALogin(err) {
   if (err.status === 401) {
-    window.location.href = "../login/";
+    window.location.href = "../login/login.html";
     return true;
   }
   return false;
@@ -118,7 +118,7 @@ obtenerSesionRemota().then(() => {
   cargar();
 }).catch((err) => {
   if (err.status === 401 || err.status === 0) {
-    window.location.href = "../login/";
+    window.location.href = "../login/login.html";
   } else {
     cargar();
   }

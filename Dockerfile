@@ -17,19 +17,19 @@ COPY . .
 # Script de arranque: reemplaza placeholders y levanta el servidor estático.
 # Archivos que contienen placeholders:
 #   - index.html
-#   - login/index.html
+#   - login/login.html
 #   - assets/inject-sidebar.js
 RUN printf '#!/bin/sh\n\
 set -e\n\
 echo "Replacing environment placeholders..."\n\
-for file in index.html login/index.html assets/inject-sidebar.js; do\n\
+for file in index.html login/login.html assets/inject-sidebar.js; do\n\
   if [ -f "$file" ]; then\n\
     sed -i "s|{{API_BASE}}|${API_BASE:-}|g" "$file"\n\
     sed -i "s|{{CODIGO_API}}|${CODIGO_API:-}|g" "$file"\n\
   fi\n\
 done\n\
 echo "Starting server on port ${PORT:-3000}..."\n\
-exec serve -s . -l "${PORT:-3000}"\n' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
+exec node scripts/serve-public.js\n' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 
 # Expose port
 EXPOSE 3000
