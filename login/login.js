@@ -220,8 +220,7 @@ export async function login(logeo, clave) {
 }
 
 export async function yo() {
-  // ✅ Usar obtenerURL en lugar de ruta directa
-  const data = await api("GET", obtenerURL("/api/auth/me"));
+  const data = await api("GET", "/api/auth/me");
   setCsrf(data.csrfToken, data.csrfHeader);
   return data;
 }
@@ -229,7 +228,7 @@ export async function yo() {
 export async function logout() {
   try {
     // ✅ Usar obtenerURL en lugar de ruta directa
-    await api("POST", obtenerURL("/api/auth/logout"));
+    await api("POST", "/api/auth/logout");
   } finally {
     limpiarSesion();
   }
