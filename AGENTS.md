@@ -6,33 +6,31 @@ Static frontend (vanilla HTML/ES-module JS/CSS, Bootstrap 5 via CDN) for "Bodega
 
 ```sh
 npm install        # only to get `serve` (devDependency)
-npm start          # stages the public files, then runs serve on port 3000 (same as `npm dev`)
+npm start          # local same-origin proxy on 127.0.0.1:3000 (same as `npm dev`)
 ```
 
 - Entry point: `index.html` redirects to `/login/login.html`.
 - `serve.json` disables clean URLs, disables directory listings, and rewrites only `/` to `index.html`; missing routes return 404 (no SPA fallback).
 - `scripts/serve-public.js` copies only the explicit frontend manifest to a temporary public directory at startup. `serve` never receives the repository root; restart the server after editing static files. Add new public files to this manifest deliberately.
+- `scripts/dev-proxy.js` is the single server for local and Railway: it serves the static files and forwards `/api/**` to `API_BASE`. The browser only uses relative `/api/**` routes.
 - Each module is a folder: `<name>/<name>.html` + `<name>/<name>.js` (e.g. `ventas/ventas.js`). Shared code lives in `assets/`.
 - Modules are ES modules (`<script type="module">`). Do not treat `.js` files as classic scripts.
 
 ## API configuration (most common mistake)
 
-API_BASE / CODIGO_API are **injected at runtime**, not compiled:
+Configuration is server-only; it is never compiled or injected in HTML/JS:
 
-- `window.__ENV__ = { API_BASE: "{{API_BASE}}", CODIGO_API: "{{CODIGO_API}}" }` is set in `login/login.html` and `assets/inject-sidebar.js` (the login page uses the local API fallback when placeholders are unresolved on localhost).
-- `assets/config.js` resolves config as: `window.__ENV__` > `window[key]` > fallback (`http://127.0.0.1:8080` for API_BASE locally; `""` for CODIGO_API).
-- The Dockerfile (`node:20-alpine` + `serve@14.2.0`) runs `sed` at container startup replacing `{{API_BASE}}` and `{{CODIGO_API}}` in exactly: `index.html`, `login/login.html`, `assets/inject-sidebar.js`. There is **no Node build** — do not add one.
-- Local dev expects a backend at `http://127.0.0.1:8080` (config.js fallback). The frontend alone is not functional without it.
-- `CODIGO_API` default `"ESTENOESELTOKEN"` is a placeholder: `login/login.js` ignores it unless it differs from that string. Never commit a real secret; `.env` is gitignored. Copy `.env.example` for reference only.
-
-Required env vars (Railway / Docker): `API_BASE`, `CODIGO_API`, `PORT`. `FRONTEND_URL` is for backend CORS.
+- `APP_ENV=local`: `scripts/dev-proxy.js` reads `.env` (ignored by Git) and defaults `API_BASE` to `http://127.0.0.1:8080` only if omitted.
+- `APP_ENV=production`: the Docker entrypoint starts the same proxy and reads `API_BASE`, `CODIGO_API`, and `PORT` exclusively from Railway. It fails on startup if `API_BASE` is absent.
+- The proxy adds `X-API-Key` from `CODIGO_API` to `/api/**`; the key is never sent to the browser.
+- Railway should set `APP_ENV=production`, `API_BASE`, and `CODIGO_API`; `PORT` is provided by Railway. The Docker entrypoint defaults `APP_ENV` to `production` as a safe fallback. `FRONTEND_URL` is for backend CORS.
 
 ## Auth / fetch conventions
 
 - Session-based auth (no JWT). Every `fetch` uses `credentials: "include"`.
 - API hub: `login/login.js` → `api(metodo, ruta, cuerpo)`, `login(logeo, clave)`, `yo()`, `logout()`, `puede(permiso)`, CSRF helpers. All modules import from here.
 - CSRF: header `X-CSRF-TOKEN`, token obtained from login/`/api/auth/me`; on a 403 CSRF failure `renovarCsrf()` re-fetches `/api/auth/me` and retries once.
-- `X-CODIGO-Key` header sent when `CODIGO_API` is set.
+- The server proxy sends `X-API-Key` when `CODIGO_API` is set; browser modules do not handle API keys.
 - GET responses are cached 30 s in `login.js` (`cacheGet`); assume stale data possible.
 - Session cache: `assets/sesion-compartida.js` (`obtenerSesion()` deduplicates `/api/auth/me`). Call `limpiarSesionCache()` after logout.
 - `assets/sesion.js`: auto-logout after 15 min of inactivity (`window.cerrarSesion`).

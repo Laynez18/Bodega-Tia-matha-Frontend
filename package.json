@@ -4,8 +4,8 @@
   "description": "Bodega Tía Martha - Frontend Mini Market",
   "private": true,
   "scripts": {
-    "start": "node scripts/serve-public.js",
-    "dev": "node scripts/serve-public.js"
+    "start": "node scripts/dev-proxy.js",
+    "dev": "node scripts/dev-proxy.js"
   },
   "devDependencies": {
     "serve": "^14.2.0"

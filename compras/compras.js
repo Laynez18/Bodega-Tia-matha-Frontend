@@ -126,7 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALogin(err)) {
         let msg = err.mensaje || "No se pudo cargar.";
         if (err.codigo === 0) {
-          msg = "No se pudo conectar con el backend. ¿Está corriendo el servidor en " + API_BASE + "?";
+          msg = "No se pudo conectar con el backend.";
         }
         mostrarAlerta(alerta, msg);
       }

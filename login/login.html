@@ -21,31 +21,6 @@
         } catch (e) {}
       })();
       
-      // Inyectar variables de entorno para Railway/static hosting
-      // Estas variables se reemplazan al arrancar el contenedor (ver Dockerfile)
-      const apiBase = "{{API_BASE}}";
-      const codigoApi = "{{CODIGO_API}}";
-      window.__ENV__ = {
-        API_BASE: apiBase.includes("{{") && ["localhost", "127.0.0.1"].includes(window.location.hostname)
-          ? "http://127.0.0.1:8080" : apiBase,
-        CODIGO_API: codigoApi.includes("{{") ? "" : codigoApi
-      };
-      
-      // Validación temprana: detectar placeholders sin reemplazar ANTES de cargar módulos
-      if (!window.__ENV__.API_BASE || window.__ENV__.API_BASE.indexOf("{{") !== -1) {
-        console.error("[CONFIG] ERROR: API_BASE no configurado. Placeholder sin reemplazar.");
-        console.error("Configura la variable de entorno API_BASE en Railway.");
-        document.addEventListener('DOMContentLoaded', function() {
-          document.body.innerHTML = `
-            <div style="padding:2rem;text-align:center;color:#dc3545;font-family:system-ui">
-              <h2>⚠️ Error de configuración</h2>
-              <p>La variable <code>API_BASE</code> no está configurada en Railway.</p>
-              <p>Ve a Railway Dashboard → Variables → Agrega <code>API_BASE</code> con la URL de tu backend.</p>
-              <p><small>Ejemplo: <code>https://tu-backend.up.railway.app</code></small></p>
-            </div>
-          `;
-        });
-      }
     </script>
 
   </head>
@@ -61,14 +36,16 @@
                 class="alert alert-danger d-none"
                 role="alert"
               ></div>
-              <form id="formLogin">
+              <form id="formLogin" autocomplete="on">
                 <div class="mb-3">
                   <label for="usuario" class="form-label">Usuario</label>
                   <input
                     type="text"
                     class="form-control"
                     id="usuario"
+                    name="username"
                     placeholder="Ingrese su usuario"
+                    autocomplete="username"
                   />
                 </div>
                 <div class="mb-3">
@@ -77,8 +54,9 @@
                     type="password"
                     class="form-control"
                     id="contrasena"
+                    name="password"
                     placeholder="Ingrese la contraseña"
-                    autocomplete="new-password"
+                    autocomplete="current-password"
                   />
                 </div>
                 <div class="mb-3 form-check">
@@ -88,7 +66,7 @@
                     id="recordar"
                   />
                   <label class="form-check-label" for="recordar"
-                    >Recordar usuario</label
+                    >Recordar usuario y contraseña (gestor de Edge)</label
                   >
                 </div>
                 <button type="submit" class="btn btn-primary w-100">

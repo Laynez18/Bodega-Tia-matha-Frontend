@@ -1,21 +1,3 @@
-// Inyectar variables de entorno ANTES de cargar el sidebar
-// Esto permite que config.js lea API_BASE y CODIGO_API
-(function() {
-  const apiBase = "{{API_BASE}}";
-  const codigoApi = "{{CODIGO_API}}";
-  if (!apiBase.includes("{{")) {
-    window.__ENV__ = window.__ENV__ || {
-      API_BASE: apiBase,
-      CODIGO_API: codigoApi.includes("{{") ? "" : codigoApi
-    };
-  }
-  
-  // Validación temprana: detectar placeholders sin reemplazar
-  if (!window.__ENV__?.API_BASE && !["localhost", "127.0.0.1"].includes(window.location.hostname)) {
-    console.error("[CONFIG] ERROR en inject-sidebar: API_BASE no configurado.");
-  }
-})();
-
 import { aplicarNombreUsuario, obtenerSesion } from './sesion-compartida.js';
 
 (async function() {

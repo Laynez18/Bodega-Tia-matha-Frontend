@@ -77,6 +77,13 @@ async function manejarEnvio(evento) {
 
   try {
     const data = await login(usuario, clave);
+    if (checkRecordar.checked && window.PasswordCredential && navigator.credentials?.store) {
+      try {
+        await navigator.credentials.store(new PasswordCredential({ id: usuario, password: clave }));
+      } catch (e) {
+        // El navegador puede rechazar el guardado; el login debe continuar.
+      }
+    }
     window.location.href = "../inicio/inicio.html";
   } catch (err) {
     mostrarAlerta(err.mensaje || "No se pudo iniciar sesión.");

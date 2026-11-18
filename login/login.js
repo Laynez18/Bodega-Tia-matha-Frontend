@@ -1,4 +1,4 @@
-import { API_BASE, CODIGO_API, API_URLS, obtenerURL, getApiBase, injectConfig } from "../assets/config.js";
+import { obtenerURL } from "../assets/config.js";
 
 let CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -42,40 +42,6 @@ export function setCsrf(token, header) {
 
 export function limpiarSesion() {
   setCsrf(null);
-}
-
-// ✅ Nueva función: Obtener API_BASE actual (reactivo)
-function obtenerApiBaseActual() {
-  // Intentar obtener de window.__ENV__ primero, luego de la config exportada
-  if (typeof window !== "undefined" && window.__ENV__ && window.__ENV__.API_BASE) {
-    return window.__ENV__.API_BASE;
-  }
-  // Retornar la API_BASE exportada (puede tener fallback desarrollo)
-  return API_BASE;
-}
-
-// ✅ Actualizar: Construir URL usando obtenerAPIBaseActual
-function construirRuta(ruta) {
-  // Si la ruta ya empieza con /api/, usar obtenerURL
-  if (ruta.startsWith("/api/")) {
-    return obtenerURL(ruta);
-  }
-  // Si es una ruta completa (ya tiene dominio), usarla tal cual
-  if (ruta.startsWith("http://") || ruta.startsWith("https://")) {
-    return ruta;
-  }
-  // Ruta relativa o corta - completar con base actual
-  const base = obtenerApiBaseActual();
-  if (!base || base === URL_DESARROLLO && window.location.hostname !== "localhost") {
-    // En producción sin config, intentar con URL por defecto
-    return obtenerURL(ruta);
-  }
-  // Construir URL manualmente si base es válida
-  const baseLimpia = base.endsWith("/") ? base : base + "/";
-  if (ruta.startsWith("/")) {
-    return baseLimpia + ruta.slice(1);
-  }
-  return baseLimpia + ruta;
 }
 
 // ✅ Actualizado: Usar función parse interna
@@ -129,11 +95,6 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
   }
 
   const headers = { Accept: "application/json" };
-  // Usar CODIGO_API si está definida (no usar default "ESTENOESELTOKEN")
-  const codigoApi = CODIGO_API && CODIGO_API !== "ESTENOESELTOKEN" ? CODIGO_API : "";
-  if (codigoApi) {
-    headers["X-CODIGO-Key"] = codigoApi;
-  }
   if (cuerpo !== undefined) {
     headers["Content-Type"] = "application/json";
   }
