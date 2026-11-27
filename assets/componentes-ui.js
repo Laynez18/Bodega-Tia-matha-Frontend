@@ -123,6 +123,20 @@ export function estadoInterfaz(tipo, { titulo, mensaje, reintentar } = {}) {
   }
   return nodo;
 }
+/** Skeleton válido dentro de tbody; la limpieza solo retira su propia fila. */
+export function mostrarSkeletonTabla(tbody) {
+  if (!tbody) return () => {};
+  const cabeceras = tbody.closest("table")?.tHead?.rows[0]?.cells || [];
+  const columnas = Math.max(1, [...cabeceras].reduce((total, celda) => total + celda.colSpan, 0));
+  const fila = document.createElement("tr");
+  const celda = document.createElement("td");
+  celda.colSpan = columnas;
+  celda.append(skeleton("tabla", { columnas }));
+  fila.append(celda);
+  tbody.replaceChildren(fila);
+  return () => fila.remove();
+}
+
 export function estadoDesdeError(error, opciones) {
   const tipo = error.status === 403 ? "permisos" : error.status === 0 || error instanceof TypeError ? "conexion" : "servidor";
   return estadoInterfaz(tipo, opciones);

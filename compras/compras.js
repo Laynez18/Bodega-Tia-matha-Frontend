@@ -2,7 +2,7 @@ import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/l
 import { setBtnLoading } from "../assets/btn-loading.js";
 import { crearOperacion, ocultarModalSeguro } from "../assets/operacion-financiera.js";
 import { turnoPropio, importe, fechaComercialLima, activo, fresco } from "../assets/caja-api.js";
-import { toast } from "../assets/componentes-ui.js";
+import { toast, mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const main = document.querySelector("main");
@@ -155,6 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function listarComprasDia() {
     if (!tbodyCompras) return;
+    const retirarSkeleton = mostrarSkeletonTabla(tbodyCompras);
     try {
       const compras = (await fresco("/api/compras")) || [];
       comprasDia = compras;
@@ -190,11 +191,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALogin(err)) {
         tbodyCompras.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
       }
+    } finally {
+      retirarSkeleton();
     }
   }
 
   async function listarProveedores() {
     if (!tbodyProv) return;
+    const retirarSkeleton = mostrarSkeletonTabla(tbodyProv);
     try {
       const provs = (await api("GET", "/api/proveedores")) || [];
       proveedores = provs;
@@ -234,6 +238,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALogin(err)) {
         tbodyProv.innerHTML = "<tr><td colspan='9' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
       }
+    } finally {
+      retirarSkeleton();
     }
   }
 

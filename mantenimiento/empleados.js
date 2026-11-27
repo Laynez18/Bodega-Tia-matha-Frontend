@@ -1,4 +1,5 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
+import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 import { setBtnLoading } from "../assets/btn-loading.js";
 
 const modal = document.getElementById("modalNuevoEmpleado");
@@ -189,6 +190,7 @@ function filaMensaje(texto) {
 }
 
 async function listarEmpleados() {
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const empleados = await api("GET", "/api/empleados");
     if (!empleados || !empleados.length) {
@@ -198,6 +200,8 @@ async function listarEmpleados() {
     tbody.replaceChildren(...empleados.map(filaEmpleado));
   } catch (err) {
     if (!irALogin(err)) tbody.replaceChildren(filaMensaje(err.mensaje || "No se pudo cargar."));
+  } finally {
+    retirarSkeleton();
   }
 }
 

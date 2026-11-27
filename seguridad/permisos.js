@@ -1,4 +1,5 @@
 import { api, tieneCsrf, yo } from "../login/login.js";
+import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 const tabla = document.getElementById("tablaPermisos");
 const btnGuardar = document.querySelector("#pane-permisos .btn-primary");
@@ -83,6 +84,9 @@ function pintar(matriz) {
 }
 
 export async function cargarMatriz() {
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
+  const guardarDeshabilitado = btnGuardar?.disabled;
+  if (btnGuardar) btnGuardar.disabled = true;
   try {
     pintar(await api("GET", "/api/permisos/matriz"));
   } catch (err) {
@@ -93,6 +97,9 @@ export async function cargarMatriz() {
     tbody.replaceChildren(
       filaMensaje(err.mensaje || "No se pudo cargar.", encabezado.cells.length),
     );
+  } finally {
+    retirarSkeleton();
+    if (btnGuardar) btnGuardar.disabled = guardarDeshabilitado;
   }
 }
 

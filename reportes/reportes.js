@@ -1,5 +1,6 @@
 import { api, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { fresco } from "../assets/caja-api.js";
+import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 const badgeRegistros = document.getElementById("badgeRegistros");
 let totalRegistros = 0;
@@ -321,6 +322,8 @@ function inicializarFiltros() {
 
 /* ============ RESUMEN GENERAL ============ */
 async function cargarResumen() {
+  const retirarVentas = mostrarSkeletonTabla(document.getElementById("tbody-resumen-ventas"));
+  const retirarCaja = mostrarSkeletonTabla(document.getElementById("tbody-resumen-caja"));
   try {
     const [ventas, compras, aperturas] = await Promise.all([
       fetchWithMock("/api/ventas", "ventas"),
@@ -373,6 +376,9 @@ async function cargarResumen() {
     actualizarBadge(listaVentas.length + listaCompras.length);
   } catch (err) {
     if (!irALoginLocal(err)) console.error("Error cargando resumen:", err);
+  } finally {
+    retirarVentas();
+    retirarCaja();
   }
 }
 
@@ -380,6 +386,7 @@ async function cargarResumen() {
 async function cargarVentas() {
   const tbody = document.getElementById("tbody-ventas");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const ventas = (await fetchWithMock("/api/ventas", "ventas")) || [];
     const filtradas = filtrarPorFecha(ventas, "fVenta", filtroDesde, filtroHasta);
@@ -402,6 +409,8 @@ async function cargarVentas() {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 
@@ -409,6 +418,7 @@ async function cargarVentas() {
 async function cargarCompras() {
   const tbody = document.getElementById("tbody-compras");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const compras = (await fetchWithMock("/api/compras", "compras")) || [];
     const filtradas = filtrarPorFecha(compras, "fCompra", filtroDesde, filtroHasta);
@@ -430,6 +440,8 @@ async function cargarCompras() {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='7' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 
@@ -437,6 +449,7 @@ async function cargarCompras() {
 async function cargarCaja() {
   const tbody = document.getElementById("tbody-caja");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const filtradas = [];
     let pagina = 0;
@@ -481,6 +494,8 @@ async function cargarCaja() {
       const tr = document.createElement("tr"), td = document.createElement("td");
       td.colSpan = 10; td.textContent = err.mensaje || err.message || "No se pudo cargar."; tr.append(td); tbody.append(tr);
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 
@@ -488,6 +503,7 @@ async function cargarCaja() {
 async function cargarCreditos() {
   const tbody = document.getElementById("tbody-creditos");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const ventas = (await fetchWithMock("/api/ventas", "ventas")) || [];
     const filtradas = filtrarPorFecha(ventas, "fVenta", filtroDesde, filtroHasta);
@@ -510,6 +526,8 @@ async function cargarCreditos() {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='7' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 
@@ -517,6 +535,7 @@ async function cargarCreditos() {
 async function cargarStock() {
   const tbody = document.getElementById("tbody-stock");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const productos = (await fetchWithMock("/api/productos", "productos")) || [];
     tbody.innerHTML = "";
@@ -542,12 +561,15 @@ async function cargarStock() {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='6' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 
 async function cargarKardex() {
   const tbody = document.getElementById("tbody-kardex");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const movimientos = (await fetchWithMock("/api/movimientos-inventario", "movimientos")) || [];
     const filtrados = filtrarPorFecha(movimientos, "fMovimiento", filtroDesde, filtroHasta);
@@ -569,6 +591,8 @@ async function cargarKardex() {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='7' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 
@@ -576,6 +600,7 @@ async function cargarKardex() {
 async function cargarEmpleados() {
   const tbody = document.getElementById("tbody-empleados");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const empleados = (await fetchWithMock("/api/empleados", "empleados")) || [];
     tbody.innerHTML = "";
@@ -598,6 +623,8 @@ async function cargarEmpleados() {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='7' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 
@@ -605,6 +632,7 @@ async function cargarEmpleados() {
 async function cargarAuditoria() {
   const tbody = document.getElementById("tbody-auditoria");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     // Endpoint real futuro: /api/auditoria
     // Por ahora usa mock de usuarios como placeholder
@@ -631,6 +659,8 @@ async function cargarAuditoria() {
     if (!irALoginLocal(err)) {
       tbody.innerHTML = "<tr><td colspan='7' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 

@@ -2,7 +2,7 @@ import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/l
 import { setBtnLoading } from "../assets/btn-loading.js";
 import { crearOperacion, ocultarModalSeguro } from "../assets/operacion-financiera.js";
 import { turnoPropio, importe, fechaComercialLima, activo, fresco } from "../assets/caja-api.js";
-import { toast } from "../assets/componentes-ui.js";
+import { toast, mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const main = document.querySelector("main");
@@ -185,6 +185,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function listarVentasDia() {
     if (!tbodyVentas) return;
+    const retirarSkeleton = mostrarSkeletonTabla(tbodyVentas);
     try {
       const ventas = (await fresco("/api/ventas")) || [];
       ventasDia = ventas;
@@ -220,13 +221,15 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALogin(err)) {
         tbodyVentas.innerHTML = "<tr><td colspan='7' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
       }
+    } finally {
+      retirarSkeleton();
     }
   }
 
   async function listarComprobantes() {
     if (!tbodyComprobantes) return;
+    const retirarSkeleton = mostrarSkeletonTabla(tbodyComprobantes);
     try {
-      tbodyComprobantes.innerHTML = "";
       const [boletas, facturas] = await Promise.all([
         api("GET", "/api/boletas").catch(() => []),
         api("GET", "/api/facturas").catch(() => [])
@@ -235,6 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ...(boletas || []).map(b => ({ ...b, tipo: "Boleta", tipoClass: "primary" })),
         ...(facturas || []).map(f => ({ ...f, tipo: "Factura", tipoClass: "success" }))
       ].sort((a, b) => new Date(b.fEmision) - new Date(a.fEmision)); // Más recientes primero
+      tbodyComprobantes.innerHTML = "";
 
       if (!comprobantes.length) {
         const tr = document.createElement("tr");
@@ -264,6 +268,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALogin(err)) {
         tbodyComprobantes.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
       }
+    } finally {
+      retirarSkeleton();
     }
   }
 

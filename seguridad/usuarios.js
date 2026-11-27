@@ -1,4 +1,5 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
+import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 const modal = document.getElementById("modalNuevoUsuario");
 const form = modal.querySelector("form");
@@ -146,6 +147,7 @@ let editando = null;
 const desactivados = [];
 
 async function listarUsuarios() {
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     usuarios = (await api("GET", "/api/usuarios")) || [];
     const idDe = (x) => leer(x, ["idUsuario", "id"]);
@@ -163,6 +165,8 @@ async function listarUsuarios() {
     if (!irALogin(err)) {
       tbody.replaceChildren(filaMensaje(err.mensaje || "No se pudo cargar."));
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 

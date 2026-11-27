@@ -1,4 +1,5 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
+import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 const tbody = document.getElementById("tbody-auditoria");
 const selUsuario = document.getElementById("auditoriaUsuario");
@@ -48,6 +49,7 @@ function pintar(lista) {
 }
 
 async function cargar() {
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     registros = (await api("GET", "/api/auditoria")) || [];
     aplicarFiltros();
@@ -65,6 +67,8 @@ async function cargar() {
         })(),
       ]);
     }
+  } finally {
+    retirarSkeleton();
   }
 }
 

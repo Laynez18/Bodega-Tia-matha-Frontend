@@ -1,4 +1,5 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
+import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   let productos = [];
@@ -29,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function cargarStock() {
     if (!tbodyStock) return;
+    const retirarSkeleton = mostrarSkeletonTabla(tbodyStock);
     try {
       productos = (await api("GET", "/api/productos")) || [];
       tbodyStock.innerHTML = "";
@@ -58,11 +60,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALoginLocal(err)) {
         tbodyStock.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
       }
+    } finally {
+      retirarSkeleton();
     }
   }
 
   async function cargarLotes() {
     if (!tbodyLotes) return;
+    const retirarSkeleton = mostrarSkeletonTabla(tbodyLotes);
     try {
       lotes = (await api("GET", "/api/lotes")) || [];
       tbodyLotes.innerHTML = "";
@@ -94,11 +99,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALoginLocal(err)) {
         tbodyLotes.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
       }
+    } finally {
+      retirarSkeleton();
     }
   }
 
   async function cargarKardex() {
     if (!tbodyKardex) return;
+    const retirarSkeleton = mostrarSkeletonTabla(tbodyKardex);
     try {
       movimientos = (await api("GET", "/api/movimientos-inventario")) || [];
       tbodyKardex.innerHTML = "";
@@ -123,6 +131,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALoginLocal(err)) {
         tbodyKardex.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
       }
+    } finally {
+      retirarSkeleton();
     }
   }
 

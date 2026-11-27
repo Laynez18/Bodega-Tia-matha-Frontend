@@ -2,7 +2,7 @@ import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/l
 import { setBtnLoading } from "../assets/btn-loading.js";
 import { crearOperacion, ocultarModalSeguro } from "../assets/operacion-financiera.js";
 import { turnoPropio, fresco, importe, activo } from "../assets/caja-api.js";
-import { toast } from "../assets/componentes-ui.js";
+import { toast, mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const main = document.querySelector("main");
@@ -35,6 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function cargarCuentas() {
     if (!tbodyCtas) return;
+    const retirarSkeleton = mostrarSkeletonTabla(tbodyCtas);
     try {
       ventas = (await api("GET", "/api/ventas")) || [];
       clientes = (await api("GET", "/api/clientes")) || [];
@@ -68,11 +69,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALoginLocal(err)) {
         tbodyCtas.innerHTML = "<tr><td colspan='9' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
       }
+    } finally {
+      retirarSkeleton();
     }
   }
 
   async function cargarCobros() {
     if (!tbodyCobros) return;
+    const retirarSkeleton = mostrarSkeletonTabla(tbodyCobros);
     try {
       // Cargar todas las cuentas para poder filtrar pagos
       const respCtas = await fresco("/api/cuentas-cobrar?size=200");
@@ -120,6 +124,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!irALoginLocal(err)) {
         tbodyCobros.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
       }
+    } finally {
+      retirarSkeleton();
     }
   }
 

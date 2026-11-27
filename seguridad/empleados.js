@@ -1,4 +1,5 @@
 import { api, tieneCsrf, yo } from "../login/login.js";
+import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 const modal = document.getElementById("modalNuevoEmpleado");
 const form = modal.querySelector("form");
@@ -182,18 +183,9 @@ function filaMensaje(texto) {
   return tr;
 }
 
-function filaCargando() {
-  const tr = document.createElement("tr");
-  const td = celda("Cargando empleados...");
-  td.colSpan = 8;
-  td.className = "text-center text-muted py-4";
-  tr.appendChild(td);
-  return tr;
-}
-
 async function listarEmpleados(page = paginaActual) {
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
-    tbody.replaceChildren(filaCargando());
     const respuesta = await api("GET", `/api/empleados?page=${page}&size=${tamanoPagina}`);
     const empleados = respuesta.content || [];
     const total = respuesta.totalPages || 0;
@@ -209,6 +201,8 @@ async function listarEmpleados(page = paginaActual) {
     tbody.replaceChildren(...empleados.map((e, i) => filaEmpleado(e, i)));
   } catch (err) {
     if (!irALogin(err)) tbody.replaceChildren(filaMensaje(err.mensaje || "No se pudo cargar."));
+  } finally {
+    retirarSkeleton();
   }
 }
 

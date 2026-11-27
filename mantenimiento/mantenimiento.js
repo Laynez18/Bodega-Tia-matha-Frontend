@@ -1,4 +1,5 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
+import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 const tabMantenimiento = document.getElementById("tabMantenimiento");
 let permisosSesion = [];
@@ -39,6 +40,7 @@ function filaVacia(tablaId, columnas, mensaje) {
 async function cargarProductos() {
   const tbody = document.getElementById("tbody-productos");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const productos = (await api("GET", "/api/productos")) || [];
     tbody.innerHTML = "";
@@ -69,6 +71,8 @@ async function cargarProductos() {
     });
   } catch (err) {
     tbody.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+  } finally {
+    retirarSkeleton();
   }
 }
 
@@ -76,6 +80,7 @@ async function cargarProductos() {
 async function cargarClientes() {
   const tbody = document.getElementById("tbody-clientes");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const clientes = (await api("GET", "/api/clientes")) || [];
     tbody.innerHTML = "";
@@ -105,6 +110,8 @@ async function cargarClientes() {
     });
   } catch (err) {
     tbody.innerHTML = "<tr><td colspan='7' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+  } finally {
+    retirarSkeleton();
   }
 }
 
@@ -112,6 +119,7 @@ async function cargarClientes() {
 async function cargarProveedores() {
   const tbody = document.getElementById("tbody-proveedores");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const proveedores = (await api("GET", "/api/proveedores")) || [];
     tbody.innerHTML = "";
@@ -142,6 +150,8 @@ async function cargarProveedores() {
     });
   } catch (err) {
     tbody.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+  } finally {
+    retirarSkeleton();
   }
 }
 
@@ -149,6 +159,7 @@ async function cargarProveedores() {
 async function cargarCategorias() {
   const tbody = document.getElementById("tbody-categorias");
   if (!tbody) return;
+  const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
     const categorias = (await api("GET", "/api/categorias")) || [];
     tbody.innerHTML = "";
@@ -176,6 +187,8 @@ async function cargarCategorias() {
     });
   } catch (err) {
     tbody.innerHTML = "<tr><td colspan='4' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+  } finally {
+    retirarSkeleton();
   }
 }
 
