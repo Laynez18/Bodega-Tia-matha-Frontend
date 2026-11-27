@@ -155,11 +155,23 @@ export function cubrirConSkeleton(contenedor, tipo) {
   if (!contenedor) return () => {};
   const carga = skeleton(tipo);
   carga.classList.add("ui-skeleton-superpuesto");
+  // Usar posición fixed para evitar reflows y desplazamiento de contenido
+  carga.style.position = "fixed";
+  carga.style inset = "0";
+  carga.style.zIndex = "1080";
+  contenedor.style.position = "relative";
+  contenedor.style.zIndex = "1079";
   contenedor.classList.add("ui-contenido-cargando");
   contenedor.append(carga);
   return () => {
     carga.remove();
-    if (!contenedor.querySelector(":scope > .ui-skeleton-superpuesto")) contenedor.classList.remove("ui-contenido-cargando");
+    contenedor.classList.remove("ui-contenido-cargando");
+    // Restaurar estilos originales
+    carga.style.position = "";
+    carga.style.inset = "";
+    carga.style.zIndex = "";
+    contenedor.style.position = "";
+    contenedor.style.zIndex = "";
   };
 }
 

@@ -20,7 +20,9 @@ export function bloquear() {
   raiz.removeAttribute("data-sesion-lista");
   raiz.removeAttribute("data-ui-vista-lista");
   estado.hidden = false;
+  // Mostrar skeleton inmediatamente durante carga, sin retraso
   if (esModulo || raiz.hasAttribute("data-ui-marco")) {
+    // Cargar skeleton de ruta actual de inmediato
     estado.replaceChildren(skeletonContenido());
   } else {
     const estructura = document.createElement("div");
