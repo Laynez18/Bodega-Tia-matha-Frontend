@@ -1,7 +1,13 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { setBtnLoading } from "../assets/btn-loading.js";
+import { crearOperacion, ocultarModalSeguro } from "../assets/operacion-financiera.js";
+import { turnoPropio, importe, fechaComercialLima, activo, fresco } from "../assets/caja-api.js";
+import { toast } from "../assets/componentes-ui.js";
 
 document.addEventListener("DOMContentLoaded", () => {
+  const main = document.querySelector("main");
+  if (main.dataset.comprasInicializadas) return;
+  main.dataset.comprasInicializadas = "true";
   let proveedores = [];
   let productos = [];
   let metodosPago = [];
@@ -26,6 +32,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const lblIGV = document.getElementById("compra-modal-igv");
   const lblTotal = document.getElementById("compra-modal-total");
   const alerta = document.getElementById("compra-modal-alerta");
+  const operacionCompra = crearOperacion(modalCompra, btnGuardarCompra);
+  const pagarConCaja = document.getElementById("compra-pagar-caja");
+  const montoPagado = document.getElementById("compra-monto-pagado");
+  const almacen = document.getElementById("compra-almacen");
+  function actualizarPago() {
+    if (operacionCompra.pendiente) return;
+    selectMetodoPago.disabled = montoPagado.disabled = !pagarConCaja.checked;
+  }
+  pagarConCaja.addEventListener("change", actualizarPago);
+  actualizarPago();
 
   // --- Proveedores ---
   const btnNuevoProveedor = document.getElementById("btn-nuevo-proveedor");
@@ -52,6 +68,8 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const sesion = await obtenerSesionRemota();
       permisosSesion = sesion.permisos || [];
+      btnGuardarCompra.hidden = !puede("COM_REGISTRAR");
+      btnNuevoProveedor.hidden = !puede("MAN_PROVEEDOR");
     } catch (e) { permisosSesion = []; }
   }
   function fm(n) { return "S/ " + (n || 0).toFixed(2); }
@@ -106,15 +124,17 @@ document.addEventListener("DOMContentLoaded", () => {
     await obtenerSesion();
     limpiarAlerta(alerta);
     try {
-      const [prov, prod, mp] = await Promise.all([
+      const [prov, prod, mp, almacenes] = await Promise.all([
         api("GET", "/api/proveedores").catch(e => { throw e; }),
         api("GET", "/api/productos").catch(e => { throw e; }),
-        api("GET", "/api/metodos-pago").catch(e => { throw e; })
+        api("GET", "/api/metodos-pago").catch(e => { throw e; }),
+        api("GET", "/api/almacenes")
       ]);
       proveedores = prov || [];
       productos = prod || [];
-      metodosPago = mp || [];
+      metodosPago = (mp || []).filter(m => activo(m) && Number(m.id) === 1);
       llenarSelect(selectMetodoPago, metodosPago, p => p.id, p => p.nombre);
+      llenarSelect(almacen, (almacenes || []).filter(activo), a => a.id, a => a.nombre);
       llenarDatalist(document.getElementById("datalist-proveedores"), proveedores, p => p.id, p => p.nombrePersona + " (" + (p.nDocumento || "") + ")");
       llenarDatalist(document.getElementById("datalist-productos"), productos, p => p.id, p => p.nombre + " - S/ " + (p.precioVenta || 0));
       setupSearchInput(inputProveedor, inputProveedorId, proveedores, p => p.id, p => p.nombrePersona + " (" + (p.nDocumento || "") + ")");
@@ -136,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
   async function listarComprasDia() {
     if (!tbodyCompras) return;
     try {
-      const compras = (await api("GET", "/api/compras")) || [];
+      const compras = (await fresco("/api/compras")) || [];
       comprasDia = compras;
       tbodyCompras.innerHTML = "";
       if (!compras.length) {
@@ -157,15 +177,12 @@ document.addEventListener("DOMContentLoaded", () => {
         tr.innerHTML =
           "<td>" + (c.id || "") + "</td>" +
           "<td>" + (c.nombreProveedor || "") + "</td>" +
-          "<td>" + (c.numeroDocumento || "") + "</td>" +
+          "<td>" + (c.documento || "") + "</td>" +
           "<td>" + (c.fCompra || "") + "</td>" +
           "<td>" + fm(c.total) + "</td>" +
           "<td><span class='badge " + (activo ? "text-bg-success" : "text-bg-secondary") + "'>" + estado + "</span></td>" +
           "<td><div class='d-flex gap-1'>" +
-          (activo
-            ? '<button class="btn btn-sm btn-outline-primary" title="Ver" data-accion="ver" data-id="' + c.id + '"><i class="bi bi-eye"></i></button>' +
-              (puede("COM_ANULAR") ? '<button class="btn btn-sm btn-outline-danger" title="Anular" data-accion="anular" data-id="' + c.id + '"><i class="bi bi-trash"></i></button>' : '')
-            : '<button class="btn btn-sm btn-outline-secondary" title="Anulado" disabled><i class="bi bi-trash opacity-50"></i></button>') +
+          '<button class="btn btn-sm btn-outline-primary" title="Ver" data-accion="ver" data-id="' + c.id + '"><i class="bi bi-eye"></i></button>' +
           "</div></td>";
         tbodyCompras.appendChild(tr);
       });
@@ -247,6 +264,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // ============ Modal: Nueva Compra ============
   if (modalCompra) {
     modalCompra.addEventListener("show.bs.modal", () => {
+      if (operacionCompra.pendiente) { mostrarAlerta(alerta, "Compra pendiente de confirmar. Reintente la misma operación."); return; }
+      pagarConCaja.checked = false; montoPagado.value = ""; actualizarPago();
       carrito = [];
       renderCarrito();
       limpiarAlerta(alerta);
@@ -257,7 +276,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const mDoc = document.getElementById("compra-modal-numero-documento");
       const mEstado = document.getElementById("compra-modal-estado");
       if (mDoc) mDoc.value = "";
-      if (mEstado) mEstado.value = "COMPLETADA";
+      if (mEstado) mEstado.value = "1";
     });
   }
 
@@ -309,25 +328,44 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (btnGuardarCompra) {
-    if (!puede("COM_REGISTRAR")) {
-      btnGuardarCompra.style.display = "none";
-    }
     btnGuardarCompra.addEventListener("click", async () => {
+      if (btnGuardarCompra.disabled || !puede("COM_REGISTRAR")) return;
+      if (operacionCompra.pendiente) {
+        setBtnLoading(btnGuardarCompra, true, "Reintentando…");
+        try {
+          await operacionCompra.enviar("POST", "/api/compras");
+          toast("Compra confirmada.", { tipo: "exito" });
+          ocultarModalSeguro(modalCompra); await listarComprasDia();
+        } catch (err) { if (!irALogin(err)) mostrarAlerta(alerta, err.mensaje || err.message); }
+        finally { setBtnLoading(btnGuardarCompra, false); operacionCompra.actualizarBoton(); }
+        return;
+      }
     limpiarAlerta(alerta);
     const idProveedor = inputProveedorId ? inputProveedorId.value : null;
     const idMetodoPago = selectMetodoPago ? selectMetodoPago.value : null;
       const numeroDocumento = document.getElementById("compra-modal-numero-documento") ? document.getElementById("compra-modal-numero-documento").value : "";
-      const estado = document.getElementById("compra-modal-estado") ? document.getElementById("compra-modal-estado").value : "COMPLETADA";
       if (!idProveedor) { mostrarAlerta(alerta, "Seleccione un proveedor."); return; }
       if (!numeroDocumento) { mostrarAlerta(alerta, "Ingrese número de documento."); return; }
       if (!carrito.length) { mostrarAlerta(alerta, "Agregue al menos un producto."); return; }
+      if (!almacen.value) { mostrarAlerta(alerta, "Seleccione un almacén de recepción."); return; }
+      let pago;
+      try {
+        if (pagarConCaja.checked) {
+          if (!idMetodoPago) throw new Error("Seleccione un método efectivo activo.");
+          pago = importe(montoPagado.value);
+          const totalVisual = Number((carrito.reduce((s, d) => s + d.subtotal, 0) * 1.18).toFixed(2));
+          if (pago > totalVisual) throw new Error("El pago no puede superar el total visual.");
+        }
+      } catch (err) { mostrarAlerta(alerta, err.message); return; }
 
       const payload = {
         idProveedor: Number(idProveedor),
-        numeroDocumento: numeroDocumento.trim(),
-        fCompra: new Date().toISOString(),
-        estado: estado || "COMPLETADA",
-        observacion: "",
+        documento: numeroDocumento.trim(),
+        fCompra: fechaComercialLima(),
+        estado: "1",
+        idAlmacen: Number(almacen.value),
+        pagarConCaja: pagarConCaja.checked,
+        ...(pagarConCaja.checked ? { idMetodoPago: Number(idMetodoPago), montoPagado: pago } : {}),
         detalles: carrito.map(d => ({
           idProducto: d.idProducto,
           cantidad: d.cantidad,
@@ -338,17 +376,19 @@ document.addEventListener("DOMContentLoaded", () => {
       setBtnLoading(btnGuardarCompra, true, "Guardando compra...");
       try {
         if (!tieneCsrf()) await obtenerSesionRemota();
-        await api("POST", "/api/compras", payload);
+        if (pagarConCaja.checked) await turnoPropio();
+        await operacionCompra.enviar("POST", "/api/compras", payload);
+        toast("Compra registrada.", { tipo: "exito" });
         carrito = [];
         renderCarrito();
         limpiarAlerta(alerta);
-        const modalInstance = bootstrap.Modal.getInstance(modalCompra) || new bootstrap.Modal(modalCompra);
-        modalInstance.hide();
+        ocultarModalSeguro(modalCompra);
         await listarComprasDia();
       } catch (err) {
-        if (!irALogin(err)) mostrarAlerta(alerta, err.mensaje || "No se pudo registrar la compra.");
+        if (!irALogin(err)) mostrarAlerta(alerta, err.mensaje || err.message || "No se pudo registrar la compra.");
       } finally {
         setBtnLoading(btnGuardarCompra, false);
+        operacionCompra.actualizarBoton();
       }
     });
   }
@@ -361,27 +401,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!compra) return;
     if (boton.dataset.accion === "ver") {
       alert("Detalles de compra #" + compra.id + "\nProveedor: " + (compra.nombreProveedor || "") + "\nTotal: " + fm(compra.total) + "\nEstado: " + (compra.estado || ""));
-    } else if (boton.dataset.accion === "anular") {
-      if (!puede("COM_ANULAR")) {
-        mostrarAlerta(alerta, "No tiene permiso para anular compras.");
-        return;
-      }
-      if (!window.confirm("¿Anular la compra #" + compra.id + "?")) return;
-      try {
-        if (!tieneCsrf()) await obtenerSesionRemota();
-        await api("DELETE", "/api/compras/" + compra.id);
-        await listarComprasDia();
-      } catch (err) {
-        if (!irALogin(err)) window.alert(err.mensaje || "No se pudo anular la compra.");
-      }
     }
   });
 
   // --- Proveedores CRUD ---
   if (btnNuevoProveedor) {
-    if (!puede("MAN_PROVEEDOR")) {
-      btnNuevoProveedor.style.display = "none";
-    }
     btnNuevoProveedor.addEventListener("click", () => {
       limpiarAlerta(alertaProv);
       const form = modalProv.querySelector("form");
@@ -422,4 +446,5 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   cargarDatosIniciales();
+  window.addEventListener("pageshow", e => { if (e.persisted) listarComprasDia(); });
 });

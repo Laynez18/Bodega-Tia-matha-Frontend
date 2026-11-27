@@ -8,6 +8,12 @@ let csrfToken = null;
 const cacheGet = new Map(); // ruta -> { datos, tiempo }
 const CACHE_TTL_MS = 30000; // 30 segundos
 let versionSesion = 0;
+let versionCache = 0;
+
+export function invalidarCache() {
+  versionCache++;
+  cacheGet.clear();
+}
 
 function obtenerCacheGet(ruta) {
   const entrada = cacheGet.get(ruta);
@@ -44,7 +50,7 @@ export function setCsrf(token, header) {
 export function limpiarSesion() {
   versionSesion++;
   setCsrf(null);
-  cacheGet.clear();
+  invalidarCache();
   window.dispatchEvent(new Event("sesion-limpiada"));
 }
 
@@ -93,8 +99,10 @@ function errorDeRespuesta(res, datos) {
 
 async function ejecutar(metodo, ruta, cuerpo, opciones) {
   const version = versionSesion;
+  const cacheVersion = versionCache;
+  const { fresco = false, ...opcionesFetch } = opciones || {};
   // Usar caché para GET si existe y no expiró
-  if (metodo === "GET" && ruta !== "/api/auth/me") {
+  if (metodo === "GET" && ruta !== "/api/auth/me" && !fresco) {
     const cache = obtenerCacheGet(ruta);
     if (cache !== null) {
       return cache;
@@ -119,7 +127,7 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
       credentials: "include",
       cache: "no-store",
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      ...opciones,
+      ...opcionesFetch,
     });
   } catch (e) {
     throw errorDeRed();
@@ -140,9 +148,10 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
   }
 
   // Guardar en caché para GET exitosos
-  if (metodo === "GET" && ruta !== "/api/auth/me") {
+  if (metodo === "GET" && ruta !== "/api/auth/me" && cacheVersion === versionCache) {
     guardarCacheGet(ruta, datos);
   }
+  if (metodo !== "GET") invalidarCache();
 
   return datos;
 }

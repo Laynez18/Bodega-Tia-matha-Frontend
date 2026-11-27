@@ -1,488 +1,326 @@
-import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
-import { setBtnLoading } from "../assets/btn-loading.js";
-import { mostrarNotificacionGlobal, ocultarNotificacionGlobal } from "../assets/caja-notificacion-global.js";
+import { obtenerSesion } from "../login/login.js";
+import { fresco, estadosCajas, turnoPropio, moneda, importe, permiso, activo, abierta } from "../assets/caja-api.js";
+import { crearOperacion } from "../assets/operacion-financiera.js";
+import { toast, skeleton, estadoInterfaz, estadoDesdeError, confirmar, conBotonCargando, limpiarValidacion, mostrarErroresFormulario } from "../assets/componentes-ui.js";
 
-document.addEventListener("DOMContentLoaded", () => {
-  let cajas = [];
-  let aperturas = [];
-  let idUsuarioSesion = null;
-  let permisosSesion = [];
-  let aperturaActiva = null; // Apertura de caja actualmente abierta
+const $ = id => document.getElementById(id);
+let sesion, estadoActual = null, saldoCierre = null;
+let estados = [], movimientos = [], conceptos = [], paginaMov = 0, paginaHist = 0;
+let versionEstado = 0, actualizando = null;
+let versionMov = 0, versionHist = 0, propioActual = null;
+const nuevosManuales = new Set();
+const operacionApertura = crearOperacion($("form-apertura"), $("apertura-guardar"));
+const operacionCierre = crearOperacion($("form-cierre"), $("cierre-guardar"), { conClave: false });
+const operacionManual = crearOperacion($("form-movimiento"), $("manual-guardar"));
+const puede = codigo => permiso(sesion, codigo);
 
-  const tbodyAperturas = document.querySelector("#pane-apertura tbody");
-  const btnAperturar = document.getElementById("btnAperturarCaja");
-  const btnCerrar = document.getElementById("btnCerrarCaja");
-  const btnFinalizarDia = document.getElementById("btnFinalizarDia");
-  const selectCaja = document.getElementById("cajaSeleccionada");
-  const inputMonto = document.getElementById("montoInicial");
-  const inputTurno = document.getElementById("numeroTurno");
-  const modalAbrir = document.getElementById("modalAbrirCaja");
-  const modalCerrar = document.getElementById("modalCerrarCaja");
-  const inputMontoDeclarado = document.getElementById("montoDeclarado");
-  const inputObservacion = document.getElementById("observacionCierre");
-
-  function fm(n) { return "S/ " + (n || 0).toFixed(2); }
-  function irALoginLocal(err) {
-    if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
-    return false;
-  }
-  function puede(permiso) {
-    return permisosSesion.includes(permiso) || permisosSesion.includes("*");
-  }
-
-  async function obtenerSesion() {
-    try {
-      const sesion = await obtenerSesionRemota();
-      idUsuarioSesion = sesion.idUsuario;
-      permisosSesion = sesion.permisos || [];
-
-      // Ocultar botón Abrir Caja si no tiene permiso
-      if (btnAperturar && !puede("CAJ_APERTURAR")) {
-        btnAperturar.style.display = "none";
-      }
-    } catch (e) { idUsuarioSesion = null; permisosSesion = []; }
-  }
-
-  // Verificar si ya hay una caja abierta al cargar (usa notificación global)
-  async function verificarCajaAbierta() {
-    try {
-      const todasAperturas = (await api("GET", "/api/aperturas-caja")) || [];
-      const abierta = todasAperturas.find(a => a.situacion !== "C" && a.situacion !== "0");
-      if (abierta) {
-        aperturaActiva = abierta;
-        // Mostrar notificación global
-        mostrarNotificacionGlobal(abierta, cajas);
-        // Deshabilitar botón de abrir caja
-        if (btnAperturar) btnAperturar.disabled = true;
-        if (selectCaja) selectCaja.disabled = true;
-        if (inputMonto) inputMonto.disabled = true;
-      } else {
-        ocultarNotificacionGlobal();
-        if (btnAperturar) btnAperturar.disabled = false;
-        if (selectCaja) selectCaja.disabled = false;
-        if (inputMonto) inputMonto.disabled = false;
-      }
-    } catch (e) {
-      console.error("Error verificando caja abierta:", e);
-    }
-  }
-
-  async function cargarCajas() {
-    try {
-      cajas = (await api("GET", "/api/cajas")) || [];
-      selectCaja.innerHTML = "";
-      cajas.forEach(c => {
-        const o = document.createElement("option");
-        o.value = c.id;
-        o.textContent = (c.nombre || "Caja") + " - " + (c.ubicacion || "");
-        selectCaja.appendChild(o);
-      });
-    } catch (e) { console.error("Error cargando cajas:", e); }
-  }
-
-  function escapeHtml(texto) {
-    const div = document.createElement("div");
-    div.textContent = texto === null || texto === undefined ? "" : texto;
-    return div.innerHTML;
-  }
-
-  function puedeCerrar(apertura) {
-    const esDueno = apertura.idUsuario && apertura.idUsuario === idUsuarioSesion;
-    const esAdmin = puede("SEG_USUARIO") || puede("SEG_ROL");
-    return puede("CAJ_CERRAR") && (esDueno || esAdmin);
-  }
-
-  async function cargarAperturas() {
-    if (!tbodyAperturas) return;
-    try {
-      aperturas = (await api("GET", "/api/aperturas-caja")) || [];
-      tbodyAperturas.innerHTML = "";
-      if (!aperturas.length) {
-        tbodyAperturas.innerHTML = "<tr><td colspan='8' class='text-center text-muted'>No hay aperturas registradas.</td></tr>";
-        return;
-      }
-      
-      // Buscar caja abierta
-      const abierta = aperturas.find(a => a.situacion !== "C" && a.situacion !== "0");
-      if (abierta) {
-        aperturaActiva = abierta;
-        mostrarNotificacionGlobal(abierta, cajas);
-        if (btnAperturar) btnAperturar.disabled = true;
-        if (selectCaja) selectCaja.disabled = true;
-        if (inputMonto) inputMonto.disabled = true;
-      } else {
-        aperturaActiva = null;
-        ocultarNotificacionGlobal();
-        if (btnAperturar) btnAperturar.disabled = false;
-        if (selectCaja) selectCaja.disabled = false;
-        if (inputMonto) inputMonto.disabled = false;
-      }
-
-      aperturas.forEach((a, i) => {
-        const estaAbierta = a.situacion !== "C" && a.situacion !== "0";
-        const tr = document.createElement("tr");
-
-        const tdNum = document.createElement("td"); tdNum.textContent = i + 1;
-        const tdUsuario = document.createElement("td"); tdUsuario.textContent = escapeHtml(a.nombreUsuario);
-        const tdFAp = document.createElement("td"); tdFAp.textContent = a.fApertura || "";
-        const tdFCie = document.createElement("td"); tdFCie.textContent = a.fCierre || "-";
-        const tdMonto = document.createElement("td"); tdMonto.textContent = fm(a.montoInicial);
-        const tdEstado = document.createElement("td");
-        const badge = document.createElement("span");
-        badge.className = "badge " + (estaAbierta ? "text-bg-success" : "text-bg-secondary");
-        badge.textContent = estaAbierta ? "Abierta" : "Cerrada";
-        tdEstado.appendChild(badge);
-        const tdAccion = document.createElement("td");
-        const contenedor = document.createElement("div");
-        contenedor.className = "d-flex gap-1";
-        if (estaAbierta && puedeCerrar(a)) {
-          const btnCerrar = document.createElement("button");
-          btnCerrar.className = "btn btn-warning btn-sm";
-          btnCerrar.setAttribute("data-bs-toggle", "modal");
-          btnCerrar.setAttribute("data-bs-target", "#modalCerrarCaja");
-          btnCerrar.dataset.idApertura = a.id;
-          btnCerrar.innerHTML = '<i class="bi bi-lock"></i> Cerrar';
-          btnCerrar.addEventListener("click", () => { window.idAperturaSeleccionada = a.id; });
-          contenedor.appendChild(btnCerrar);
-        } else if (estaAbierta) {
-          const btnNo = document.createElement("button");
-          btnNo.className = "btn btn-outline-secondary btn-sm";
-          btnNo.disabled = true;
-          btnNo.title = "Solo quien abrio la caja o un administrador puede cerrarla";
-          btnNo.innerHTML = '<i class="bi bi-lock"></i> Cerrar';
-          contenedor.appendChild(btnNo);
-        } else {
-          const btnDes = document.createElement("button");
-          btnDes.className = "btn btn-outline-secondary btn-sm";
-          btnDes.disabled = true;
-          btnDes.innerHTML = '<i class="bi bi-lock-fill"></i>';
-          contenedor.appendChild(btnDes);
-        }
-        tdAccion.appendChild(contenedor);
-
-        tr.appendChild(tdNum);
-        tr.appendChild(tdUsuario);
-        tr.appendChild(tdFAp);
-        tr.appendChild(tdFCie);
-        tr.appendChild(tdMonto);
-        tr.appendChild(tdEstado);
-        tr.appendChild(tdAccion);
-        tbodyAperturas.appendChild(tr);
-      });
-    } catch (err) {
-      if (!irALoginLocal(err)) {
-        tbodyAperturas.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
-      }
-    }
-  }
-
-  const btnCerrarModal = document.getElementById("btnCerrarCaja");
-  if (btnCerrarModal) {
-    btnCerrarModal.addEventListener("click", async () => {
-      const idApertura = window.idAperturaSeleccionada;
-      if (!idApertura) { alert("No se seleccionó ninguna apertura."); return; }
-      const montoDecl = inputMontoDeclarado.value.trim();
-      const obs = inputObservacion.value.trim();
-      // Permitir 0 como valor válido
-      if (montoDecl === "" || montoDecl === null) { alert("Ingrese el monto declarado."); return; }
-      if (Number(montoDecl) < 0) { alert("El monto declarado no puede ser negativo."); return; }
-      setBtnLoading(btnCerrarModal, true, "Cerrando...");
-      try {
-        if (!tieneCsrf()) await obtenerSesionRemota();
-        await api("PUT", "/api/aperturas-caja/" + idApertura, {
-          montoDeclarado: Number(montoDecl),
-          observacion: obs
-        });
-        const modalInst = bootstrap.Modal.getInstance(modalCerrar);
-        modalInst.hide();
-        inputMontoDeclarado.value = "";
-        inputObservacion.value = "";
-        window.idAperturaSeleccionada = null;
-        
-        // Ocultar notificación y reactivar botones
-        ocultarNotificacionGlobal();
-        aperturaActiva = null;
-        if (btnAperturar) btnAperturar.disabled = false;
-        if (selectCaja) selectCaja.disabled = false;
-        if (inputMonto) inputMonto.disabled = false;
-        
-        await cargarAperturas();
-      } catch (err) {
-        if (!irALoginLocal(err)) alert(err.mensaje || "No se pudo cerrar la caja.");
-      } finally {
-        setBtnLoading(btnCerrarModal, false);
-      }
-    });
-  }
-
-  // Función para obtener saldo de caja anterior (para combinar al reabrir)
-  async function obtenerSaldoCajaAnterior(idCaja) {
-    try {
-      // Obtener la fecha de la última finalización de día
-      let ultimaFinalizacion = null;
-      try {
-        const respuesta = await api("GET", "/api/cierres-dia/ultimo");
-        if (respuesta && respuesta.fecha) {
-          ultimaFinalizacion = new Date(respuesta.fecha);
-        }
-      } catch (e) {
-        // Fallback a localStorage
-        const local = localStorage.getItem("dia_finalizado");
-        if (local) ultimaFinalizacion = new Date(local);
-      }
-      
-      const historial = (await api("GET", "/api/aperturas-caja")) || [];
-      // Buscar la última caja cerrada de esta caja
-      let cierresFiltrados = [...historial]
-        .filter(a => a.idCaja == idCaja && (a.situacion === "C" || a.situacion === "0"));
-      
-      // Si hay finalización de día, solo considerar cierres POSTERIORES a esa fecha
-      if (ultimaFinalizacion) {
-        cierresFiltrados = cierresFiltrados.filter(a => {
-          const fechaCierre = a.fCierre ? new Date(a.fCierre) : null;
-          return fechaCierre && fechaCierre > ultimaFinalizacion;
-        });
-      }
-      
-      const ultimaCerrada = cierresFiltrados
-        .sort((a, b) => new Date(b.fCierre || b.fApertura) - new Date(a.fCierre || a.fApertura))[0];
-      
-      if (ultimaCerrada) {
-        // El saldo final sería el monto declarado al cerrar, o el monto inicial si no hay declarado
-        return Number(ultimaCerrada.montoDeclarado || ultimaCerrada.montoInicial || 0);
-      }
-      return 0;
-    } catch (e) {
-      console.error("Error obteniendo saldo anterior:", e);
-      return 0;
-    }
-  }
-
-  if (btnAperturar) {
-    btnAperturar.addEventListener("click", async () => {
-      const idCaja = selectCaja ? selectCaja.value : null;
-      const montoInicial = inputMonto ? inputMonto.value : null;
-      const montoTotal = document.getElementById("montoTotalApertura")?.value;
-      const numeroTurno = inputTurno ? inputTurno.value : "";
-      
-      if (!idCaja) { alert("Seleccione una caja."); return; }
-      
-      // Verificar si ya hay una caja abierta
-      if (aperturaActiva) {
-        alert("Ya hay una caja abierta. Debe cerrar la caja actual antes de abrir otra.");
-        return;
-      }
-      
-      // Permitir monto 0 o positivo (el total ya incluye heredado)
-      if (montoInicial === "" || montoInicial === null) { alert("Ingrese monto inicial."); return; }
-      if (Number(montoInicial) < 0) { alert("El monto inicial no puede ser negativo."); return; }
-      
-      if (!idUsuarioSesion) {
-        await obtenerSesion();
-        if (!idUsuarioSesion) { alert("No se pudo identificar el usuario de sesión."); return; }
-      }
-      
-      // Usar el total calculado (monto inicial + heredado)
-      const montoFinal = parseFloat(montoTotal) || Number(montoInicial);
-      
-      // Obtener heredado para observación
-      const montoHeredado = parseFloat(document.getElementById("montoHeredado")?.value) || 0;
-      
-      setBtnLoading(btnAperturar, true, "Aperturando...");
-      try {
-        if (!tieneCsrf()) await obtenerSesionRemota();
-        await api("POST", "/api/aperturas-caja", {
-          idCaja: Number(idCaja),
-          idUsuario: idUsuarioSesion,
-          numeroTurno: numeroTurno,
-          montoInicial: montoFinal,
-          observacion: montoHeredado > 0 ? `Monto heredado: ${fm(montoHeredado)} | Monto ingresado: ${fm(Number(montoInicial))} | Total: ${fm(montoFinal)}` : `Monto ingresado: ${fm(Number(montoInicial))}`
-        });
-        const modalInst = bootstrap.Modal.getInstance(modalAbrir);
-        modalInst.hide();
-        inputMonto.value = "";
-        await cargarAperturas();
-      } catch (err) {
-        if (!irALoginLocal(err)) alert(err.mensaje || "No se pudo aperturar la caja.");
-      } finally {
-        setBtnLoading(btnAperturar, false);
-      }
-    });
-  }
-
-  // Actualizar monto heredado y total al abrir modal o cambiar caja
-  async function actualizarMontosApertura() {
-    const idCaja = selectCaja ? selectCaja.value : null;
-    const inputHeredado = document.getElementById("montoHeredado");
-    const inputTotal = document.getElementById("montoTotalApertura");
-    const inputInicial = document.getElementById("montoInicial");
-    
-    if (!idCaja || !inputHeredado || !inputTotal) return;
-    
-    // Obtener saldo heredado (monto declarado del último cierre)
-    const saldoHeredado = await obtenerSaldoCajaAnterior(idCaja);
-    inputHeredado.value = saldoHeredado.toFixed(2);
-    
-    // Calcular total
-    const montoInicial = parseFloat(inputInicial.value) || 0;
-    const total = montoInicial + saldoHeredado;
-    inputTotal.value = total.toFixed(2);
-  }
-
-  // Event listeners para recalcular al cambiar valores
-  if (inputMonto) {
-    inputMonto.addEventListener("input", actualizarMontosApertura);
-  }
-  if (selectCaja) {
-    selectCaja.addEventListener("change", actualizarMontosApertura);
-  }
-
-  // Actualizar al mostrar modal
-  if (modalAbrir) {
-    modalAbrir.addEventListener("show.bs.modal", actualizarMontosApertura);
-  }
-
-  // ===== FINALIZAR EL DÍA =====
-  if (btnFinalizarDia) {
-    btnFinalizarDia.addEventListener("click", async () => {
-      // Verificar si ya se finalizó el día hoy
-      const hoy = new Date().toISOString().split('T')[0];
-      let yaFinalizado = false;
-      
-      try {
-        const respuesta = await api("GET", "/api/cierres-dia/ultimo");
-        if (respuesta && respuesta.fecha === hoy) {
-          yaFinalizado = true;
-        }
-      } catch (e) {
-        // Fallback a localStorage
-        const local = localStorage.getItem("dia_finalizado");
-        if (local === hoy) yaFinalizado = true;
-      }
-      
-      if (yaFinalizado) {
-        alert("⚠️ El día ya fue finalizado hoy.\nSolo se puede finalizar una vez por día.");
-        return;
-      }
-      
-      if (!confirm("¿Está seguro de finalizar el día?\n\nEsto documentará el sobrante de todas las cajas abiertas.\nAl día siguiente NO se heredarán estos montos (se reinician a 0).\nEsta acción no se puede deshacer.")) {
-        return;
-      }
-      
-      if (!puede("CAJ_CERRAR")) {
-        alert("No tiene permiso para cerrar cajas.");
-        return;
-      }
-      
-      setBtnLoading(btnFinalizarDia, true, "Finalizando día...");
-      
-      try {
-        if (!tieneCsrf()) await obtenerSesionRemota();
-        
-        // Obtener todas las aperturas abiertas
-        const todasAperturas = (await api("GET", "/api/aperturas-caja")) || [];
-        const abiertas = todasAperturas.filter(a => a.situacion !== "C" && a.situacion !== "0");
-        
-        if (abiertas.length === 0) {
-          alert("No hay cajas abiertas para finalizar.");
-          return;
-        }
-        
-        let resumen = `CIERRE DE DÍA - ${new Date().toLocaleDateString()}\n\n`;
-        let totalSobrante = 0;
-        let totalInicial = 0;
-        let totalDeclarado = 0;
-        
-        const cierresCaja = [];
-        
-        for (const apertura of abiertas) {
-          const nombreCaja = cajas.find(c => c.id === apertura.idCaja)?.nombre || `Caja #${apertura.idCaja}`;
-          const montoInicial = Number(apertura.montoInicial || 0);
-          // Usar monto declarado si existe, sino el inicial
-          const montoDeclarado = apertura.montoDeclarado !== null && apertura.montoDeclarado !== undefined 
-            ? Number(apertura.montoDeclarado) 
-            : montoInicial;
-          
-          const sobrante = montoDeclarado - montoInicial;
-          
-          resumen += `• ${nombreCaja} (${apertura.nombreUsuario}):\n`;
-          resumen += `  - Monto inicial: ${fm(montoInicial)}\n`;
-          resumen += `  - Monto declarado: ${fm(montoDeclarado)}\n`;
-          resumen += `  - Sobrante: ${fm(sobrante)}\n\n`;
-          
-          totalInicial += montoInicial;
-          totalDeclarado += montoDeclarado;
-          totalSobrante += sobrante;
-          
-          cierresCaja.push({
-            idApertura: apertura.idAperturaCaja,
-            idCaja: apertura.idCaja,
-            nombreCaja,
-            usuario: apertura.nombreUsuario,
-            montoInicial,
-            montoDeclarado,
-            sobrante
-          });
-        }
-        
-        resumen += `================================\n`;
-        resumen += `TOTAL INICIAL: ${fm(totalInicial)}\n`;
-        resumen += `TOTAL DECLARADO: ${fm(totalDeclarado)}\n`;
-        resumen += `TOTAL SOBRANTE DEL DÍA: ${fm(totalSobrante)}`;
-        
-        // Intentar guardar el cierre de día en el backend
-        let cierreGuardado = false;
-        try {
-          await api("POST", "/api/cierres-dia", {
-            fecha: new Date().toISOString().split('T')[0],
-            totalInicial,
-            totalDeclarado,
-            totalSobrante,
-            detalle: cierresCaja
-          });
-          cierreGuardado = true;
-        } catch (e) {
-          // Si falla el backend, guardar en localStorage como respaldo
-          console.warn("No se pudo guardar en backend, guardando localmente:", e);
-          const historial = JSON.parse(localStorage.getItem("cierres_dia") || "[]");
-          historial.push({
-            fecha: new Date().toISOString().split('T')[0],
-            timestamp: new Date().toISOString(),
-            totalInicial,
-            totalDeclarado,
-            totalSobrante,
-            detalle: cierresCaja
-          });
-          localStorage.setItem("cierres_dia", JSON.stringify(historial));
-          cierreGuardado = true;
-        }
-        
-        if (cierreGuardado) {
-          // Marcar que el día ha finalizado (para que no herede montos mañana)
-          localStorage.setItem("dia_finalizado", new Date().toISOString().split('T')[0]);
-          
-          alert(resumen + "\n\n✅ Día finalizado correctamente.\nEl sobrante ha sido documentado.\nMañana las cajas iniciarán sin montos heredados.");
-        } else {
-          alert(resumen + "\n\n⚠️ No se pudo guardar el cierre. Verifique la conexión.");
-        }
-        
-        // IMPORTANTE: NO cerrar las cajas automáticamente
-        // Solo documentamos el sobrante. Las cajas siguen abiertas si el usuario quiere seguir operando
-        // Pero al día siguiente, obtenerSaldoCajaAnterior retornará 0 por el flag dia_finalizado
-        
-        await cargarAperturas();
-        
-      } catch (err) {
-        if (!irALoginLocal(err)) alert(err.mensaje || "Error al finalizar el día.");
-      } finally {
-        setBtnLoading(btnFinalizarDia, false);
-      }
-    });
-  }
-
-  obtenerSesion().then(() => {
-    Promise.all([cargarCajas(), cargarAperturas()]);
-    // Verificar si hay caja abierta al cargar
-    verificarCajaAbierta();
+function texto(tag, contenido, clase = "") {
+  const nodo = document.createElement(tag);
+  nodo.textContent = contenido ?? "—"; nodo.className = clase;
+  return nodo;
+}
+function detalle(apertura) {
+  const nodo = document.createElement("dl");
+  nodo.className = "row card-body";
+  const campos = {
+    "Turno / ID apertura": apertura.idAperturaCaja, "Caja": apertura.nombreCaja ?? apertura.idCaja,
+    "Jornada": apertura.jornada, "Cajero (ID)": apertura.idUsuario, "Situación": apertura.situacion,
+    "Tipo": apertura.tipoApertura, "Apertura": apertura.fApertura, "Cierre": apertura.fCierre,
+    "Cajero de cierre (ID)": apertura.idUsuarioCierre, "Fondo / efectivo recibido": moneda(apertura.montoInicial),
+    "Ingresos efectivo": moneda(apertura.ingresos), "Egresos efectivo": moneda(apertura.egresos),
+    "Ingresos digitales": moneda(apertura.ingresosDigitales), "Egresos digitales": moneda(apertura.egresosDigitales),
+    "Efectivo esperado (servidor)": moneda(apertura.saldoEsperado), "Efectivo contado": moneda(apertura.montoDeclarado),
+    "Diferencia definitiva (servidor)": moneda(apertura.diferencia), "Observación": apertura.observacion,
+  };
+  Object.entries(campos).forEach(([etiqueta, valor]) => nodo.append(texto("dt", etiqueta, "col-sm-6"), texto("dd", valor, "col-sm-6")));
+  return nodo;
+}
+function tabla(contenedor, cabeceras, filas, acciones) {
+  if (!filas.length) { contenedor.replaceChildren(estadoInterfaz("vacio")); return; }
+  const wrapper = document.createElement("div"); wrapper.className = "table-responsive";
+  const tabla = document.createElement("table"); tabla.className = "table table-hover align-middle";
+  const head = document.createElement("thead"), hr = document.createElement("tr"), body = document.createElement("tbody");
+  cabeceras.forEach(c => hr.append(texto("th", c))); head.append(hr);
+  filas.forEach(({ valores, dato }) => {
+    const tr = document.createElement("tr"); valores.forEach(v => tr.append(texto("td", v)));
+    if (acciones) { const td = document.createElement("td"); acciones(td, dato); tr.append(td); }
+    body.append(tr);
   });
+  tabla.append(head, body); wrapper.append(tabla); contenedor.replaceChildren(wrapper);
+}
+function opcion(select, filas, etiqueta) {
+  select.replaceChildren(new Option("Seleccione", ""));
+  filas.forEach(fila => select.add(new Option(etiqueta(fila), fila.id)));
+}
+function errorVista(id, error, reintentar) {
+  if (error.status !== 401) $(id).replaceChildren(estadoDesdeError(error, { reintentar }));
+}
+function errorFormulario(form, error) {
+  if (error.errores) mostrarErroresFormulario(form, error.errores);
+  if (error.status !== 401) toast(error.mensaje || error.message, { tipo: "error", duracion: 0 });
+}
+
+async function consultarEstado() {
+  const version = ++versionEstado;
+  estadoActual = null;
+  $("caja-estado").replaceChildren(skeleton("informacion"));
+  $("apertura-guardar").disabled = !operacionApertura.pendiente;
+  try {
+    const estado = await fresco(`/api/aperturas-caja/estado?idCaja=${Number($("caja-fisica").value)}`);
+    if (version !== versionEstado) return estado;
+    estadoActual = estado;
+    $("caja-estado").replaceChildren(estado.apertura ? detalle(estado.apertura) : texto("p", `Caja sin turno abierto. Jornada ${estado.jornada}.`));
+    $("apertura-tipo").textContent = estado.primeraAperturaDiaria ? "Primera apertura diaria: declare el fondo de sencillo." : "Relevo: declare únicamente el efectivo recibido.";
+    $("apertura-etiqueta").textContent = estado.primeraAperturaDiaria ? "Fondo inicial de sencillo" : "Efectivo recibido";
+    const pendientes = estado.turnosPendientesCajero || [];
+    const anteriores = [...pendientes, ...(estado.apertura ? [estado.apertura] : [])].filter(a => a.jornada !== estado.jornada);
+    $("caja-pendientes").replaceChildren();
+    if (anteriores.length) $("caja-pendientes").append(texto("p",
+      `Turno pendiente de jornada anterior: ${[...new Set(anteriores.map(a => `#${a.idAperturaCaja} (${a.jornada ?? "histórica"})`))].join(", ")}. Debe cerrarse antes de nuevas operaciones.`, "alert alert-warning"));
+    $("apertura-guardar").disabled = $("apertura-guardar").hasAttribute("aria-busy") || (!operacionApertura.pendiente && (!puede("CAJ_APERTURAR") || estado.aperturada || pendientes.length > 0));
+    if (estado.apertura && !operacionCierre.pendiente) $("cierre-id").value = estado.apertura.idAperturaCaja;
+    if (!$("resumen-fecha").value) $("resumen-fecha").value = estado.jornada;
+    return estado;
+  } catch (error) { errorVista("caja-estado", error, consultarEstado); }
+}
+async function actualizar() {
+  if (actualizando) return actualizando;
+  actualizando = (async () => {
+    if (!puede("CAJ_APERTURAR")) {
+      $("caja-aviso").replaceChildren(texto("p", "La lectura de estado, saldo e historial exige CAJ_APERTURAR en el backend.", "alert alert-warning"));
+      return;
+    }
+    const seleccion = $("caja-fisica").value;
+    estados = await estadosCajas();
+    propioActual = estados.find(e => abierta(e.apertura) && String(e.apertura.idUsuario) === String(sesion.idUsuario) && e.apertura.jornada === e.jornada)?.apertura || null;
+    $("caja-fisica").replaceChildren(...estados.map(e => new Option(e.nombreCaja, e.idCaja)));
+    if (estados.some(e => String(e.idCaja) === seleccion)) $("caja-fisica").value = seleccion;
+    if (estados.length) await consultarEstado();
+    else $("caja-estado").replaceChildren(estadoInterfaz("vacio", { mensaje: "No hay cajas físicas activas." }));
+    if (movimientos.length) filtrarMovimientos();
+  })().catch(error => errorVista("caja-estado", error, actualizar)).finally(() => { actualizando = null; });
+  return actualizando;
+}
+function diferenciaPreliminar() {
+  const monto = $("cierre-monto").value;
+  $("cierre-diferencia").textContent = monto !== "" && saldoCierre
+    ? `Diferencia preliminar (no definitiva): ${moneda(Number(monto) - Number(saldoCierre.saldoEsperado))}`
+    : "Diferencia preliminar: —";
+}
+async function consultarSaldo(id = Number($("cierre-id").value)) {
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("Ingrese un ID de apertura válido.");
+  saldoCierre = null;
+  $("cierre-saldo").replaceChildren(skeleton("indicador"));
+  saldoCierre = await fresco(`/api/aperturas-caja/${id}/saldo`);
+  $("cierre-saldo").replaceChildren(texto("p", `Efectivo esperado del servidor: ${moneda(saldoCierre.saldoEsperado)} — Jornada ${saldoCierre.jornada} — Cajero ${saldoCierre.idUsuario}`));
+  diferenciaPreliminar();
+  return saldoCierre;
+}
+
+$("form-apertura").addEventListener("submit", async e => {
+  e.preventDefault();
+  const boton = $("apertura-guardar"), form = e.currentTarget;
+  if (boton.disabled || !puede("CAJ_APERTURAR")) return;
+  await conBotonCargando(boton, async () => {
+    limpiarValidacion(form);
+    try {
+      let payload = operacionApertura.pendiente?.cuerpo;
+      if (!payload) {
+        const tipoPrevio = estadoActual?.primeraAperturaDiaria;
+        const verificado = await consultarEstado();
+        if (!verificado) throw new Error("No se pudo verificar el estado.");
+        if (String(verificado.idCaja) !== $("caja-fisica").value) throw new Error("La caja seleccionada cambió. Revise y confirme de nuevo.");
+        if (verificado.aperturada || verificado.turnosPendientesCajero?.length) throw new Error("Cierre los turnos pendientes antes de abrir.");
+        if (tipoPrevio !== verificado.primeraAperturaDiaria) throw new Error("El estado cambió. Revise el tipo de apertura y confirme de nuevo.");
+        const monto = importe($("apertura-monto").value, { cero: true });
+        if (!$("apertura-confirmado").checked) {
+          mostrarErroresFormulario(form, { efectivoConfirmado: "Confirme expresamente el importe contado." }); return;
+        }
+        payload = { idCaja: verificado.idCaja, montoInicial: monto, efectivoConfirmado: true, observacion: $("apertura-observacion").value.trim() || null };
+        if (!await confirmar({ titulo: "Confirmar apertura", mensaje: `Importe verificado: ${moneda(monto)}. No se heredará ningún saldo.`, textoConfirmar: "Abrir turno" })) return;
+      }
+      const resultado = await operacionApertura.enviar("POST", "/api/aperturas-caja", payload);
+      $("caja-resultado").replaceChildren(detalle(resultado));
+      form.reset(); toast("Turno abierto.", { tipo: "exito" }); await actualizar();
+    } catch (error) { errorFormulario(form, error); }
+  }, "Abriendo…");
+  if (operacionApertura.pendiente) { boton.disabled = false; boton.textContent = "Reintentar misma operación"; }
+  else { operacionApertura.actualizarBoton(); boton.disabled = !estadoActual || estadoActual.aperturada || estadoActual.turnosPendientesCajero?.length > 0; }
 });
+$("form-cierre").addEventListener("submit", async e => {
+  e.preventDefault(); const boton = $("cierre-guardar"), form = e.currentTarget;
+  if (boton.disabled || !puede("CAJ_CERRAR")) return;
+  await conBotonCargando(boton, async () => {
+    limpiarValidacion(form);
+    try {
+      const pendiente = operacionCierre.pendiente;
+      // Un cierre no es idempotente: ante respuesta perdida se consulta su resultado.
+      const saldo = await consultarSaldo(pendiente ? Number(pendiente.ruta.split("/").at(-1)) : Number($("cierre-id").value));
+      if (pendiente && saldo.situacion === "C") {
+        operacionCierre.limpiar();
+        $("caja-resultado").replaceChildren(detalle(saldo));
+        toast("El servidor informa que el turno ya está cerrado. Revise el resultado definitivo.", { tipo: "informacion" });
+        await actualizar(); return;
+      }
+      if (!abierta(saldo)) throw new Error("El turno no está abierto.");
+      const payload = pendiente?.cuerpo || { montoDeclarado: importe($("cierre-monto").value, { cero: true }), observacion: $("cierre-observacion").value.trim() || null };
+      if (!pendiente && !await confirmar({ titulo: "Cerrar turno", mensaje: `Turno #${saldo.idAperturaCaja}. Esperado ${moneda(saldo.saldoEsperado)}; contado ${moneda(payload.montoDeclarado)}. El servidor determina la diferencia definitiva.`, textoConfirmar: "Cerrar", sensible: true })) return;
+      const resultado = await operacionCierre.enviar("PUT", `/api/aperturas-caja/${saldo.idAperturaCaja}`, payload);
+      $("caja-resultado").replaceChildren(detalle(resultado));
+      form.reset(); saldoCierre = null; diferenciaPreliminar(); toast("Turno cerrado.", { tipo: "exito" }); await actualizar();
+    } catch (error) { errorFormulario(form, error); }
+  }, "Cerrando…");
+  if (operacionCierre.pendiente) boton.textContent = "Consultar / reintentar cierre";
+  else operacionCierre.actualizarBoton();
+});
+
+function filtrarMovimientos() {
+  const filtro = $("mov-filtro").value.toLocaleLowerCase(), medio = $("mov-medio").value;
+  const filas = movimientos.filter(m => (!medio || (medio === "efectivo" ? m.afectaEfectivo === true : m.afectaEfectivo === false))
+    && [m.nombreTipoMovimiento, m.nombreConcepto, m.nombreMetodoPago, m.descripcion, m.id].join(" ").toLocaleLowerCase().includes(filtro));
+  tabla($("mov-lista"), ["ID", "Apertura", "Fecha", "Tipo", "Concepto", "Medio", "Método", "Monto", "Acciones"], filas.map(m => ({
+    dato: m, valores: [m.id, m.idAperturaCaja, m.fMovimiento, m.nombreTipoMovimiento, m.nombreConcepto, m.afectaEfectivo ? "Efectivo" : "Digital", m.nombreMetodoPago, moneda(m.monto)],
+  })), (td, movimiento) => {
+    // El DTO no expone origen ni UUID. Solo sabemos que es manual nuevo si fue
+    // creado en este documento. Históricos/automáticos nunca reciben el botón.
+    if (!propioActual || propioActual.idAperturaCaja !== movimiento.idAperturaCaja || String(movimiento.idUsuario) !== String(sesion.idUsuario)
+      || !nuevosManuales.has(movimiento.id) || movimiento.idVenta != null || movimiento.idCompra != null || Number(movimiento.idConcepto) === 3) return;
+    const boton = texto("button", "Anular", "btn btn-outline-danger btn-sm");
+    boton.addEventListener("click", async () => {
+      await conBotonCargando(boton, async () => {
+        try {
+          const turno = await turnoPropio();
+          if (turno.idAperturaCaja !== movimiento.idAperturaCaja || String(movimiento.idUsuario) !== String(sesion.idUsuario)) throw new Error("Solo se anulan manuales del turno propio vigente.");
+          if (!await confirmar({ mensaje: `¿Anular movimiento manual #${movimiento.id}?`, sensible: true })) return;
+          const { api } = await import("../login/login.js");
+          await api("DELETE", `/api/movimientos-caja/${movimiento.id}`);
+          nuevosManuales.delete(movimiento.id); window.dispatchEvent(new Event("caja-actualizada"));
+          toast("Movimiento anulado.", { tipo: "exito" }); await cargarMovimientos();
+        } catch (error) { errorFormulario($("form-movimiento"), error); }
+      });
+    }); td.append(boton);
+  });
+}
+async function cargarMovimientos() {
+  if (!puede("CAJ_MOVIMIENTO")) return;
+  const version = ++versionMov;
+  $("mov-lista").replaceChildren(skeleton("tabla"));
+  try {
+    const params = new URLSearchParams({ pagina: paginaMov, tamano: 50 });
+    if ($("mov-apertura").value) params.set("idAperturaCaja", $("mov-apertura").value);
+    const filas = await fresco(`/api/movimientos-caja?${params}`);
+    if (version !== versionMov) return;
+    movimientos = filas;
+    filtrarMovimientos(); $("mov-pagina").textContent = `Página ${paginaMov + 1}`;
+    $("mov-anterior").disabled = paginaMov === 0; $("mov-siguiente").disabled = movimientos.length === 0;
+  } catch (error) { if (version === versionMov) errorVista("mov-lista", error, cargarMovimientos); }
+}
+function filtrarConceptos() {
+  opcion($("manual-concepto"), conceptos.filter(c => String(c.idTipoMovimiento) === $("manual-tipo").value && Number(c.id) !== 3), c => c.nombre);
+}
+async function cargarCatalogos() {
+  if (!puede("CAJ_MOVIMIENTO")) return;
+  try {
+    const [tipos, cs, metodos] = await Promise.all([fresco("/api/tipos-movimiento-caja"), fresco("/api/conceptos-caja"), fresco("/api/metodos-pago")]);
+    conceptos = cs;
+    opcion($("manual-tipo"), tipos, t => `${t.nombre} (${t.signo})`);
+    opcion($("manual-metodo"), metodos.filter(activo), m => m.nombre);
+    filtrarConceptos();
+    $("manual-guardar").disabled = false;
+  } catch (error) { errorVista("mov-lista", error, cargarCatalogos); $("manual-guardar").disabled = true; }
+}
+$("form-movimiento").addEventListener("submit", async e => {
+  e.preventDefault(); const form = e.currentTarget, boton = $("manual-guardar");
+  if (boton.disabled || !puede("CAJ_MOVIMIENTO")) return;
+  await conBotonCargando(boton, async () => {
+    limpiarValidacion(form);
+    try {
+      let payload = operacionManual.pendiente?.cuerpo;
+      if (!payload) {
+        const turno = await turnoPropio();
+        const tipo = Number($("manual-tipo").value), concepto = Number($("manual-concepto").value), metodo = Number($("manual-metodo").value);
+        if (!tipo || !concepto || !metodo || concepto === 3) throw new Error("Seleccione tipo, concepto y método válidos.");
+        // Las listas no incluyen estado para tipo/concepto: GET individual valida activos.
+        const [t, c, m] = await Promise.all([fresco(`/api/tipos-movimiento-caja/${tipo}`), fresco(`/api/conceptos-caja/${concepto}`), fresco(`/api/metodos-pago/${metodo}`)]);
+        if (!activo(m) || String(c.idTipoMovimiento) !== String(t.id)) throw new Error("Catálogos inactivos o incompatibles.");
+        payload = { idAperturaCaja: turno.idAperturaCaja, idTipoMovimiento: tipo, idConcepto: concepto, idMetodoPago: metodo,
+          monto: importe($("manual-monto").value), descripcion: $("manual-descripcion").value.trim(),
+          numeroOperacion: $("manual-operacion").value.trim() || null, documento: $("manual-documento").value.trim() || null };
+        if (!await confirmar({ mensaje: `¿Registrar ${moneda(payload.monto)} en el turno #${turno.idAperturaCaja}?` })) return;
+      }
+      const resultado = await operacionManual.enviar("POST", "/api/movimientos-caja", payload);
+      nuevosManuales.add(resultado.id); form.reset(); filtrarConceptos();
+      toast("Movimiento registrado.", { tipo: "exito" }); await cargarMovimientos();
+    } catch (error) { errorFormulario(form, error); }
+  }, "Registrando…");
+  if (operacionManual.pendiente) boton.textContent = "Reintentar misma operación";
+  else operacionManual.actualizarBoton();
+});
+async function cargarHistorial() {
+  if (!puede("CAJ_APERTURAR")) return;
+  const version = ++versionHist;
+  $("hist-lista").replaceChildren(skeleton("tabla"));
+  try {
+    const params = new URLSearchParams({ pagina: paginaHist, tamano: 50 });
+    for (const [clave, id] of [["idCaja", "hist-caja"], ["desde", "hist-desde"], ["hasta", "hist-hasta"]]) if ($(id).value) params.set(clave, $(id).value);
+    const filas = await fresco(`/api/aperturas-caja?${params}`);
+    if (version !== versionHist) return;
+    tabla($("hist-lista"), ["Turno", "Caja", "Jornada", "Cajero ID", "Tipo", "Inicial", "Esperado", "Contado", "Diferencia", "Situación", "Detalle"],
+      filas.map(a => ({ dato: a, valores: [a.idAperturaCaja, a.nombreCaja, a.jornada, a.idUsuario, a.tipoApertura, moneda(a.montoInicial), moneda(a.saldoEsperado), moneda(a.montoDeclarado), moneda(a.diferencia), a.situacion] })),
+      (td, a) => {
+        const boton = texto("button", "Ver turno", "btn btn-outline-primary btn-sm");
+        boton.addEventListener("click", async () => {
+          try { $("hist-detalle").replaceChildren(detalle(await fresco(`/api/aperturas-caja/${a.idAperturaCaja}/saldo`))); }
+          catch (error) { errorVista("hist-detalle", error); }
+        }); td.append(boton);
+      });
+    $("hist-pagina").textContent = `Página ${paginaHist + 1}`; $("hist-anterior").disabled = paginaHist === 0; $("hist-siguiente").disabled = filas.length === 0;
+  } catch (error) { if (version === versionHist) errorVista("hist-lista", error, cargarHistorial); }
+}
+async function cargarResumen() {
+  if (!$("resumen-fecha").value) return;
+  $("hist-resumen").replaceChildren(skeleton("tabla"));
+  try {
+    const params = new URLSearchParams({ fecha: $("resumen-fecha").value });
+    if ($("hist-caja").value) params.set("idCaja", $("hist-caja").value);
+    const filas = await fresco(`/api/aperturas-caja/resumen-diario?${params}`);
+    tabla($("hist-resumen"), ["Caja", "Jornada", "Turnos", "Abiertos", "Ingresos efectivo", "Egresos efectivo", "Ingresos digitales", "Egresos digitales"],
+      filas.map(r => ({ valores: [r.idCaja, r.jornada, r.turnos, r.abiertos, moneda(r.ingresosEfectivo), moneda(r.egresosEfectivo), moneda(r.ingresosDigitales), moneda(r.egresosDigitales)] })));
+  } catch (error) { errorVista("hist-resumen", error, cargarResumen); }
+}
+
+async function iniciar() {
+  const main = document.querySelector("main");
+  if (main.dataset.cajaInicializada) return;
+  main.dataset.cajaInicializada = "true";
+  sesion = await obtenerSesion();
+  $("form-apertura").hidden = !puede("CAJ_APERTURAR"); $("form-cierre").hidden = !puede("CAJ_CERRAR");
+  $("form-movimiento").hidden = !puede("CAJ_MOVIMIENTO");
+  $("caja-fisica").addEventListener("change", consultarEstado);
+  $("caja-actualizar").addEventListener("click", async () => { await actualizar(); await Promise.all([cargarMovimientos(), cargarHistorial()]); });
+  $("cierre-consultar").addEventListener("click", () => consultarSaldo().catch(error => errorVista("cierre-saldo", error)));
+  $("cierre-monto").addEventListener("input", diferenciaPreliminar);
+  $("cierre-id").addEventListener("input", () => { saldoCierre = null; $("cierre-saldo").replaceChildren(); diferenciaPreliminar(); });
+  $("filtro-movimientos").addEventListener("submit", e => { e.preventDefault(); paginaMov = 0; cargarMovimientos(); });
+  $("mov-filtro").addEventListener("input", filtrarMovimientos); $("mov-medio").addEventListener("change", filtrarMovimientos);
+  $("manual-tipo").addEventListener("change", filtrarConceptos);
+  for (const [id, incremento, funcion] of [["mov-anterior", -1, cargarMovimientos], ["mov-siguiente", 1, cargarMovimientos], ["hist-anterior", -1, cargarHistorial], ["hist-siguiente", 1, cargarHistorial]]) {
+    $(id).addEventListener("click", () => { if (id.startsWith("mov")) paginaMov += incremento; else paginaHist += incremento; funcion(); });
+  }
+  $("filtro-historial").addEventListener("submit", e => { e.preventDefault(); paginaHist = 0; cargarHistorial(); });
+  $("filtro-resumen").addEventListener("submit", e => { e.preventDefault(); cargarResumen(); });
+  await actualizar(); await Promise.all([cargarCatalogos(), cargarMovimientos(), cargarHistorial()]);
+}
+document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+window.addEventListener("pageshow", e => { if (e.persisted) { actualizar(); cargarMovimientos(); cargarHistorial(); } });
+window.addEventListener("navegacion-persistente-cambio", () => { if ($("caja-fisica")) iniciar(); });
+window.addEventListener("caja-actualizada", () => {
+  if (sesion) { actualizar(); cargarHistorial(); cargarMovimientos(); }
+});
+window.addEventListener("hashchange", () => {
+  if (!sesion) return;
+  if (location.hash === "#pane-historial") cargarHistorial();
+  else if (location.hash === "#pane-movimientos") cargarMovimientos();
+  else actualizar();
+});
+document.addEventListener("visibilitychange", () => { if (sesion && document.visibilityState === "visible") actualizar(); });

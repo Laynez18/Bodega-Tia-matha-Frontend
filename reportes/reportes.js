@@ -1,4 +1,5 @@
-import { api, obtenerSesion } from "../login/login.js";
+import { api, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
+import { fresco } from "../assets/caja-api.js";
 
 const badgeRegistros = document.getElementById("badgeRegistros");
 let totalRegistros = 0;
@@ -33,14 +34,6 @@ const MOCK_DATA = {
     { id: 4, fCompra: "2026-11-02", numeroDocumento: "F001-000014", nombreProveedor: "Bebidas Norte", total: 2100.75, estado: "RECIBIDO", nombreUsuario: "almacen1" },
     { id: 5, fCompra: "2026-11-01", numeroDocumento: "B001-000046", nombreProveedor: "Snacks Andinos", total: 980.00, estado: "ANULADO", nombreUsuario: "admin" },
   ],
-  aperturas: [
-    { idAperturaCaja: 1, fApertura: "2026-11-05 08:00:00", fCierre: "2026-11-05 20:00:00", nombreUsuario: "cajero1", montoInicial: 200.00, situacion: "C" },
-    { idAperturaCaja: 2, fApertura: "2026-11-04 08:00:00", fCierre: "2026-11-04 20:00:00", nombreUsuario: "cajero1", montoInicial: 200.00, situacion: "C" },
-    { idAperturaCaja: 3, fApertura: "2026-11-03 08:00:00", fCierre: "2026-11-03 20:00:00", nombreUsuario: "admin", montoInicial: 200.00, situacion: "C" },
-    { idAperturaCaja: 4, fApertura: "2026-11-02 08:00:00", fCierre: "2026-11-02 20:00:00", nombreUsuario: "cajero1", montoInicial: 200.00, situacion: "C" },
-    { idAperturaCaja: 5, fApertura: "2026-11-01 08:00:00", fCierre: "2026-11-01 20:00:00", nombreUsuario: "admin", montoInicial: 200.00, situacion: "C" },
-    { idAperturaCaja: 6, fApertura: "2026-11-06 08:00:00", fCierre: null, nombreUsuario: "cajero1", montoInicial: 200.00, situacion: "A" },
-  ],
   productos: [
     { id: 1, codigoBarras: "7751234001234", nombre: "Arroz Costeño 1kg", stock: 45, stockMinimo: 10 },
     { id: 2, codigoBarras: "7751234001241", nombre: "Azúcar Rubia 1kg", stock: 8, stockMinimo: 15 },
@@ -74,32 +67,6 @@ const MOCK_DATA = {
     { idUsuario: 3, logeo: "almacen1", fecCre: "2026-10-03", nombreCompleto: "María González Ruiz" },
     { idUsuario: 4, logeo: "vendedor1", fecCre: "2026-10-04", nombreCompleto: "Carlos Mendoza Torres" },
   ],
-  cierres_dia: [
-    { 
-      id: 1, 
-      fecha: "2026-11-05", 
-      timestamp: "2026-11-05T20:30:00", 
-      totalInicial: 400, 
-      totalDeclarado: 650.50, 
-      totalSobrante: 250.50,
-      detalle: [
-        { idCaja: 1, nombreCaja: "CAJA 01 - Mostrador principal", usuario: "cajero1", montoInicial: 200, montoDeclarado: 350.50, sobrante: 150.50 },
-        { idCaja: 2, nombreCaja: "CAJA 02 - Almacén", usuario: "admin", montoInicial: 200, montoDeclarado: 300, sobrante: 100 }
-      ]
-    },
-    { 
-      id: 2, 
-      fecha: "2026-11-04", 
-      timestamp: "2026-11-04T20:15:00", 
-      totalInicial: 400, 
-      totalDeclarado: 580, 
-      totalSobrante: 180,
-      detalle: [
-        { idCaja: 1, nombreCaja: "CAJA 01 - Mostrador principal", usuario: "cajero1", montoInicial: 200, montoDeclarado: 320, sobrante: 120 },
-        { idCaja: 2, nombreCaja: "CAJA 02 - Almacén", usuario: "admin", montoInicial: 200, montoDeclarado: 260, sobrante: 60 }
-      ]
-    }
-  ]
 };
 
 async function fetchWithMock(endpoint, mockKey) {
@@ -138,7 +105,7 @@ function puede(permiso) {
 
 async function obtenerSesion() {
   try {
-    const sesion = await obtenerSesion();
+    const sesion = await obtenerSesionRemota();
     permisosSesion = sesion.permisos || [];
   } catch (e) { permisosSesion = []; }
 }
@@ -358,7 +325,7 @@ async function cargarResumen() {
     const [ventas, compras, aperturas] = await Promise.all([
       fetchWithMock("/api/ventas", "ventas"),
       fetchWithMock("/api/compras", "compras"),
-      fetchWithMock("/api/aperturas-caja", "aperturas")
+      fresco("/api/aperturas-caja?pagina=0&tamano=5")
     ]);
 
     const listaVentas = filtrarPorFecha(ventas || [], "fVenta", filtroDesde, filtroHasta);
@@ -397,7 +364,7 @@ async function cargarResumen() {
       tr.appendChild(celdaTexto(i + 1));
       tr.appendChild(celdaTexto(a.fApertura || ""));
       tr.appendChild(celdaTexto(a.fCierre || "-"));
-      tr.appendChild(celdaTexto(a.nombreUsuario || ""));
+      tr.appendChild(celdaTexto(a.idUsuario));
       tr.appendChild(celdaTexto("Apertura"));
       tr.appendChild(celdaTexto(fm(a.montoInicial)));
       tbodyCaja.appendChild(tr);
@@ -471,71 +438,38 @@ async function cargarCaja() {
   const tbody = document.getElementById("tbody-caja");
   if (!tbody) return;
   try {
-    const [aperturas, cierresDia] = await Promise.all([
-      fetchWithMock("/api/aperturas-caja", "aperturas"),
-      fetchWithMock("/api/cierres-dia", "cierres_dia").catch(() => [])
-    ]);
-    
-    const listaAperturas = (aperturas || []).filter(a => a.situacion !== "C" && a.situacion !== "0" || 
-      (a.situacion === "C" || a.situacion === "0"));
-    const filtradas = filtrarPorFecha(listaAperturas, "fApertura", filtroDesde, filtroHasta);
-    
-    // Obtener la fecha del último "Finalizar día" para calcular heredados correctamente
-    let ultimaFinalizacion = null;
-    if (cierresDia && cierresDia.length > 0) {
-      const sorted = [...cierresDia].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-      ultimaFinalizacion = sorted[0]?.fecha ? new Date(sorted[0].fecha) : null;
+    const filtradas = [];
+    let pagina = 0;
+    for (;;) {
+      const params = new URLSearchParams({ pagina: pagina++, tamano: 100 });
+      if (filtroDesde) params.set("desde", filtroDesde);
+      if (filtroHasta) params.set("hasta", filtroHasta);
+      const filas = await fresco(`/api/aperturas-caja?${params}`);
+      if (!filas.length) break;
+      filtradas.push(...filas);
     }
-    
     tbody.innerHTML = "";
     if (!filtradas.length) { 
-      filaVacia("caja", 9, "No hay aperturas de caja en el rango seleccionado."); 
+      const fila = document.createElement("tr"), celda = celdaTexto("No hay aperturas de caja en el rango seleccionado.");
+      celda.colSpan = 10; fila.append(celda); tbody.append(fila);
       actualizarBadge(0); 
       return; 
     }
     
-    // Para cada apertura, calcular monto heredado (monto declarado del cierre anterior de la misma caja)
     for (let i = 0; i < filtradas.length; i++) {
       const a = filtradas[i];
-      const abierta = a.situacion !== "C" && a.situacion !== "0";
-      
-      // Buscar el cierre anterior de ESTA caja
-      let montoHeredado = 0;
-      const cierresAnteriores = (aperturas || [])
-        .filter(ap => ap.idCaja === a.idCaja && (ap.situacion === "C" || ap.situacion === "0") && ap.idAperturaCaja !== a.idAperturaCaja)
-        .sort((x, y) => new Date(y.fCierre || y.fApertura) - new Date(x.fCierre || x.fApertura));
-      
-      // Si hay un "Finalizar día", solo considerar cierres posteriores a ese
-      let cierresValidos = cierresAnteriores;
-      if (ultimaFinalizacion) {
-        cierresValidos = cierresAnteriores.filter(ap => {
-          const fechaCierre = ap.fCierre ? new Date(ap.fCierre) : null;
-          return fechaCierre && fechaCierre > ultimaFinalizacion;
-        });
-      }
-      
-      if (cierresValidos.length > 0) {
-        const ultimoCierre = cierresValidos[0];
-        montoHeredado = Number(ultimoCierre.montoDeclarado || ultimoCierre.montoInicial || 0);
-      }
-      
-      const montoInicial = Number(a.montoInicial || 0);
-      const totalApertura = montoInicial + montoHeredado;
-      const montoDeclarado = a.montoDeclarado !== null && a.montoDeclarado !== undefined 
-        ? Number(a.montoDeclarado) 
-        : (abierta ? null : montoInicial);
-      const sobrante = montoDeclarado !== null ? montoDeclarado - totalApertura : null;
+      const abierta = a.situacion === "A";
       
       const tr = document.createElement("tr");
-      tr.appendChild(celdaTexto(i + 1));
-      tr.appendChild(celdaTexto(a.fApertura || ""));
+      tr.appendChild(celdaTexto(a.idAperturaCaja));
+      tr.appendChild(celdaTexto(a.jornada || "—"));
       tr.appendChild(celdaTexto(a.fCierre || "-"));
-      tr.appendChild(celdaTexto(a.nombreUsuario || ""));
-      tr.appendChild(celdaTexto(fm(montoInicial)));
-      tr.appendChild(celdaTexto(montoHeredado > 0 ? fm(montoHeredado) : "-"));
-      tr.appendChild(celdaTexto(fm(totalApertura)));
-      tr.appendChild(celdaTexto(montoDeclarado !== null ? fm(montoDeclarado) : (abierta ? "—" : fm(montoInicial))));
-      tr.appendChild(celdaTexto(sobrante !== null ? fm(sobrante) : (abierta ? "—" : "—")));
+      tr.appendChild(celdaTexto(a.idUsuario));
+      tr.appendChild(celdaTexto(fm(a.montoInicial)));
+      tr.appendChild(celdaTexto(a.tipoApertura || "—"));
+      tr.appendChild(celdaTexto(fm(a.saldoEsperado)));
+      tr.appendChild(celdaTexto(a.montoDeclarado == null ? "—" : fm(a.montoDeclarado)));
+      tr.appendChild(celdaTexto(a.diferencia == null ? "—" : fm(a.diferencia)));
       tr.appendChild(celdaTexto(abierta ? "Abierta" : "Cerrada"));
       tbody.appendChild(tr);
     }
@@ -543,7 +477,9 @@ async function cargarCaja() {
     actualizarBadge(filtradas.length);
   } catch (err) {
     if (!irALoginLocal(err)) {
-      tbody.innerHTML = "<tr><td colspan='9' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+      tbody.replaceChildren();
+      const tr = document.createElement("tr"), td = document.createElement("td");
+      td.colSpan = 10; td.textContent = err.mensaje || err.message || "No se pudo cargar."; tr.append(td); tbody.append(tr);
     }
   }
 }

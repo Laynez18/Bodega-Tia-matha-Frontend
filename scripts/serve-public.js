@@ -10,7 +10,7 @@ const files = [
   "serve.json",
   ...[
     "btn-loading.js", "componentes-ui.js", "componentes-ui.css", "ui-demo.js",
-    "caja-notificacion-global.js", "config.js",
+    "caja-notificacion-global.js", "caja-api.js", "operacion-financiera.js", "config.js",
     "constatar-documento.js", "fonts.css", "global.css",
     "inject-sidebar.js", "navegacion-persistente.js", "pestanas.js",
     "sesion-compartida.js", "sesion.js", "sidebar.html", "rutas-protegidas.js", "proteccion-inicial.css",

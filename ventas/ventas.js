@@ -1,7 +1,13 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { setBtnLoading } from "../assets/btn-loading.js";
+import { crearOperacion, ocultarModalSeguro } from "../assets/operacion-financiera.js";
+import { turnoPropio, importe, fechaComercialLima, activo, fresco } from "../assets/caja-api.js";
+import { toast } from "../assets/componentes-ui.js";
 
 document.addEventListener("DOMContentLoaded", () => {
+  const main = document.querySelector("main");
+  if (main.dataset.ventasInicializadas) return;
+  main.dataset.ventasInicializadas = "true";
   let clientes = [];
   let metodosPago = [];
   let productos = [];
@@ -28,6 +34,24 @@ document.addEventListener("DOMContentLoaded", () => {
   const lblIGV = document.getElementById("venta-modal-igv");
   const lblTotal = document.getElementById("venta-modal-total");
   const alertaVenta = document.getElementById("venta-modal-alerta");
+  const operacionVenta = crearOperacion(modalVenta, btnGuardarVenta);
+  const esCredito = document.getElementById("venta-es-credito");
+  const pagoParcial = document.getElementById("venta-pago-parcial");
+  const recibido = document.getElementById("venta-efectivo-recibido");
+  const totalVisual = () => Number((carrito.reduce((s, d) => s + d.subtotal, 0) * 1.18).toFixed(2));
+  function actualizarPago() {
+    if (!operacionVenta.pendiente) {
+      pagoParcial.disabled = !esCredito.checked;
+      recibido.disabled = selectMetodoPago.value !== "1";
+    }
+    const neto = esCredito.checked ? Number(pagoParcial.value || 0) : totalVisual();
+    document.getElementById("venta-vuelto").textContent = !recibido.disabled && recibido.value !== ""
+      ? "Vuelto visual: " + formatearMoneda(Math.max(0, Number(recibido.value) - neto)) : "Vuelto visual: —";
+  }
+  esCredito.addEventListener("change", actualizarPago);
+  pagoParcial.addEventListener("input", actualizarPago);
+  recibido.addEventListener("input", actualizarPago);
+  selectMetodoPago.addEventListener("change", actualizarPago);
 
   // ============ DOM: Comprobantes ============
   const tbodyComprobantes = document.querySelector("#tbody-comprobantes");
@@ -51,6 +75,8 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const sesion = await obtenerSesionRemota();
       permisosSesion = sesion.permisos || [];
+      btnGuardarVenta.hidden = !puede("VEN_REGISTRAR");
+      if (btnEmitirComprobante) btnEmitirComprobante.hidden = !puede("VEN_REGISTRAR");
     } catch (e) { permisosSesion = []; }
   }
   function formatearMoneda(n) {
@@ -63,6 +89,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (lblSubtotal) lblSubtotal.textContent = formatearMoneda(subtotal);
     if (lblIGV) lblIGV.textContent = formatearMoneda(igv);
     if (lblTotal) lblTotal.textContent = formatearMoneda(total);
+    actualizarPago();
   }
   function renderCarrito() {
     if (!tblCarrito) return;
@@ -136,7 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
         api("GET", "/api/productos").catch(e => { throw e; })
       ]);
       clientes = cs || [];
-      metodosPago = mp || [];
+      metodosPago = (mp || []).filter(activo);
       productos = ps || [];
       llenarSelect(selectMetodoPago, metodosPago, c => c.id, c => c.nombre);
       llenarDatalist(document.getElementById("datalist-clientes"), clientes, c => c.id, c => c.nombrePersona + " (" + (c.nDocumento || "") + ")");
@@ -159,7 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
   async function listarVentasDia() {
     if (!tbodyVentas) return;
     try {
-      const ventas = (await api("GET", "/api/ventas")) || [];
+      const ventas = (await fresco("/api/ventas")) || [];
       ventasDia = ventas;
       tbodyVentas.innerHTML = "";
       if (!ventas.length) {
@@ -174,21 +201,18 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       ventas.forEach(v => {
         const tr = document.createElement("tr");
-        const estado = v.estado || "COMPLETADA";
+        const estado = v.estado === "1" ? "Emitida" : v.estado;
         const activo = estado !== "0" && estado !== "ANULADA";
         if (!activo) tr.classList.add("text-muted", "opacity-75");
         tr.innerHTML =
           "<td>" + (v.id || "") + "</td>" +
           "<td>" + (v.nombreCliente || "") + "</td>" +
-          "<td>" + (v.numeroDocumento || "") + "</td>" +
+          "<td>" + (v.nombreMetodoPago || "") + "</td>" +
           "<td>" + (v.fVenta || "") + "</td>" +
           "<td>" + formatearMoneda(v.total) + "</td>" +
           "<td><span class='badge " + (activo ? "text-bg-success" : "text-bg-secondary") + "'>" + estado + "</span></td>" +
           "<td><div class='d-flex gap-1'>" +
-          (activo
-            ? '<button class="btn btn-sm btn-outline-primary" title="Ver detalles" data-accion="ver" data-id="' + v.id + '"><i class="bi bi-eye"></i></button>' +
-              (puede("VEN_ANULAR") ? '<button class="btn btn-sm btn-outline-danger" title="Anular venta" data-accion="anular" data-id="' + v.id + '"><i class="bi bi-trash"></i></button>' : '')
-            : '<button class="btn btn-sm btn-outline-secondary" title="Anulado" disabled><i class="bi bi-trash opacity-50"></i></button>') +
+          '<button class="btn btn-sm btn-outline-primary" title="Ver detalles" data-accion="ver" data-id="' + v.id + '"><i class="bi bi-eye"></i></button>' +
           "</div></td>";
         tbodyVentas.appendChild(tr);
       });
@@ -247,6 +271,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Al abrir el modal, limpiar estado previo
   if (modalVenta) {
     modalVenta.addEventListener("show.bs.modal", () => {
+      if (operacionVenta.pendiente) {
+        mostrarAlerta(alertaVenta, "Hay una venta pendiente de confirmar. Reintente exactamente la misma operación."); return;
+      }
+      esCredito.checked = false; pagoParcial.value = "0"; recibido.value = "";
       carrito = [];
       renderCarrito();
       limpiarAlerta(alertaVenta);
@@ -309,27 +337,40 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (btnGuardarVenta) {
-    if (!puede("VEN_REGISTRAR")) {
-      btnGuardarVenta.style.display = "none";
-    }
     btnGuardarVenta.addEventListener("click", async () => {
+      if (btnGuardarVenta.disabled || !puede("VEN_REGISTRAR")) return;
       limpiarAlerta(alertaVenta);
+      if (operacionVenta.pendiente) {
+        setBtnLoading(btnGuardarVenta, true, "Reintentando…");
+        try {
+          await operacionVenta.enviar("POST", "/api/ventas");
+          toast("Venta confirmada.", { tipo: "exito" });
+          ocultarModalSeguro(modalVenta);
+          await listarVentasDia(); await listarComprobantes();
+        } catch (err) { if (!irALogin(err)) mostrarAlerta(alertaVenta, err.mensaje || err.message); }
+        finally { setBtnLoading(btnGuardarVenta, false); operacionVenta.actualizarBoton(); }
+        return;
+      }
       const idCliente = inputClienteId ? inputClienteId.value : null;
       const idMetodoPago = selectMetodoPago ? selectMetodoPago.value : null;
-      const numeroDocumento = document.getElementById("venta-modal-numero-documento") ? document.getElementById("venta-modal-numero-documento").value : "";
-      const estado = document.getElementById("venta-modal-estado") ? document.getElementById("venta-modal-estado").value : "COMPLETADA";
 
       if (!idCliente) { mostrarAlerta(alertaVenta, "Seleccione un cliente."); return; }
-      if (!numeroDocumento) { mostrarAlerta(alertaVenta, "Ingrese el número de documento."); return; }
       if (!carrito.length) { mostrarAlerta(alertaVenta, "Agregue al menos un producto."); return; }
+      if (!idMetodoPago) { mostrarAlerta(alertaVenta, "Seleccione método de pago."); return; }
+      let neto;
+      try {
+        neto = esCredito.checked ? importe(pagoParcial.value, { cero: true }) : totalVisual();
+        if (neto > totalVisual()) throw new Error("El pago neto no puede superar el total visual.");
+        if (!recibido.disabled && recibido.value !== "" && importe(recibido.value, { cero: true }) < neto) throw new Error("El efectivo recibido es menor al importe neto aplicado.");
+      } catch (err) { mostrarAlerta(alertaVenta, err.message); return; }
 
       const payload = {
         idCliente: Number(idCliente),
-        numeroDocumento: numeroDocumento.trim(),
-        fVenta: new Date().toISOString(),
+        fVenta: fechaComercialLima(),
         idMetodoPago: idMetodoPago ? Number(idMetodoPago) : null,
-        estado: estado || "COMPLETADA",
-        observacion: "",
+        estado: "1",
+        esCredito: esCredito.checked,
+        montoPagado: neto,
         detalles: carrito.map(d => ({
           idProducto: d.idProducto,
           cantidad: d.cantidad,
@@ -340,18 +381,20 @@ document.addEventListener("DOMContentLoaded", () => {
       setBtnLoading(btnGuardarVenta, true, "Guardando venta...");
       try {
         if (!tieneCsrf()) await obtenerSesionRemota();
-        await api("POST", "/api/ventas", payload);
+        await turnoPropio();
+        await operacionVenta.enviar("POST", "/api/ventas", payload);
+        toast("Venta registrada.", { tipo: "exito" });
         carrito = [];
         renderCarrito();
         limpiarAlerta(alertaVenta);
-        const modalInstance = bootstrap.Modal.getInstance(modalVenta) || new bootstrap.Modal(modalVenta);
-        modalInstance.hide();
+        ocultarModalSeguro(modalVenta);
         await listarVentasDia();
         await listarComprobantes();
       } catch (err) {
-        if (!irALogin(err)) mostrarAlerta(alertaVenta, err.mensaje || "No se pudo registrar la venta.");
+        if (!irALogin(err)) mostrarAlerta(alertaVenta, err.mensaje || err.message || "No se pudo registrar la venta.");
       } finally {
         setBtnLoading(btnGuardarVenta, false);
+        operacionVenta.actualizarBoton();
       }
     });
   }
@@ -363,21 +406,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const venta = ventasDia.find(v => String(v.id) === String(id));
     if (!venta) return;
     if (boton.dataset.accion === "ver") {
-      alert("Detalles de venta #" + venta.id + "\nCliente: " + (venta.nombreCliente || "") + "\nDocumento: " + (venta.numeroDocumento || "") + "\nTotal: " + formatearMoneda(venta.total) + "\nEstado: " + (venta.estado || ""));
-    } else if (boton.dataset.accion === "anular") {
-      if (!puede("VEN_ANULAR")) {
-        mostrarAlerta(alertaVenta, "No tiene permiso para anular ventas.");
-        return;
-      }
-      if (!window.confirm("¿Anular la venta #" + venta.id + "?")) return;
-      try {
-        if (!tieneCsrf()) await obtenerSesionRemota();
-        await api("DELETE", "/api/ventas/" + venta.id);
-        await listarVentasDia();
-        await listarComprobantes();
-      } catch (err) {
-        if (!irALogin(err)) window.alert(err.mensaje || "No se pudo anular la venta.");
-      }
+      alert("Detalles de venta #" + venta.id + "\nCliente: " + (venta.nombreCliente || "") + "\nMétodo: " + (venta.nombreMetodoPago || "") + "\nTotal: " + formatearMoneda(venta.total) + "\nEstado: " + (venta.estado || ""));
     }
   });
 
@@ -456,9 +485,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (btnEmitirComprobante) {
-    if (!puede("VEN_REGISTRAR")) {
-      btnEmitirComprobante.style.display = "none";
-    }
     btnEmitirComprobante.addEventListener("click", () => {
       limpiarAlerta(alertaComp);
       selectCompVenta.selectedIndex = 0;
@@ -503,4 +529,5 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Inicializar
   cargarDatosIniciales();
+  window.addEventListener("pageshow", e => { if (e.persisted) { listarVentasDia(); listarComprobantes(); } });
 });

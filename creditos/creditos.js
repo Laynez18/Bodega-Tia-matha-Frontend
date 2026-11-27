@@ -1,12 +1,17 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { setBtnLoading } from "../assets/btn-loading.js";
+import { crearOperacion, ocultarModalSeguro } from "../assets/operacion-financiera.js";
+import { turnoPropio, fresco, importe, activo } from "../assets/caja-api.js";
+import { toast } from "../assets/componentes-ui.js";
 
 document.addEventListener("DOMContentLoaded", () => {
+  const main = document.querySelector("main");
+  if (main.dataset.creditosInicializados) return;
+  main.dataset.creditosInicializados = "true";
   let cuentas = [];
   let ventas = [];
   let clientes = [];
   let metodosPago = [];
-  let aperturasCaja = [];
   let permisosSesion = [];
 
   const tbodyCtas = document.querySelector("#pane-ctas tbody");
@@ -34,7 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ventas = (await api("GET", "/api/ventas")) || [];
       clientes = (await api("GET", "/api/clientes")) || [];
       // Usar endpoint específico de cuentas por cobrar con filtros
-      const resp = await api("GET", "/api/cuentas-cobrar?size=100");
+      const resp = await fresco("/api/cuentas-cobrar?size=100");
       cuentas = resp.content || resp || [];
       tbodyCtas.innerHTML = "";
       if (!cuentas.length) {
@@ -54,9 +59,9 @@ document.addEventListener("DOMContentLoaded", () => {
           "<td>" + fm(c.saldo || 0) + "</td>" +
           "<td><span class='badge " + (c.situacion === "C" ? "text-bg-success" : "text-bg-warning") + "'>" + (c.situacion === "C" ? "Cancelada" : "Pendiente") + "</span></td>" +
           (puede("CRE_COBRAR") && c.situacion !== "C"
-            ? "<td><button class='btn btn-success btn-sm' onclick='abrirCobro(" + c.id + ", " + (c.saldo || 0) + ", \"" + (cliente ? cliente.nombrePersona : "") + "\")'><i class='bi bi-cash-coin'></i> Cobrar</button></td>"
+            ? "<td><button class='btn btn-success btn-sm' data-cobrar='" + c.id + "'><i class='bi bi-cash-coin'></i> Cobrar</button></td>"
             : "<td></td>") +
-          "<td>" + (venta && venta.numeroDocumento ? venta.numeroDocumento : "-") + "</td>";
+          "<td>" + (venta ? "Venta #" + venta.id : "-") + "</td>";
         tbodyCtas.appendChild(tr);
       });
     } catch (err) {
@@ -70,12 +75,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!tbodyCobros) return;
     try {
       // Cargar todas las cuentas para poder filtrar pagos
-      const respCtas = await api("GET", "/api/cuentas-cobrar?size=200");
+      const respCtas = await fresco("/api/cuentas-cobrar?size=200");
       const todasCuentas = respCtas.content || respCtas || [];
       
       let todosPagos = [];
       for (const cta of todasCuentas) {
-        const respPagos = await api("GET", "/api/cuentas-cobrar/" + cta.id + "/pagos?size=50");
+        const respPagos = await fresco("/api/cuentas-cobrar/" + cta.id + "/pagos?size=50");
         const pagos = respPagos.content || respPagos || [];
         pagos.forEach(p => {
           const ctaInfo = todasCuentas.find(c => c.id === cta.id);
@@ -85,7 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ...p,
             cuentaId: cta.id,
             clienteNombre: cliente ? cliente.nombrePersona : "",
-            ventaDoc: venta ? venta.numeroDocumento : ""
+            ventaDoc: venta ? "Venta #" + venta.id : ""
           });
         });
       }
@@ -155,19 +160,14 @@ document.addEventListener("DOMContentLoaded", () => {
             <label class="form-label">Monto a Cobrar <span class="text-danger">*</span></label>
             <input type="number" class="form-control" id="cobro-monto" step="0.01" min="0.01" required>
           </div>
-          <div class="col-md-6">
-            <label class="form-label">Apertura de Caja</label>
-            <select class="form-select" id="cobro-apertura-caja">
-              <option value="">Sin apertura (opcional)</option>
-            </select>
-          </div>
+          <p class="small">El servidor asigna el turno propio vigente y el usuario. No se eligen aperturas ajenas. Solo se admiten métodos de efectivo o digitales; el servidor valida su naturaleza.</p>
           <div class="col-md-6">
             <label class="form-label">N° Documento/Referencia</label>
-            <input type="text" class="form-control" id="cobro-documento" placeholder="Ej: 001-000123">
+            <input type="text" class="form-control" id="cobro-documento" maxlength="50" placeholder="Ej: 001-000123">
           </div>
           <div class="col-12">
             <label class="form-label">Observación</label>
-            <textarea class="form-control" id="cobro-observacion" rows="2" placeholder="Observaciones del cobro..."></textarea>
+            <textarea class="form-control" id="cobro-observacion" rows="2" maxlength="200" placeholder="Observaciones del cobro..."></textarea>
           </div>
         </div>
       </div>
@@ -183,9 +183,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const modalCobro = document.getElementById("modalRegistrarCobro");
   const selectMetodoPago = document.getElementById("cobro-metodo-pago");
-  const selectAperturaCaja = document.getElementById("cobro-apertura-caja");
   const alertaCobro = document.getElementById("cobro-alerta");
   const btnGuardarCobro = document.getElementById("cobro-guardar");
+  const operacionCobro = crearOperacion(modalCobro, btnGuardarCobro);
 
   function mostrarAlertaCobro(msg) {
     if (alertaCobro) { alertaCobro.textContent = msg; alertaCobro.classList.remove("d-none"); }
@@ -196,10 +196,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function llenarSelectCobros() {
     // Métodos de pago
-    llenarSelect(selectMetodoPago, metodosPago, m => m.id, m => m.nombre);
-    // Aperturas de caja abiertas
-    const abiertas = aperturasCaja.filter(a => a.situacion !== "C" && a.situacion !== "0");
-    llenarSelect(selectAperturaCaja, abiertas, a => a.id, a => "Caja #" + a.id + " - " + (a.nombreUsuario || "") + " - " + fm(a.montoInicial));
+    llenarSelect(selectMetodoPago, metodosPago.filter(activo), m => m.id, m => m.nombre);
   }
 
   function llenarSelect(select, items, idFn, textoFn) {
@@ -220,6 +217,14 @@ document.addEventListener("DOMContentLoaded", () => {
       alert("No tiene permiso para registrar cobros.");
       return;
     }
+    if (operacionCobro.pendiente) {
+      mostrarAlertaCobro("Cobro pendiente de confirmar. Reintente la misma operación antes de iniciar otro cobro.");
+      bootstrap.Modal.getOrCreateInstance(modalCobro).show(); return;
+    }
+    try {
+      const cuentaActual = await fresco(`/api/cuentas-cobrar/${idCuenta}`);
+      if (cuentaActual.situacion === "C" || Number(cuentaActual.saldo) <= 0) throw new Error("La cuenta no tiene saldo pendiente.");
+      saldo = cuentaActual.saldo;
     limpiarAlertaCobro();
     document.getElementById("cobro-cuenta-id").value = idCuenta;
     document.getElementById("cobro-cliente").value = clienteNombre;
@@ -234,22 +239,38 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!metodosPago.length) {
       metodosPago = (await api("GET", "/api/metodos-pago")) || [];
     }
-    if (!aperturasCaja.length) {
-      aperturasCaja = (await api("GET", "/api/aperturas-caja")) || [];
-    }
     llenarSelectCobros();
 
     const mInstance = bootstrap.Modal.getInstance(modalCobro) || new bootstrap.Modal(modalCobro);
     mInstance.show();
+    } catch (err) { toast(err.mensaje || err.message, { tipo: "error" }); }
   };
+  tbodyCtas.addEventListener("click", e => {
+    const boton = e.target.closest("[data-cobrar]");
+    if (!boton) return;
+    const cuenta = cuentas.find(c => String(c.id) === boton.dataset.cobrar);
+    if (!cuenta) return;
+    const cliente = clientes.find(c => c.id === cuenta.idCliente);
+    window.abrirCobro(cuenta.id, cuenta.saldo, cliente?.nombrePersona || "");
+  });
 
   if (btnGuardarCobro) {
     btnGuardarCobro.addEventListener("click", async () => {
+      if (btnGuardarCobro.disabled || !puede("CRE_COBRAR")) return;
       limpiarAlertaCobro();
+      if (operacionCobro.pendiente) {
+        setBtnLoading(btnGuardarCobro, true, "Reintentando…");
+        try {
+          await operacionCobro.enviar("POST", "");
+          toast("Cobro confirmado.", { tipo: "exito" });
+          ocultarModalSeguro(modalCobro); await cargarCuentas(); await cargarCobros();
+        } catch (err) { if (!irALoginLocal(err)) mostrarAlertaCobro(err.mensaje || err.message); }
+        finally { setBtnLoading(btnGuardarCobro, false); operacionCobro.actualizarBoton(); }
+        return;
+      }
       const idCuenta = document.getElementById("cobro-cuenta-id").value;
       const idMetodoPago = selectMetodoPago.value;
       const monto = document.getElementById("cobro-monto").value;
-      const idAperturaCaja = selectAperturaCaja.value || null;
       const documento = document.getElementById("cobro-documento").value.trim();
       const observacion = document.getElementById("cobro-observacion").value.trim();
 
@@ -257,22 +278,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!idMetodoPago) { mostrarAlertaCobro("Seleccione método de pago."); return; }
       if (!monto || parseFloat(monto) <= 0) { mostrarAlertaCobro("Ingrese monto válido."); return; }
 
-      // Obtener usuario actual de la sesión
-      let sesion;
-      try {
-        sesion = await obtenerSesionRemota();
-      } catch (e) {
-        mostrarAlertaCobro("No se pudo obtener sesión de usuario.");
-        return;
-      }
-      const idUsuario = sesion.idUsuario;
+      let valor;
+      try { valor = importe(monto); } catch (err) { mostrarAlertaCobro(err.message); return; }
 
       const payload = {
         idCuenta: Number(idCuenta),
         idMetodoPago: Number(idMetodoPago),
-        idUsuario: idUsuario,
-        idAperturaCaja: idAperturaCaja ? Number(idAperturaCaja) : null,
-        monto: Number(monto),
+        monto: valor,
         documento: documento,
         observacion: observacion
       };
@@ -280,19 +292,24 @@ document.addEventListener("DOMContentLoaded", () => {
       setBtnLoading(btnGuardarCobro, true, "Registrando...");
       try {
         if (!tieneCsrf()) await obtenerSesionRemota();
-        await api("POST", "/api/cuentas-cobrar/" + idCuenta + "/pagos", payload);
-        const mInstance = bootstrap.Modal.getInstance(modalCobro);
-        mInstance.hide();
-        await Promise.all([cargarCuentas(), cargarCobros()]);
+        const cuentaActual = await fresco(`/api/cuentas-cobrar/${idCuenta}`);
+        if (cuentaActual.situacion === "C" || valor > Number(cuentaActual.saldo)) throw new Error("El importe supera el saldo pendiente actualizado.");
+        await turnoPropio();
+        await operacionCobro.enviar("POST", "/api/cuentas-cobrar/" + idCuenta + "/pagos", payload);
+        toast("Cobro registrado.", { tipo: "exito" });
+        ocultarModalSeguro(modalCobro);
+        await cargarCuentas(); await cargarCobros();
       } catch (err) {
-        if (!irALoginLocal(err)) mostrarAlertaCobro(err.mensaje || "No se pudo registrar el cobro.");
+        if (!irALoginLocal(err)) mostrarAlertaCobro(err.mensaje || err.message || "No se pudo registrar el cobro.");
       } finally {
         setBtnLoading(btnGuardarCobro, false);
+        operacionCobro.actualizarBoton();
       }
     });
   }
 
   obtenerSesion().then(() => {
-    Promise.all([cargarCuentas(), cargarCobros()]);
+    cargarCuentas().then(cargarCobros);
   });
+  window.addEventListener("pageshow", e => { if (e.persisted) cargarCuentas().then(cargarCobros); });
 });

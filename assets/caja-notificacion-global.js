@@ -1,110 +1,60 @@
-// ============================================================
-// NOTIFICACIÓN GLOBAL DE CAJA ABIERTA
-// Se incluye en TODAS las páginas para mostrar si hay caja activa
-// ============================================================
+import { obtenerSesion } from "../login/login.js";
+import { estadosCajas, abierta, permiso, fresco } from "./caja-api.js";
 
-import { api, obtenerSesion } from "../login/login.js";
-
-let notificacionInyectada = false;
-let cajaActivaGlobal = null;
-
-// Crear e inyectar el elemento de notificación en el DOM
-function inyectarNotificacion() {
-  if (notificacionInyectada) return;
-  
-  const main = document.querySelector("main.flex-grow-1") || document.querySelector("main") || document.body;
-  if (!main) return;
-  
-  // Verificar si ya existe
-  if (document.getElementById("notificacionCajaGlobal")) return;
-  
-  const notificacion = document.createElement("div");
-  notificacion.id = "notificacionCajaGlobal";
-  notificacion.className = "alert alert-info d-flex justify-content-between align-items-center mb-3 d-none";
-  notificacion.setAttribute("role", "alert");
-  notificacion.style.cssText = "border-left: 4px solid #0d6efd; font-size: 0.875rem; position: sticky; top: 0; z-index: 1020;";
-  notificacion.innerHTML = `
-    <div id="notificacionCajaGlobalTexto" class="mb-0 fw-semibold"></div>
-    <button type="button" id="btnCerrarNotificacionCajaGlobal" class="btn-close" aria-label="Cerrar notificación" style="flex-shrink: 0;"></button>
-  `;
-  
-  // Insertar al principio del main
-  if (main.firstChild) {
-    main.insertBefore(notificacion, main.firstChild);
-  } else {
-    main.appendChild(notificacion);
+let cajaActivaGlobal = null, consulta = null;
+function mostrarNotificacionGlobal(apertura) {
+  let aviso = document.getElementById("notificacionCajaGlobal");
+  if (!aviso) {
+    aviso = document.createElement("div");
+    aviso.id = "notificacionCajaGlobal"; aviso.className = "alert alert-info mb-3";
+    aviso.setAttribute("role", "status");
+    document.querySelector("main")?.prepend(aviso);
   }
-  
-  notificacionInyectada = true;
-  
-  // Event listener para cerrar
-  const btnCerrar = document.getElementById("btnCerrarNotificacionCajaGlobal");
-  if (btnCerrar) {
-    btnCerrar.addEventListener("click", () => {
-      ocultarNotificacionGlobal();
-    });
-  }
-}
-
-function mostrarNotificacionGlobal(apertura, cajas) {
-  inyectarNotificacion();
-  
-  const notificacion = document.getElementById("notificacionCajaGlobal");
-  const texto = document.getElementById("notificacionCajaGlobalTexto");
-  
-  if (!notificacion || !texto) return;
-  
-  const nombreCaja = cajas?.find(c => c.id === apertura.idCaja)?.nombre || `Caja #${apertura.idCaja}`;
-  texto.textContent = `📦 Caja activa: ${nombreCaja} (Turno: ${apertura.numeroTurno || apertura.idAperturaCaja || apertura.id}) — Usuario: ${apertura.nombreUsuario || "—"}`;
-  notificacion.classList.remove("d-none");
-  notificacion.classList.add("show");
-  
+  aviso.hidden = false;
+  aviso.className = "alert alert-info mb-3";
+  aviso.textContent = `Turno propio #${apertura.idAperturaCaja} — ${apertura.nombreCaja ?? `Caja ${apertura.idCaja}`} — jornada ${apertura.jornada ?? "histórica"} — cajero ID ${apertura.idUsuario}.`;
   cajaActivaGlobal = apertura;
 }
-
 function ocultarNotificacionGlobal() {
-  const notificacion = document.getElementById("notificacionCajaGlobal");
-  if (!notificacion) return;
-  notificacion.classList.remove("show");
-  notificacion.classList.add("d-none");
+  document.getElementById("notificacionCajaGlobal")?.setAttribute("hidden", "");
   cajaActivaGlobal = null;
 }
-
-// Función principal: verificar y mostrar si hay caja abierta
-export async function verificarYMostrarCajaActiva() {
-  try {
-    // Obtener sesión para permisos
+export function verificarYMostrarCajaActiva() {
+  if (consulta) return consulta;
+  consulta = (async () => {
     const sesion = await obtenerSesion();
-    const idUsuario = sesion.idUsuario;
-    
-    // Obtener cajas y aperturas
-    const [cajas, aperturas] = await Promise.all([
-      api("GET", "/api/cajas").catch(() => []),
-      api("GET", "/api/aperturas-caja").catch(() => [])
-    ]);
-    
-    const abierta = (aperturas || []).find(a => a.situacion !== "C" && a.situacion !== "0");
-    
-    if (abierta) {
-      mostrarNotificacionGlobal(abierta, cajas);
-    } else {
-      ocultarNotificacionGlobal();
-    }
-    
-    return abierta;
-  } catch (e) {
-    console.warn("No se pudo verificar caja activa:", e);
+    if (!permiso(sesion, "CAJ_APERTURAR")) { ocultarNotificacionGlobal(); return null; }
+    const estados = await estadosCajas();
+    let propio = estados.map(e => e.apertura)
+      .find(a => abierta(a) && String(a.idUsuario) === String(sesion.idUsuario));
+    const pendiente = estados.flatMap(e => e.turnosPendientesCajero || [])[0];
+    // Los pendientes solo exponen idAperturaCaja, idCaja y jornada.
+    if (!propio && pendiente) propio = await fresco(`/api/aperturas-caja/${pendiente.idAperturaCaja}/saldo`);
+    if (propio) {
+      mostrarNotificacionGlobal(propio);
+      if (propio.jornada !== estados[0]?.jornada) {
+        const aviso = document.getElementById("notificacionCajaGlobal");
+        aviso.className = "alert alert-warning mb-3";
+        aviso.textContent += " Turno pendiente de una jornada anterior: debe cerrarse antes de operar.";
+      }
+    } else ocultarNotificacionGlobal();
+    return propio;
+  })().catch(error => {
     ocultarNotificacionGlobal();
+    // No se inventa una caja abierta ni se presenta un fallo como un estado válido.
+    if (error.status !== 401) {
+      const main = document.querySelector("main");
+      let aviso = document.getElementById("notificacionCajaGlobal");
+      if (!aviso && main) { aviso = document.createElement("div"); aviso.id = "notificacionCajaGlobal"; main.prepend(aviso); }
+      if (aviso) { aviso.hidden = false; aviso.className = "alert alert-warning"; aviso.textContent = "No se pudo verificar el estado de Caja. Consulte el módulo antes de operar."; }
+    }
     return null;
-  }
+  }).finally(() => { consulta = null; });
+  return consulta;
 }
-
-// Exportar para uso manual si se necesita
 export { mostrarNotificacionGlobal, ocultarNotificacionGlobal, cajaActivaGlobal };
-
-// Auto-ejecutar al cargar (si se importa como módulo)
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", verificarYMostrarCajaActiva);
-} else {
-  verificarYMostrarCajaActiva();
-}
+window.addEventListener("caja-actualizada", verificarYMostrarCajaActiva);
+window.addEventListener("pageshow", e => { if (e.persisted) verificarYMostrarCajaActiva(); });
+window.addEventListener("sesion-limpiada", ocultarNotificacionGlobal);
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verificarYMostrarCajaActiva, { once: true });
+else verificarYMostrarCajaActiva();

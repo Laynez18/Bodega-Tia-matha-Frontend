@@ -233,7 +233,7 @@
                       <tr>
                         <th>#</th>
                         <th>Cliente</th>
-                        <th>Documento</th>
+                        <th>Método de pago</th>
                         <th>Fecha</th>
                         <th>Total</th>
                         <th>Estado</th>
@@ -329,22 +329,16 @@
                   <option value="" selected disabled>Seleccione</option>
                 </select>
               </div>
-              <div class="col-md-3">
-                <label for="venta-modal-numero-documento" class="form-label">N° Documento</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  id="venta-modal-numero-documento"
-                  placeholder="Ej: TICKET-001"
-                />
+              <div class="col-md-3 form-check align-self-end ms-3">
+                <input type="checkbox" id="venta-es-credito" class="form-check-input" />
+                <label for="venta-es-credito" class="form-check-label">Venta a crédito</label>
               </div>
-              <div class="col-md-2">
-                <label for="venta-modal-estado" class="form-label">Estado</label>
-                <select class="form-select" id="venta-modal-estado">
-                  <option value="COMPLETADA">Completada</option>
-                  <option value="ANULADA">Anulada</option>
-                </select>
-              </div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-4"><label for="venta-pago-parcial" class="form-label">Pago neto aplicado a crédito</label><input id="venta-pago-parcial" class="form-control" type="number" min="0" max="9999999999.99" step="0.01" value="0" disabled /></div>
+              <div class="col-md-4"><label for="venta-efectivo-recibido" class="form-label">Efectivo recibido (solo vuelto visual)</label><input id="venta-efectivo-recibido" class="form-control" type="number" min="0" max="9999999999.99" step="0.01" disabled /></div>
+              <div class="col-md-4 align-self-end"><p id="venta-vuelto" aria-live="polite">Vuelto visual: —</p></div>
+              <p class="small mb-0">Contado aplica el total neto. Crédito admite cero o pago parcial; el método CREDITO solo admite cero. El servidor valida la clasificación y el total definitivo. No se registra un movimiento adicional.</p>
             </div>
 
             <!-- Agregar producto -->

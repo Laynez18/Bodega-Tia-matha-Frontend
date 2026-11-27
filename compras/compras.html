@@ -342,13 +342,17 @@
               <div class="col-md-2">
                 <label for="compra-modal-estado" class="form-label">Estado</label>
                 <select class="form-select" id="compra-modal-estado">
-                  <option value="COMPLETADA">Completada</option>
-                  <option value="PENDIENTE">Pendiente</option>
-                  <option value="ANULADA">Anulada</option>
+                  <option value="1">Activa</option>
                 </select>
               </div>
             </div>
 
+            <div class="row g-3 mb-3">
+              <div class="col-md-4"><label for="compra-almacen" class="form-label">Almacén de recepción</label><select id="compra-almacen" class="form-select" required><option value="">Seleccione</option></select></div>
+              <div class="col-md-4"><label for="compra-monto-pagado" class="form-label">Importe pagado con Caja</label><input id="compra-monto-pagado" type="number" min="0.01" max="9999999999.99" step="0.01" class="form-control" disabled /></div>
+              <div class="col-md-4 form-check align-self-end ms-3"><input id="compra-pagar-caja" type="checkbox" class="form-check-input" /><label for="compra-pagar-caja" class="form-check-label">Pagar con fondos de caja</label></div>
+              <p class="small">Sin esta opción no se envía método ni importe y no se afecta Caja. Con fondos de Caja solo se admite efectivo y un turno propio vigente.</p>
+            </div>
             <div class="row g-3 mb-3">
               <div class="col-md-3">
                 <label for="compra-modal-producto" class="form-label">Producto</label>
