@@ -1,0 +1,6 @@
+/* Se aplica desde <head>, incluso si JavaScript o la red fallan. */
+html:not([data-sesion-lista]) body > :not(#estado-sesion):not(.ui-toasts) {
+  display: none !important;
+}
+[hidden] { display: none !important; }
+#estado-sesion { max-width: 760px; margin: 10vh auto; padding: 24px; }

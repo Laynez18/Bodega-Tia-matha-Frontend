@@ -7,6 +7,7 @@ let csrfToken = null;
 // --- Caché de peticiones GET para evitar llamadas duplicadas ---
 const cacheGet = new Map(); // ruta -> { datos, tiempo }
 const CACHE_TTL_MS = 30000; // 30 segundos
+let versionSesion = 0;
 
 function obtenerCacheGet(ruta) {
   const entrada = cacheGet.get(ruta);
@@ -41,7 +42,10 @@ export function setCsrf(token, header) {
 }
 
 export function limpiarSesion() {
+  versionSesion++;
   setCsrf(null);
+  cacheGet.clear();
+  window.dispatchEvent(new Event("sesion-limpiada"));
 }
 
 // ✅ Actualizado: Usar función parse interna
@@ -88,8 +92,9 @@ function errorDeRespuesta(res, datos) {
 }
 
 async function ejecutar(metodo, ruta, cuerpo, opciones) {
+  const version = versionSesion;
   // Usar caché para GET si existe y no expiró
-  if (metodo === "GET") {
+  if (metodo === "GET" && ruta !== "/api/auth/me") {
     const cache = obtenerCacheGet(ruta);
     if (cache !== null) {
       return cache;
@@ -112,6 +117,7 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
       method: metodo,
       headers: headers,
       credentials: "include",
+      cache: "no-store",
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
       ...opciones,
     });
@@ -121,13 +127,20 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
 
   const datos = await parse(res);
   if (!res.ok) {
+    if (res.status === 401 && ruta !== "/api/auth/login") {
+      limpiarSesion();
+      window.dispatchEvent(new Event("sesion-expirada"));
+    }
     const err = errorDeRespuesta(res, datos);
     err.esCsrf = esFalloCsrf(metodo, res, datos);
     throw err;
   }
+  if (version !== versionSesion) {
+    throw errorDeRespuesta({ status: 401 }, { mensaje: "Sesión invalidada." });
+  }
 
   // Guardar en caché para GET exitosos
-  if (metodo === "GET") {
+  if (metodo === "GET" && ruta !== "/api/auth/me") {
     guardarCacheGet(ruta, datos);
   }
 
@@ -135,15 +148,8 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
 }
 
 async function renovarCsrf() {
-  // ✅ Usar obtenerURL en lugar de concatenación directa
-  const url = obtenerURL("/api/auth/me");
-  const res = await fetch(url, {
-    credentials: "include",
-  });
-  if (!res.ok) {
-    return false;
-  }
-  const datos = await parse(res);
+  const { obtenerSesion } = await import("../assets/sesion-compartida.js");
+  const datos = await obtenerSesion({ forzar: true });
   if (!datos || !datos.csrfToken) {
     return false;
   }
@@ -162,11 +168,7 @@ export async function api(metodo, ruta, cuerpo, opciones) {
     }
     const renovado = await renovarCsrf();
     if (!renovado) {
-      const errSesion = errorDeRespuesta({ status: 401 }, null);
-      errSesion.mensaje = "No hay sesion activa.";
-      errSesion.message = errSesion.mensaje;
-      errSesion.status = 401;
-      throw errSesion;
+      throw err;
     }
     return await ejecutar(metodo, ruta, cuerpo, opciones);
   }
@@ -174,6 +176,7 @@ export async function api(metodo, ruta, cuerpo, opciones) {
 
 // ✅ Actualizado: Usar obtenerURL para las rutas
 export async function login(logeo, clave) {
+  limpiarSesion();
   const data = await api("POST", "/api/auth/login", {
     logeo: logeo,
     clave: clave,

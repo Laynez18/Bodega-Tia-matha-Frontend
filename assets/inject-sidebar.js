@@ -1,4 +1,5 @@
 import { aplicarNombreUsuario, obtenerSesion } from './sesion-compartida.js';
+import { filtrarAccesos } from './rutas-protegidas.js';
 
 (async function() {
   try {
@@ -13,7 +14,8 @@ import { aplicarNombreUsuario, obtenerSesion } from './sesion-compartida.js';
     contenedor.style.minWidth = '250px';
     contenedor.style.flexShrink = '0';
 
-    var res = await fetch('/assets/sidebar.html');
+    contenedor.hidden = true;
+    var res = await fetch('/assets/sidebar.html', { credentials: "include" });
     if (!res.ok) throw new Error('No se pudo cargar sidebar.html');
     var html = await res.text();
     contenedor.innerHTML = html;
@@ -106,6 +108,8 @@ import { aplicarNombreUsuario, obtenerSesion } from './sesion-compartida.js';
       aplicarNombreUsuario(datos);
       const permisos = new Set(datos.permisos || []);
       filtrarMenusPorPermisos(contenedor, permisos);
+      filtrarAccesos(contenedor, datos);
+      contenedor.hidden = false;
     } catch (e) {}
 
     // Restaurar scroll guardado

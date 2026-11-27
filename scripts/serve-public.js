@@ -13,7 +13,7 @@ const files = [
     "caja-notificacion-global.js", "config.js",
     "constatar-documento.js", "fonts.css", "global.css",
     "inject-sidebar.js", "navegacion-persistente.js", "pestanas.js",
-    "sesion-compartida.js", "sesion.js", "sidebar.html",
+    "sesion-compartida.js", "sesion.js", "sidebar.html", "rutas-protegidas.js", "proteccion-inicial.css",
     "style-modular.css", "theme.js", "themes.css", "verificar-sesion.js",
   ].map(file => `assets/${file}`),
   ...[

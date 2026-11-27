@@ -129,6 +129,13 @@
   }
 
   function navegar(url) {
+    // Los módulos heredados no exponen desmontaje; un documento nuevo garantiza
+    // inicialización única, recursos propios y validación antes de ejecutar scripts.
+    if (document.getElementById('scripts-protegidos')) {
+      window.dispatchEvent(new CustomEvent('navegacion-persistente-antes'));
+      window.location.assign(url);
+      return;
+    }
     var urlBase = obtenerUrlBase(url);
     if (!/\.html$/i.test(urlBase)) return;
 
@@ -214,7 +221,7 @@
 
   function inicializar() {
     actualizarActivo(window.location.pathname + window.location.search + window.location.hash);
-    aplicarAncla(window.location.hash);
+    if (!document.getElementById('scripts-protegidos')) aplicarAncla(window.location.hash);
 
     document.body.addEventListener('click', function (e) {
       var enlace = e.target.closest('aside a[href]');
@@ -228,6 +235,7 @@
     });
 
     window.addEventListener('popstate', function () {
+      if (document.getElementById('scripts-protegidos')) return;
       navegar(window.location.pathname + window.location.search + window.location.hash);
     });
   }

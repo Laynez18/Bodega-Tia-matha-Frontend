@@ -1,6 +1,8 @@
 ﻿<!doctype html>
 <html lang="es">
   <head>
+    <link rel="stylesheet" href="../assets/proteccion-inicial.css" />
+    <script type="module" src="../assets/verificar-sesion.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Caja - Mini Market</title>
@@ -304,6 +306,7 @@
 </main>
     </div>
 
+    <template id="scripts-protegidos">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <!-- Modal Configuración -->
     <div
@@ -592,20 +595,6 @@
     <script src="../assets/pestanas.js"></script>
     <script type="module" src="../assets/sesion.js"></script>
     <script type="module" src="../assets/verificar-sesion.js"></script>
-    <script type="module">
-      import { yo } from "../login/login.js";
-      (async function() {
-        try {
-          const datos = await yo();
-          const permisos = new Set(datos.permisos || []);
-          document.querySelectorAll('#menuMovil [data-permiso]').forEach(function(item) {
-            const p = item.getAttribute('data-permiso');
-            if (!permisos.has(p) && !permisos.has('*')) {
-              item.style.display = 'none';
-            }
-          });
-        } catch (e) {}
-      })();
-    </script>
+    </template>
   </body>
 </html>

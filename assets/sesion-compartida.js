@@ -7,24 +7,29 @@ import { yo } from "../login/login.js";
 
 let sesionPromise = null;
 let sesionDatos = null;
+let validada = 0;
+let generacion = 0;
+window.addEventListener("sesion-limpiada", limpiarSesionCache);
 
 /**
  * Obtiene los datos de sesión. Si ya se está cargando, devuelve la misma promesa.
  * Si ya se cargó, devuelve los datos en caché.
  */
-export async function obtenerSesion() {
-  if (sesionDatos) {
+export async function obtenerSesion({ forzar = false } = {}) {
+  if (!forzar && sesionDatos && Date.now() - validada < 30000) {
     return sesionDatos;
   }
   if (!sesionPromise) {
-    sesionPromise = yo().then(datos => {
+    const actual = generacion;
+    const pendiente = yo().then(datos => {
+      if (actual !== generacion) throw Object.assign(new Error("Sesión invalidada."), { status: 401 });
       sesionDatos = datos;
-      sesionPromise = null;
+      validada = Date.now();
       return datos;
-    }).catch(err => {
-      sesionPromise = null;
-      throw err;
+    }).finally(() => {
+      if (sesionPromise === pendiente) sesionPromise = null;
     });
+    sesionPromise = pendiente;
   }
   return sesionPromise;
 }
@@ -40,6 +45,8 @@ export function getSesionCache() {
  * Invalida la caché de sesión (usar al hacer logout).
  */
 export function limpiarSesionCache() {
+  generacion++;
+  validada = 0;
   sesionDatos = null;
   sesionPromise = null;
 }

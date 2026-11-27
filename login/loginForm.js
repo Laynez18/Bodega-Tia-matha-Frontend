@@ -1,5 +1,12 @@
 import { login } from "./login.js";
-import { conBotonCargando, limpiarValidacion, mostrarErroresFormulario } from "../assets/componentes-ui.js";
+import { conBotonCargando, limpiarValidacion, mostrarErroresFormulario, toast } from "../assets/componentes-ui.js";
+
+try {
+  if (sessionStorage.getItem("mm-sesion-aviso") === "expirada") {
+    sessionStorage.removeItem("mm-sesion-aviso");
+    toast("Su sesión expiró. Inicie sesión nuevamente.", { tipo: "advertencia", duracion: 8000 });
+  }
+} catch {}
 
 const form = document.getElementById("formLogin");
 const inputUsuario = document.getElementById("usuario");
@@ -87,7 +94,7 @@ async function manejarEnvio(evento) {
           // El navegador puede rechazar el guardado; el login debe continuar.
         }
       }
-      window.location.href = "../inicio/inicio.html";
+      window.location.replace("../inicio/inicio.html");
     } catch (err) {
       if (err.errores) mostrarErroresFormulario(form, err.errores, {
         campos: { logeo: "usuario", clave: "contrasena" },
