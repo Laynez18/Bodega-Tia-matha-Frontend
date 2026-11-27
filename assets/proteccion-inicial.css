@@ -3,4 +3,9 @@ html:not([data-sesion-lista]) body > :not(#estado-sesion):not(.ui-toasts) {
   display: none !important;
 }
 [hidden] { display: none !important; }
-#estado-sesion { max-width: 760px; margin: 10vh auto; padding: 24px; }
+#estado-sesion { margin: 0; min-height: 100dvh; }
+html[data-ui-marco]:not([data-sesion-lista]):not([data-sesion-finalizada]) body > .d-flex { display: flex !important; }
+html[data-ui-marco] #estado-sesion { position: absolute; inset: 64px 0 0; z-index: 2; min-height: 0; overflow: hidden; background: var(--color-bg-primary, #fff); }
+html[data-ui-marco]:not([data-sesion-lista]) .ui-escenario-modulo { visibility: hidden; }
+html[data-sesion-finalizada] body > .d-flex { display: none !important; }
+html[data-sesion-finalizada] #estado-sesion { display: none !important; }

@@ -1,9 +1,10 @@
 import { aplicarNombreUsuario, obtenerSesion } from './sesion-compartida.js';
 import { filtrarAccesos } from './rutas-protegidas.js';
+import { skeleton, estadoDesdeError } from './componentes-ui.js';
 
 (async function() {
+  var contenedor = document.getElementById('sidebar-contenedor');
   try {
-    var contenedor = document.getElementById('sidebar-contenedor');
     if (!contenedor) {
       console.error('No se encontró #sidebar-contenedor');
       return;
@@ -14,11 +15,18 @@ import { filtrarAccesos } from './rutas-protegidas.js';
     contenedor.style.minWidth = '250px';
     contenedor.style.flexShrink = '0';
 
-    contenedor.hidden = true;
+    contenedor.hidden = false;
+    contenedor.replaceChildren(skeleton("navegacion"));
     var res = await fetch('/assets/sidebar.html', { credentials: "include" });
     if (!res.ok) throw new Error('No se pudo cargar sidebar.html');
     var html = await res.text();
-    contenedor.innerHTML = html;
+    const datos = await obtenerSesion();
+    const menu = document.createElement("div");
+    menu.innerHTML = html;
+    filtrarMenusPorPermisos(menu, new Set(datos.permisos || []));
+    filtrarAccesos(menu, datos);
+    contenedor.replaceChildren(...menu.childNodes);
+    aplicarNombreUsuario(datos);
 
     var STORAGE_KEY = 'mmAccordionEstado';
     var SCROLL_KEY = 'mmSidebarScroll';
@@ -102,16 +110,6 @@ import { filtrarAccesos } from './rutas-protegidas.js';
     initAcordeon();
     restaurarAcordeon();
 
-    // Filtrar menús por permisos del usuario (reutilizar sesión si ya existe)
-    try {
-      const datos = await obtenerSesion();
-      aplicarNombreUsuario(datos);
-      const permisos = new Set(datos.permisos || []);
-      filtrarMenusPorPermisos(contenedor, permisos);
-      filtrarAccesos(contenedor, datos);
-      contenedor.hidden = false;
-    } catch (e) {}
-
     // Restaurar scroll guardado
     var scrollGuardado = sessionStorage.getItem(SCROLL_KEY);
     if (scrollGuardado !== null) {
@@ -145,6 +143,6 @@ import { filtrarAccesos } from './rutas-protegidas.js';
     }
 
   } catch (e) {
-    console.error('Error inyectando sidebar:', e);
+    if (contenedor && e.status !== 401) contenedor.replaceChildren(estadoDesdeError(e, { reintentar: () => location.reload() }));
   }
 })();

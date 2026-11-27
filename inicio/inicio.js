@@ -1,4 +1,5 @@
 import { api, obtenerSesion } from "../login/login.js";
+import { cubrirConSkeleton } from "../assets/componentes-ui.js";
 
 let graficoVentas = null;
 let chartRango = 7;
@@ -14,6 +15,8 @@ async function obtenerFechas() {
 }
 
 async function cargarKPIs() {
+  const retirarSkeletons = ["kpi-ventas-hoy", "kpi-productos-stock", "kpi-creditos"]
+    .map(id => cubrirConSkeleton(document.getElementById(id)?.closest(".card-kpi"), "tarjeta"));
   try {
     const hoy = new Date().toISOString().split("T")[0];
     const [ventasHoyResp, productosResp, ventasResp] = await Promise.all([
@@ -48,10 +51,13 @@ async function cargarKPIs() {
       '<i class="bi bi-person-circle"></i> <span>' + creditosPendientes.length + " cliente(s)</span>";
   } catch (err) {
     console.error("Error cargando KPIs:", err);
+  } finally {
+    retirarSkeletons.forEach(retirar => retirar());
   }
 }
 
 async function cargarGrafico() {
+  const retirarSkeleton = cubrirConSkeleton(document.getElementById("graficoVentas")?.parentElement, "grafico");
   try {
     const { inicio, fin } = await obtenerFechas();
     const ventasPorDia = (await api("GET", `/api/reportes/ventas/por-dia?fechaInicio=${inicio}&fechaFin=${fin}`)) || [];
@@ -114,10 +120,13 @@ async function cargarGrafico() {
     });
   } catch (err) {
     console.error("Error cargando gráfico:", err);
+  } finally {
+    retirarSkeleton();
   }
 }
 
 async function cargarProductosTop() {
+  const retirarSkeleton = cubrirConSkeleton(document.getElementById("lista-productos-top")?.parentElement, "lista");
   try {
     const productos = (await api("GET", "/api/productos")) || [];
     const top = productos
@@ -146,6 +155,8 @@ async function cargarProductosTop() {
     });
   } catch (err) {
     console.error("Error cargando productos top:", err);
+  } finally {
+    retirarSkeleton();
   }
 }
 

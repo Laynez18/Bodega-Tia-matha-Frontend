@@ -12,7 +12,7 @@ const files = [
     "btn-loading.js", "componentes-ui.js", "componentes-ui.css", "ui-demo.js",
     "caja-notificacion-global.js", "caja-api.js", "operacion-financiera.js", "config.js",
     "constatar-documento.js", "fonts.css", "global.css",
-    "inject-sidebar.js", "navegacion-persistente.js", "pestanas.js",
+    "inject-sidebar.js", "navegacion-persistente.js", "marco-navegacion.js", "pestanas.js",
     "sesion-compartida.js", "sesion.js", "sidebar.html", "rutas-protegidas.js", "proteccion-inicial.css",
     "style-modular.css", "theme.js", "themes.css", "verificar-sesion.js",
   ].map(file => `assets/${file}`),

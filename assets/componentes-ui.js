@@ -63,7 +63,43 @@ export function skeleton(tipo = "informacion", { filas = 4, columnas = 4 } = {})
   contenido.setAttribute("aria-hidden", "true");
   const linea = () => elemento("span", "ui-skeleton-linea");
   const cantidad = valor => Math.max(1, Math.min(20, Number(valor) || 1));
-  if (tipo === "tabla") {
+  if (tipo === "navegacion") {
+    nodo.classList.add("ui-skeleton-navegacion");
+    const logo = elemento("div", "ui-skeleton-menu-fila ui-skeleton-logo");
+    logo.append(elemento("span", "ui-skeleton-linea ui-skeleton-icono"), linea());
+    contenido.append(logo);
+    for (let i = 0; i < 9; i++) {
+      const opcion = elemento("div", "ui-skeleton-menu-fila");
+      opcion.append(elemento("span", "ui-skeleton-linea ui-skeleton-icono"), linea());
+      contenido.append(opcion);
+    }
+    const usuario = elemento("div", "ui-skeleton-menu-fila ui-skeleton-usuario");
+    usuario.append(elemento("span", "ui-skeleton-linea ui-skeleton-avatar"), linea());
+    contenido.append(usuario);
+  } else if (tipo === "lista") {
+    for (let i = 0; i < 5; i++) {
+      const fila = elemento("div", "ui-skeleton-menu-fila");
+      fila.append(elemento("span", "ui-skeleton-linea ui-skeleton-icono"), linea());
+      contenido.append(fila);
+    }
+  } else if (tipo === "grafico") {
+    nodo.classList.add("ui-skeleton-grafico");
+    const barras = elemento("div", "ui-skeleton-barras");
+    [42, 68, 53, 85, 62, 94, 73].forEach(altura => {
+      const barra = linea();
+      barra.style.height = `${altura}%`;
+      barras.append(barra);
+    });
+    contenido.append(barras);
+  } else if (tipo === "tarjetas" || tipo === "tarjeta") {
+    nodo.classList.add("ui-skeleton-tarjetas");
+    for (let i = 0; i < (tipo === "tarjeta" ? 1 : cantidad(columnas)); i++) {
+      const tarjeta = elemento("div", "ui-skeleton-tarjeta");
+      tarjeta.append(elemento("span", "ui-skeleton-linea ui-skeleton-icono"), linea(), linea());
+      contenido.append(tarjeta);
+    }
+  } else if (tipo === "tabla") {
+    nodo.classList.add("ui-skeleton-tabla");
     contenido.className = "table-responsive";
     const tabla = elemento("table", "table");
     const cuerpo = elemento("tbody");
@@ -78,6 +114,16 @@ export function skeleton(tipo = "informacion", { filas = 4, columnas = 4 } = {})
     }
     tabla.append(cuerpo);
     contenido.append(tabla);
+  } else if (tipo === "formulario") {
+    nodo.classList.add("ui-skeleton-formulario");
+    for (let i = 0; i < cantidad(filas); i++) {
+      const campo = elemento("div", "ui-skeleton-campo");
+      const etiqueta = linea(), entrada = linea();
+      etiqueta.classList.add("ui-skeleton-etiqueta");
+      entrada.classList.add("ui-skeleton-entrada");
+      campo.append(etiqueta, entrada);
+      contenido.append(campo);
+    }
   } else {
     const total = tipo === "indicador" ? 2 : cantidad(filas);
     for (let i = 0; i < total; i++) {
@@ -89,6 +135,32 @@ export function skeleton(tipo = "informacion", { filas = 4, columnas = 4 } = {})
   }
   nodo.append(contenido);
   return nodo;
+}
+
+export function skeletonContenido(url = location.href) {
+  const destino = new URL(url, location.href);
+  const vista = elemento("div", "ui-skeleton-vista");
+  if (destino.pathname.startsWith("/inicio/") || destino.pathname.startsWith("/reportes/") && destino.hash === "#pane-resumen") {
+    vista.append(skeleton("tarjetas"), skeleton("grafico"));
+  } else if (destino.pathname.startsWith("/caja/") && (!destino.hash || destino.hash === "#pane-apertura")) {
+    vista.append(skeleton("tarjetas", { columnas: 3 }), skeleton("formulario", { filas: 4 }));
+  } else {
+    vista.append(skeleton("tabla", { filas: 6, columnas: 6 }));
+  }
+  return vista;
+}
+
+/** Cubre solo el contenido solicitado, conservando sus dimensiones y sus nodos. */
+export function cubrirConSkeleton(contenedor, tipo) {
+  if (!contenedor) return () => {};
+  const carga = skeleton(tipo);
+  carga.classList.add("ui-skeleton-superpuesto");
+  contenedor.classList.add("ui-contenido-cargando");
+  contenedor.append(carga);
+  return () => {
+    carga.remove();
+    if (!contenedor.querySelector(":scope > .ui-skeleton-superpuesto")) contenedor.classList.remove("ui-contenido-cargando");
+  };
 }
 
 const estados = {

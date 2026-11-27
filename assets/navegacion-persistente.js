@@ -129,8 +129,15 @@
   }
 
   function navegar(url) {
-    // Los módulos heredados no exponen desmontaje; un documento nuevo garantiza
-    // inicialización única, recursos propios y validación antes de ejecutar scripts.
+    if (window.frameElement?.hasAttribute('data-modulo-persistente')) {
+      window.parent.navegacionPersistente.navegarA(new URL(url, location.href).href);
+      return;
+    }
+    if (window.uiMarcoNavegacion) {
+      window.dispatchEvent(new CustomEvent('navegacion-persistente-antes'));
+      window.uiMarcoNavegacion.navegar(url);
+      return;
+    }
     if (document.getElementById('scripts-protegidos')) {
       window.dispatchEvent(new CustomEvent('navegacion-persistente-antes'));
       window.location.assign(url);
@@ -224,13 +231,15 @@
     if (!document.getElementById('scripts-protegidos')) aplicarAncla(window.location.hash);
 
     document.body.addEventListener('click', function (e) {
-      var enlace = e.target.closest('aside a[href]');
+      var enlace = e.target.closest('aside a[href], #menuMovil a[href]');
       if (!enlace) return;
       var href = enlace.getAttribute('href');
       if (!href || href.startsWith('#') || href.startsWith('http')) return;
       if (enlace.getAttribute('data-bs-toggle') || enlace.getAttribute('data-bs-target')) return;
       if (enlace.getAttribute('data-bs-dismiss')) return;
       e.preventDefault();
+      var menu = document.getElementById('menuMovil');
+      if (menu && window.bootstrap?.Offcanvas) window.bootstrap.Offcanvas.getInstance(menu)?.hide();
       navegar(href);
     });
 
@@ -247,4 +256,14 @@
   }
 
   window.navegacionPersistente = { navegarA: navegar, EVENTO_CAMBIO: EVENTO_CAMBIO };
+  if (window.frameElement?.hasAttribute('data-modulo-persistente')) {
+    var ultimaActividad = 0;
+    ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(function (evento) {
+      window.addEventListener(evento, function () {
+        if (Date.now() - ultimaActividad < 1000) return;
+        ultimaActividad = Date.now();
+        parent.postMessage({ tipo: 'ui-modulo-actividad' }, location.origin);
+      }, { capture: true, passive: true });
+    });
+  }
 })();

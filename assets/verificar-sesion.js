@@ -1,9 +1,12 @@
 import { obtenerSesion, aplicarNombreUsuario } from "./sesion-compartida.js";
 import { limpiarSesion } from "../login/login.js";
 import { rutas, puedeAcceder, filtrarAccesos, tienePermiso } from "./rutas-protegidas.js";
-import { skeleton, estadoDesdeError } from "./componentes-ui.js";
+import { skeleton, skeletonContenido, estadoDesdeError } from "./componentes-ui.js";
+import { crearMarcoNavegacion } from "./marco-navegacion.js";
 
 const raiz = document.documentElement;
+const esModulo = !!window.frameElement?.hasAttribute("data-modulo-persistente");
+if (esModulo) raiz.classList.add("ui-es-modulo");
 const estado = document.createElement("section");
 estado.id = "estado-sesion";
 document.body.append(estado);
@@ -15,17 +18,35 @@ let saliendo = false;
 
 export function bloquear() {
   raiz.removeAttribute("data-sesion-lista");
+  raiz.removeAttribute("data-ui-vista-lista");
   estado.hidden = false;
-  estado.replaceChildren(skeleton("informacion", { filas: 4 }));
+  if (esModulo || raiz.hasAttribute("data-ui-marco")) {
+    estado.replaceChildren(skeletonContenido());
+  } else {
+    const estructura = document.createElement("div");
+    estructura.className = "ui-carga-inicial";
+    const contenido = document.createElement("div");
+    contenido.className = "ui-carga-inicial-contenido";
+    const encabezado = document.createElement("div");
+    encabezado.className = "ui-encabezado-navegacion";
+    encabezado.textContent = "Bodega Tía Martha";
+    contenido.append(encabezado, skeletonContenido());
+    estructura.append(skeleton("navegacion"), contenido);
+    estado.replaceChildren(estructura);
+  }
 }
 
 export function irAlLogin(expirada = true) {
   if (saliendo) return;
   saliendo = true;
+  raiz.setAttribute("data-sesion-finalizada", "");
   bloquear();
   limpiarSesion();
   try { if (expirada) sessionStorage.setItem("mm-sesion-aviso", "expirada"); } catch {}
-  location.replace("/login/login.html");
+  if (esModulo) {
+    parent.document.documentElement.setAttribute("data-sesion-finalizada", "");
+    parent.location.replace("/login/login.html");
+  } else location.replace("/login/login.html");
 }
 
 async function cargarScripts() {
@@ -34,9 +55,18 @@ async function cargarScripts() {
   const plantilla = document.getElementById("scripts-protegidos");
   const scripts = [...plantilla.content.querySelectorAll("script")];
   scripts.forEach(script => script.remove());
-  document.body.append(plantilla.content);
+  if (!esModulo) {
+    // Solo la estructura permanece en este documento; cada módulo conserva
+    // su documento y sus propios eventos, formularios y modales.
+    document.body.querySelectorAll(":scope > .modal").forEach(modal => modal.remove());
+    const configuracion = plantilla.content.querySelector("#modalConfiguracion");
+    if (configuracion) document.body.append(configuracion);
+    crearMarcoNavegacion(estado);
+  } else document.body.append(plantilla.content);
   for (const original of scripts) {
     if (original.getAttribute("src")?.includes("verificar-sesion.js")) continue;
+    if (!esModulo && !/bootstrap|\/theme\.js|\/inject-sidebar\.js|\/navegacion-persistente\.js|\/sesion\.js/.test(original.getAttribute("src") || "")) continue;
+    if (esModulo && original.getAttribute("src")?.includes("inject-sidebar.js")) continue;
     const script = document.createElement("script");
     const tipo = original.getAttribute("type");
     if (tipo) script.type = tipo;
@@ -89,12 +119,23 @@ export function verificarAcceso() {
       if (saliendo) return false;
       if (!puedeAcceder(location.href, datos)) throw Object.assign(new Error("Acceso denegado."), { status: 403 });
       filtrarAccesos(document, datos);
+      aplicarNombreUsuario(datos);
       estado.hidden = true;
       raiz.setAttribute("data-sesion-lista", "");
+      if (esModulo) {
+        raiz.setAttribute("data-ui-vista-lista", "");
+        parent.postMessage({ tipo: "ui-modulo-listo" }, location.origin);
+      }
       return true;
     } catch (error) {
       if (error.status === 401) irAlLogin();
-      else estado.replaceChildren(estadoDesdeError(error, { reintentar: () => location.reload() }));
+      else {
+        estado.replaceChildren(estadoDesdeError(error, { reintentar: () => location.reload() }));
+        if (esModulo) {
+          raiz.setAttribute("data-ui-vista-lista", "");
+          parent.postMessage({ tipo: "ui-modulo-listo" }, location.origin);
+        }
+      }
       return false;
     }
   })().finally(() => { comprobacion = null; });
