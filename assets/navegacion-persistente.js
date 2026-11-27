@@ -160,6 +160,7 @@
       .then(function (html) {
         var extraido = extraerDeHTML(html);
 
+        window.dispatchEvent(new CustomEvent('navegacion-persistente-antes'));
         // Solo reemplazar el <main>. El sidebar (<aside>) nunca se toca.
         var mainActual = document.querySelector('main');
         if (mainActual) {
@@ -177,7 +178,7 @@
         }
 
         // Reemplazar modales
-        document.body.querySelectorAll('.modal').forEach(function (m) { m.remove(); });
+        document.body.querySelectorAll('.modal:not([data-ui-persistente])').forEach(function (m) { m.remove(); });
         extraido.modales.forEach(function (m) { document.body.appendChild(m); });
 
         // Ejecutar scripts de la página destino (menos los globales) - RETORNA PROMESA

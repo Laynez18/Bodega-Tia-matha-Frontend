@@ -1,0 +1,177 @@
+# Componentes UI compartidos — BOD-UI-001
+
+## Demostración y ejecución
+
+1. Ejecutar `npm start` desde la raíz del frontend.
+2. Abrir `http://127.0.0.1:3000/ui/componentes.html`.
+3. Probar los cuatro toasts, skeletons, cinco estados, reintentos, carga exitosa/fallida, confirmación/cancelación y validación local/backend simulada.
+4. Usar **Cambiar tema** y una pantalla de 375 px. La demostración no consulta API ni modifica datos; no necesita sesión.
+
+El servidor copia un manifiesto explícito al arrancar: **reiniciarlo después de editar archivos estáticos**. Los recursos nuevos están incluidos en `scripts/serve-public.js`; la documentación y las pruebas no se publican.
+
+## Inclusión
+
+Se mantienen Bootstrap 5.3 y las variables de `themes.css`. `global.css` importa `componentes-ui.css`, por lo que no hace falta añadir otra hoja a cada módulo.
+
+```js
+import {
+  toast, skeleton, estadoInterfaz, estadoDesdeError,
+  confirmar, conBotonCargando, setBtnLoading,
+  mostrarErroresFormulario, limpiarValidacion,
+} from "../assets/componentes-ui.js";
+```
+
+No hay frameworks, dependencias ni paso de compilación nuevos. Para confirmaciones, la página debe cargar `bootstrap.bundle.min.js`, como los módulos existentes.
+
+## 1. Toast
+
+```js
+toast("Cambios guardados.", { tipo: "exito" });
+toast("No se pudo guardar.", { tipo: "error", duracion: 0 });
+toast("Revise los datos.", { tipo: "advertencia" });
+const aviso = toast("Actualizando información.", { tipo: "informacion", duracion: 8000 });
+aviso.cerrar();
+```
+
+- Duración predeterminada: 5000 ms; `0` desactiva el cierre automático.
+- Todos tienen cierre manual; pueden coexistir en una región fija fuera de `<main>`.
+- El temporizador se pausa al pasar el puntero o enfocar y reinicia su duración al salir.
+- Los errores utilizan `role="alert"`; los demás, `role="status"`. El texto no se interpreta como HTML.
+- La pila permanece al navegar; cada notificación conserva su propio temporizador y cierre.
+
+## 2. Skeleton
+
+```js
+contenedor.replaceChildren(skeleton("tabla", { filas: 5, columnas: 6 }));
+contenedor.replaceChildren(skeleton("indicador"));
+contenedor.replaceChildren(skeleton("formulario", { filas: 6 }));
+contenedor.replaceChildren(skeleton("informacion", { filas: 3 }));
+// Al completar la petición:
+contenedor.replaceChildren(contenidoReal);
+```
+
+Devuelve un nodo con `role="status"` y `aria-busy="true"`, texto accesible de carga y decoración oculta a lectores. Filas/columnas se limitan a 1–20. Las tablas tienen desplazamiento horizontal propio; las animaciones respetan movimiento reducido.
+
+**Dentro de un `<tbody>`**, envolver el nodo en `<tr><td colspan="N">…</td></tr>`; no insertar un `<div>` directamente. Véase Roles.
+
+## 3. Estados de interfaz
+
+```js
+contenedor.replaceChildren(estadoInterfaz("cargando"));
+contenedor.replaceChildren(estadoInterfaz("vacio", {
+  mensaje: "No hay productos para estos filtros.",
+}));
+contenedor.replaceChildren(estadoInterfaz("conexion", { reintentar: cargar }));
+contenedor.replaceChildren(estadoInterfaz("servidor", { reintentar: cargar }));
+contenedor.replaceChildren(estadoInterfaz("permisos"));
+// También acepta titulo y mensaje personalizados:
+contenedor.replaceChildren(estadoDesdeError(error, { reintentar: cargar }));
+```
+
+`estadoDesdeError` clasifica `status: 0` o `TypeError` como conexión, `403` como permisos y los demás como error del servidor. **El módulo debe seguir tratando `401` con su redirección habitual antes de usar este helper**; el componente no cambia autenticación.
+
+El reintento solo aparece para conexión/servidor si se proporciona una función. Durante la promesa se bloquea el botón; los errores rechazados muestran un toast y siempre restauran el botón. El consumidor decide cómo reemplazar el contenido tras una respuesta. Si usa GET, tenga en cuenta la caché existente de 30 segundos; no se modifica aquí.
+
+## 4. Botones de carga
+
+Preferir el envoltorio con `finally` automático:
+
+```js
+async function guardar(event) {
+  event.preventDefault();
+  if (boton.disabled) return; // antes de validaciones u otros efectos
+  try {
+    await conBotonCargando(boton, async () => {
+      await api("POST", "/api/recurso", payload); // API central existente
+      toast("Guardado.", { tipo: "exito" });
+    }, "Guardando…");
+  } catch (error) {
+    // Mantener aquí el tratamiento de 401, permisos y errores del negocio.
+    toast(error.mensaje || "No se pudo guardar.", { tipo: "error" });
+  }
+}
+```
+
+El helper no ejecuta operaciones si el botón ya está deshabilitado/cargando. Conserva los **nodos originales** (incluidos iconos y listeners), `disabled`, `aria-busy` y la clase previa `btn-cargando`; restaura todo tanto al resolver como al rechazar. Un segundo inicio no sobrescribe la instantánea.
+
+La interfaz existente sigue disponible:
+
+```js
+if (!setBtnLoading(boton, true, "Procesando…")) return;
+try {
+  await operacion();
+} finally {
+  setBtnLoading(boton, false);
+}
+```
+
+La prevención es visual y local al botón: no reemplaza la idempotencia del backend. Todos los caminos de envío del mismo formulario deben pasar por el mismo bloqueo.
+
+## 5. Confirmación reutilizable
+
+```js
+const aceptado = await confirmar({
+  titulo: "Desactivar registro",
+  mensaje: `¿Desea desactivar "${nombre}"?`,
+  textoConfirmar: "Desactivar",
+  textoCancelar: "Volver",
+  sensible: true,
+});
+if (!aceptado) return;
+// Ejecutar la operación existente sin modificar sus reglas.
+```
+
+- Devuelve `Promise<boolean>`: confirmar es `true`; cancelar, Escape, fondo o navegación son `false`.
+- Bootstrap administra foco y teclado; el foco inicial está en **Cancelar** y se restaura al elemento anterior si sigue conectado.
+- Una sola confirmación activa: solicitudes concurrentes reciben `false`, sin colas de operaciones sensibles obsoletas.
+- No abrir encima de otro modal Bootstrap activo. El helper no usa `window.confirm` como fallback: si falta Bootstrap, rechaza y el llamador debe manejarlo.
+- Textos personalizados se asignan con `textContent`, nunca HTML.
+
+## 6. Validación de formularios
+
+```js
+mostrarErroresFormulario(form, {
+  nombre: "El nombre es obligatorio.",
+  correo: ["El formato no es válido.", "Revise el dominio."],
+});
+// También admite el formato habitual de errores por campo:
+mostrarErroresFormulario(form, [
+  { field: "correo", defaultMessage: "El correo ya existe." },
+]);
+limpiarValidacion(form);
+```
+
+Cada clave se resuelve por `name` o `id`. Los mensajes aparecen debajo del control, se añade `is-invalid`, `aria-invalid` y una referencia en `aria-describedby`. El primer control se enfoca; pasar `{ enfocar: false }` para evitarlo. La limpieza conserva descripciones, atributos y clase inválida preexistentes.
+
+Los campos desconocidos se presentan en un resumen visible dentro del formulario, nunca se descartan. En arreglos se admiten `field`/`campo` y `defaultMessage`/`mensaje`/`message`.
+
+```js
+if (error.errores) {
+  mostrarErroresFormulario(form, error.errores, {
+    campos: { nRol: "rol-nombre", descripcion: "rol-descripcion" },
+  });
+}
+```
+
+La API central conserva de forma aditiva `datos.errores` o `datos.errors` en `error.errores`. No cambia peticiones, rutas, sesión, CSRF ni respuestas HTTP. Este helper no inventa reglas de validación: las proporciona cada módulo. Se conserva el mensaje general existente como fallback cuando el servidor no devuelve detalles estructurados.
+
+## Navegación persistente y adopción
+
+- Los ES modules se evalúan una vez por URL. Los listeners de los componentes quedan en sus nodos; solo la cancelación de confirmaciones tiene una suscripción global.
+- `navegacion-persistente-antes` se emite tras obtener el HTML y antes de desmontar la vista: cancela confirmaciones y limpia la instancia/backdrop. Los modales con `data-ui-persistente` no se eliminan genéricamente.
+- Inicializar cada vista al entrar y en `navegacion-persistente-cambio`, con una marca en su DOM actual. No registrar listeners globales dentro de esa inicialización. Roles y la demostración siguen este patrón, compatible con la caché de ES modules al volver.
+- No se interceptan globalmente `alert()` ni `confirm()`: la migración es explícita y progresiva.
+- Primera adopción: Login usa errores por campo y botón seguro; Roles usa skeleton/estados/reintento, errores por campo, toast y confirmación de cambio de estado.
+- No se implementan formularios de Caja ni se rediseñan los demás módulos. Continúan disponibles sus componentes propios hasta migrarlos.
+
+## Verificación
+
+```sh
+node scripts/comprobar-ui.cjs
+# Si Chrome está en otra ubicación:
+node scripts/comprobar-ui.cjs "/ruta/al/ejecutable/chrome"
+```
+
+Prueba de navegador real mediante Chrome headless/CDP y servidor temporal con lista cerrada; no instala paquetes ni publica el repositorio. Requiere acceso al CDN de Bootstrap, igual que la aplicación.
+
+Cubre skeletons/estados, toasts y cierre, texto seguro, bloqueo/restauración de botones en éxito/error, validación y limpieza accesible, confirmación/cancelación, limpieza al navegar, ida/vuelta real entre vistas sin duplicar listeners y ausencia de desborde a 375 px en ambos temas. No valida operaciones contra un backend real ni sustituye la revisión visual humana.

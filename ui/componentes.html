@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Componentes UI — Bodega Tía Martha</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/themes.css">
+  <link rel="stylesheet" href="../assets/global.css">
+</head>
+<body>
+<div class="d-flex">
+<main class="container py-4" data-ui-demo>
+  <header class="d-flex flex-wrap justify-content-between gap-2 mb-4">
+    <div><h1 class="h3">Componentes visuales compartidos</h1><p>Demostración local: no modifica datos ni consume API.</p></div>
+    <button type="button" class="btn btn-outline-primary align-self-start" data-demo-tema>Cambiar tema</button>
+  </header>
+  <section class="mb-4" aria-labelledby="titulo-toast">
+    <h2 id="titulo-toast" class="h5">1. Notificaciones</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-success" data-demo-toast="exito">Éxito</button>
+      <button class="btn btn-danger" data-demo-toast="error">Error (cierre manual)</button>
+      <button class="btn btn-warning" data-demo-toast="advertencia">Advertencia</button>
+      <button class="btn btn-info" data-demo-toast="informacion">Información</button>
+    </div>
+    <p class="small mt-2">Pulse varias veces para apilar. Las notificaciones automáticas duran 5 segundos; se pausan al enfocarlas.</p>
+  </section>
+  <section class="mb-4" aria-labelledby="titulo-skeleton">
+    <h2 id="titulo-skeleton" class="h5">2. Skeletons</h2>
+    <div class="row g-3" data-demo-skeletons></div>
+  </section>
+  <section class="mb-4" aria-labelledby="titulo-estados">
+    <h2 id="titulo-estados" class="h5">3. Estados de interfaz</h2>
+    <div class="row g-3" data-demo-estados></div>
+  </section>
+  <section class="mb-4" aria-labelledby="titulo-botones">
+    <h2 id="titulo-botones" class="h5">4. Botones de carga</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" data-demo-carga="exito"><span aria-hidden="true">✓</span> Operación exitosa</button>
+      <button class="btn btn-outline-danger" data-demo-carga="error"><span aria-hidden="true">!</span> Simular error</button>
+    </div>
+    <p class="small mt-2">Operación simulada de 1 segundo. El texto, los nodos y el estado se restauran incluso ante un error.</p>
+  </section>
+  <section class="mb-4" aria-labelledby="titulo-confirmar">
+    <h2 id="titulo-confirmar" class="h5">5. Confirmación sensible</h2>
+    <button class="btn btn-danger" data-demo-confirmar>Confirmar operación de ejemplo</button>
+    <p data-demo-resultado role="status" class="mt-2"></p>
+  </section>
+  <section class="mb-4" aria-labelledby="titulo-formulario">
+    <h2 id="titulo-formulario" class="h5">6. Validación de formulario</h2>
+    <form data-demo-form novalidate class="col-lg-6">
+      <div class="mb-3">
+        <label for="demo-nombre" class="form-label">Nombre obligatorio</label>
+        <input id="demo-nombre" name="nombre" class="form-control" required aria-describedby="demo-ayuda">
+        <div id="demo-ayuda" class="form-text">Escriba cualquier nombre para probar el envío.</div>
+      </div>
+      <div class="mb-3">
+        <label for="demo-correo" class="form-label">Correo</label>
+        <input id="demo-correo" name="correo" type="email" class="form-control" required>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Validar y enviar</button>
+        <button type="button" class="btn btn-outline-danger" data-demo-backend>Simular errores del backend</button>
+        <button type="reset" class="btn btn-secondary">Limpiar</button>
+      </div>
+    </form>
+  </section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/navegacion-persistente.js"></script>
+<script type="module" src="../assets/ui-demo.js"></script>
+</body>
+</html>

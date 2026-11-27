@@ -1,0 +1,31 @@
+.ui-toasts {
+  position: fixed;
+  inset: max(1rem, env(safe-area-inset-top)) 1rem auto auto;
+  z-index: 1090;
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+.ui-toasts .toast, .ui-confirmacion .modal-content, .ui-estado {
+  color: var(--color-text-primary);
+  background: var(--color-bg-card);
+  border-color: var(--color-border);
+}
+.ui-toasts .toast { width: 100%; border-inline-start: .35rem solid var(--ui-acento); }
+.ui-toasts .toast-body { overflow-wrap: anywhere; }
+.ui-cerrar { color: inherit; background: transparent; border: 0; font-size: 1.4rem; line-height: 1; }
+.ui-estado { padding: 1.5rem; text-align: center; border: 1px solid var(--color-border); border-radius: .5rem; }
+.ui-estado p { color: var(--color-text-secondary); }
+.ui-skeleton { padding: 1rem; }
+.ui-skeleton-linea {
+  display: block; height: 1rem; margin: .65rem 0; border-radius: .25rem;
+  background: var(--color-text-secondary); opacity: .2;
+  animation: ui-pulso 1.4s ease-in-out infinite alternate;
+}
+.ui-skeleton .table { margin: 0; }
+.ui-skeleton .table td { background: transparent; }
+.ui-error-formulario { white-space: pre-line; }
+@keyframes ui-pulso { to { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton-linea, .ui-estado .spinner-border, .btn-cargando .spinner-border { animation: none; }
+}

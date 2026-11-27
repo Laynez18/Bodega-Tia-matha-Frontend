@@ -82,6 +82,8 @@ function errorDeRespuesta(res, datos) {
   err.status = res.status;
   err.codigo = datos && datos.codigo;
   err.mensaje = datos && datos.mensaje;
+  // Conserva los detalles de validación sin alterar el contrato HTTP.
+  err.errores = datos && (datos.errores || datos.errors);
   return err;
 }
 

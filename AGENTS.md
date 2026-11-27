@@ -1,6 +1,6 @@
 # Bodeguita Frontend
 
-Static frontend (vanilla HTML/ES-module JS/CSS, Bootstrap 5 via CDN) for "Bodega Tía Martha". **No build step, no framework, no tests, no lint, no CI.**
+Static frontend (vanilla HTML/ES-module JS/CSS, Bootstrap 5 via CDN) for "Bodega Tía Martha". **No build step, no framework, no test runner dependencies, no lint, no CI.**
 
 ## Run locally
 
@@ -15,6 +15,8 @@ npm start          # local same-origin proxy on 127.0.0.1:3000 (same as `npm dev
 - `scripts/dev-proxy.js` is the single server for local and Railway: it serves the static files and forwards `/api/**` to `API_BASE`. The browser only uses relative `/api/**` routes.
 - Each module is a folder: `<name>/<name>.html` + `<name>/<name>.js` (e.g. `ventas/ventas.js`). Shared code lives in `assets/`.
 - Modules are ES modules (`<script type="module">`). Do not treat `.js` files as classic scripts.
+- Shared UI: `assets/componentes-ui.js` and the existing `assets/btn-loading.js`; styles load through `assets/global.css`. Usage and demo: `docs/frontend/COMPONENTES_UI.md`, `/ui/componentes.html`.
+- Optional real-browser smoke checks: `node scripts/comprobar-ui.cjs [chrome-executable]` (requires installed Chrome and access to the Bootstrap CDN; no npm test script).
 
 ## API configuration (most common mistake)
 

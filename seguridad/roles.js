@@ -1,6 +1,16 @@
 import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
+import { confirmar, toast, skeleton, estadoInterfaz, estadoDesdeError,
+  mostrarErroresFormulario, limpiarValidacion, conBotonCargando } from "../assets/componentes-ui.js";
 
+let recargarVista = async () => {};
+export function listarRoles() {
+  return recargarVista();
+}
+
+function iniciarRoles() {
 const tbody = document.getElementById("tbody-roles");
+if (!tbody || tbody.dataset.uiInicializado) return;
+tbody.dataset.uiInicializado = "true";
 const modal = document.getElementById("modalNuevoRol");
 const form = modal.querySelector("form");
 const btnGuardar = modal.querySelector(".modal-footer .btn-primary");
@@ -22,6 +32,7 @@ function mostrarError(mensaje) {
 }
 
 function limpiarError() {
+  limpiarValidacion(form);
   alerta.textContent = "";
   alerta.classList.add("d-none");
 }
@@ -103,26 +114,26 @@ function filaRol(rol) {
   return tr;
 }
 
-function filaMensaje(texto) {
-  const tr = document.createElement("tr");
-  const td = celda(texto);
-  td.colSpan = 5;
-  td.className = "text-center text-muted";
-  tr.appendChild(td);
-  return tr;
-}
-
-export async function listarRoles() {
+async function listarRoles() {
+  const mostrarEstado = nodo => {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 5;
+    td.append(nodo);
+    tr.append(td);
+    tbody.replaceChildren(tr);
+  };
+  mostrarEstado(skeleton("tabla", { columnas: 5 }));
   try {
     roles = (await api("GET", "/api/roles")) || [];
     if (!roles.length) {
-      tbody.replaceChildren(filaMensaje("No hay roles registrados."));
+      mostrarEstado(estadoInterfaz("vacio", { mensaje: "No hay roles registrados." }));
       return;
     }
     tbody.replaceChildren(...roles.map(filaRol));
   } catch (err) {
     if (!irALogin(err)) {
-      tbody.replaceChildren(filaMensaje(err.mensaje || "No se pudo cargar."));
+      mostrarEstado(estadoDesdeError(err, { reintentar: listarRoles }));
     }
   }
 }
@@ -140,75 +151,86 @@ function prepararModo() {
 }
 
 async function guardarRol() {
+  if (btnGuardar.disabled) return;
   limpiarError();
   const payload = {
     nRol: inputNombre.value.trim(),
     descripcion: inputDescripcion.value.trim(),
     nivel: Number(selectNivel.value),
   };
-  const errores = [];
+  const errores = {};
   if (!payload.nRol || payload.nRol.length > 50) {
-    errores.push("El nombre es obligatorio (máximo 50 caracteres).");
+    errores["rol-nombre"] = "El nombre es obligatorio (máximo 50 caracteres).";
   }
   if (payload.descripcion.length > 100) {
-    errores.push("La descripción admite máximo 100 caracteres.");
+    errores["rol-descripcion"] = "La descripción admite máximo 100 caracteres.";
   }
   if (![1, 2, 3].includes(payload.nivel)) {
-    errores.push("El nivel debe ser 1, 2 o 3.");
+    errores["rol-nivel"] = "El nivel debe ser 1, 2 o 3.";
   }
-  if (errores.length) {
-    mostrarError(errores.join(" "));
+  if (Object.keys(errores).length) {
+    mostrarErroresFormulario(form, errores);
     return;
   }
 
-  btnGuardar.disabled = true;
-  try {
-    if (!tieneCsrf()) {
-      await obtenerSesionRemota();
+  await conBotonCargando(btnGuardar, async () => {
+    try {
+      if (!tieneCsrf()) {
+        await obtenerSesionRemota();
+      }
+      if (editando) {
+        await api("PUT", "/api/roles/" + editando.idRol, payload);
+      } else {
+        await api("POST", "/api/roles", payload);
+      }
+      bootstrap.Modal.getInstance(modal).hide();
+      toast("Rol guardado correctamente.", { tipo: "exito" });
+      await listarRoles();
+    } catch (err) {
+      if (!irALogin(err)) {
+        if (err.errores) mostrarErroresFormulario(form, err.errores, {
+          campos: { nRol: "rol-nombre", descripcion: "rol-descripcion", nivel: "rol-nivel" },
+        });
+        mostrarError(err.mensaje || "No se pudo guardar el rol.");
+      }
     }
-    if (editando) {
-      await api("PUT", "/api/roles/" + editando.idRol, payload);
-    } else {
-      await api("POST", "/api/roles", payload);
-    }
-    bootstrap.Modal.getInstance(modal).hide();
-    await listarRoles();
-  } catch (err) {
-    if (!irALogin(err)) {
-      mostrarError(err.mensaje || "No se pudo guardar el rol.");
-    }
-  } finally {
-    btnGuardar.disabled = false;
-  }
+  }, "Guardando…");
 }
 
-async function cambiarEstado(rol) {
-  const activo = rol.estado !== false && rol.estado !== "0";
-  const accion = activo ? "desactivar" : "reactivar";
-  if (!window.confirm(`¿Desea ${accion} el rol "${rol.nRol}"?`)) {
-    return;
-  }
-  try {
-    if (!tieneCsrf()) {
-      await obtenerSesionRemota();
+async function cambiarEstado(rol, boton) {
+  await conBotonCargando(boton, async () => {
+    const activo = rol.estado !== false && rol.estado !== "0";
+    const accion = activo ? "desactivar" : "reactivar";
+    try {
+      if (!await confirmar({ mensaje: `¿Desea ${accion} el rol "${rol.nRol}"?`, sensible: activo })) {
+        return;
+      }
+      if (!tieneCsrf()) {
+        await obtenerSesionRemota();
+      }
+      await api("PATCH", `/api/roles/${rol.idRol}/estado`, {
+        estado: activo ? "0" : "1",
+      });
+      await listarRoles();
+    } catch (err) {
+      if (!irALogin(err)) {
+        toast(err.mensaje || `No se pudo ${accion} el rol.`, { tipo: "error" });
+      }
     }
-    await api("PATCH", `/api/roles/${rol.idRol}/estado`, {
-      estado: activo ? "0" : "1",
-    });
-    await listarRoles();
-  } catch (err) {
-    if (!irALogin(err)) {
-      window.alert(err.mensaje || `No se pudo ${accion} el rol.`);
-    }
-  }
+  });
 }
 
 modal.addEventListener("show.bs.modal", prepararModo);
 modal.addEventListener("hidden.bs.modal", () => {
   editando = null;
+  limpiarError();
   form.reset();
 });
 btnGuardar.addEventListener("click", guardarRol);
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  guardarRol();
+});
 
 tbody.addEventListener("click", (e) => {
   const boton = e.target.closest("button[data-accion]");
@@ -223,8 +245,13 @@ tbody.addEventListener("click", (e) => {
     editando = rol;
     bootstrap.Modal.getOrCreateInstance(modal).show();
   } else {
-    cambiarEstado(rol);
+    cambiarEstado(rol, boton);
   }
 });
 
+recargarVista = listarRoles;
 listarRoles();
+}
+
+iniciarRoles();
+window.addEventListener("navegacion-persistente-cambio", iniciarRoles);
