@@ -8,11 +8,76 @@ let sesion, estadoActual = null, saldoCierre = null;
 let estados = [], movimientos = [], conceptos = [], paginaMov = 0, paginaHist = 0;
 let versionEstado = 0, actualizando = null;
 let versionMov = 0, versionHist = 0, propioActual = null;
+let refrescando = null, cargandoMov = null, cargandoHist = null, cargandoCatalogos = null;
+let claveMov = "", claveHist = "";
+let operando = false, historial = [], catalogosListos = false;
+const cierresConfirmados = new Map();
+let generacionDatos = 0, consultandoEstado = 0, versionSaldo = 0, versionDetalle = 0;
+let generacionContexto = -1, generacionActualizando = -1;
+let tiempoContexto = 0;
+let resumenSolicitado = false;
+const vistas = new Map();
 const nuevosManuales = new Set();
 const operacionApertura = crearOperacion($("form-apertura"), $("apertura-guardar"));
 const operacionCierre = crearOperacion($("form-cierre"), $("cierre-guardar"), { conClave: false });
 const operacionManual = crearOperacion($("form-movimiento"), $("manual-guardar"));
 const puede = codigo => permiso(sesion, codigo);
+
+function comenzarCarga(id, tipo, clave) {
+  const contenedor = $(id), anterior = vistas.get(id);
+  const conservar = anterior?.clave === clave && anterior.renderizado;
+  contenedor.querySelectorAll("[data-caja-carga]").forEach(nodo => nodo.remove());
+  const indicador = texto("p", "Actualizando…", "small text-muted mb-2");
+  indicador.dataset.cajaCarga = "true"; indicador.setAttribute("role", "status");
+  if (conservar) contenedor.append(indicador);
+  else contenedor.replaceChildren(skeleton(tipo));
+  contenedor.setAttribute("aria-busy", "true");
+  const carga = { clave, generacion: generacionDatos, renderizado: conservar, correcto: false };
+  vistas.set(id, carga);
+  carga.vigente = () => vistas.get(id) === carga && carga.generacion === generacionDatos;
+  carga.terminar = exito => {
+    indicador.remove();
+    if (vistas.get(id) !== carga) return;
+    contenedor.removeAttribute("aria-busy");
+    if (exito) { carga.renderizado = true; carga.correcto = true; carga.tiempo = Date.now(); }
+  };
+  carga.error = (error, reintentar) => {
+    if (!carga.vigente() || error.status === 401) return;
+    const aviso = estadoDesdeError(error, { reintentar });
+    aviso.dataset.cajaCarga = "true";
+    if (conservar) contenedor.append(aviso);
+    else contenedor.replaceChildren(aviso);
+  };
+  return carga;
+}
+function vistaDisponible(id, clave) {
+  const vista = vistas.get(id);
+  return vista?.clave === clave && vista.correcto && vista.generacion === generacionDatos
+    && Date.now() - vista.tiempo < 30000;
+}
+function invalidarDatosCaja() {
+  generacionDatos++;
+  versionSaldo++; versionDetalle++;
+  // Las mutaciones ya invalidan cacheGet en la API central. Aquí se invalidan
+  // también los resultados renderizados, sin borrar datos válidos del mismo contexto.
+  estadoActual = null; saldoCierre = null; propioActual = null;
+  $("hist-detalle").replaceChildren();
+  sincronizarControles();
+}
+function pestanaActiva() {
+  return location.hash || "#pane-apertura";
+}
+function cargarPestanaActiva({ forzar = false } = {}) {
+  if (!sesion) return Promise.resolve();
+  if (pestanaActiva() === "#pane-movimientos") {
+    return Promise.all([actualizar({ forzar }), cargarCatalogos(), cargarMovimientos({ forzar })]);
+  }
+  if (pestanaActiva() === "#pane-historial") {
+    return Promise.all([cargarHistorial({ forzar }),
+      resumenSolicitado ? cargarResumen({ forzar }) : Promise.resolve()]);
+  }
+  return actualizar({ forzar });
+}
 
 function texto(tag, contenido, clase = "") {
   const nodo = document.createElement(tag);
@@ -34,6 +99,106 @@ function detalle(apertura) {
   };
   Object.entries(campos).forEach(([etiqueta, valor]) => nodo.append(texto("dt", etiqueta, "col-sm-6"), texto("dd", valor, "col-sm-6")));
   return nodo;
+}
+function listaDetalle(campos) {
+  const nodo = document.createElement("dl");
+  nodo.className = "row mb-0";
+  Object.entries(campos).forEach(([etiqueta, valor]) => nodo.append(texto("dt", etiqueta, "col-sm-6"), texto("dd", valor, "col-sm-6")));
+  return nodo;
+}
+function mostrarEstado(estado) {
+  const turno = estado.apertura;
+  const abierto = estado.aperturada === true && turno && abierta(turno);
+  const campos = {
+    "Caja física": `${estado.nombreCaja ?? "Caja"} — ID ${estado.idCaja}`,
+    "Estado operativo": estado.aperturada === true ? "Caja abierta" : "Caja cerrada",
+  };
+  if (abierto) Object.assign(campos, {
+    "Turno activo": turno.idAperturaCaja, "Cajero (ID)": turno.idUsuario,
+    "Tipo de apertura": turno.tipoApertura, "Fecha y hora de apertura": turno.fApertura,
+    "Monto inicial": moneda(turno.montoInicial),
+    "Ingresos efectivo": moneda(turno.ingresos), "Egresos efectivo": moneda(turno.egresos),
+    "Saldo esperado (efectivo, servidor)": moneda(turno.saldoEsperado),
+    "Ingresos digitales": moneda(turno.ingresosDigitales), "Egresos digitales": moneda(turno.egresosDigitales),
+  });
+  const principal = listaDetalle(campos);
+  principal.classList.add("card-body");
+  $("caja-estado").replaceChildren(principal);
+  if (!operacionCierre.pendiente) {
+    const id = abierto ? String(turno.idAperturaCaja) : "";
+    if ($("cierre-id").value !== id) {
+      $("form-cierre").reset();
+      $("cierre-id").value = id;
+    }
+    saldoCierre = abierto ? turno : null;
+    $("cierre-saldo").replaceChildren(texto("p", moneda(saldoCierre?.saldoEsperado), "fw-semibold"));
+    vistas.set("cierre-saldo", { clave: id, generacion: generacionDatos, renderizado: true, correcto: true, tiempo: Date.now() });
+    diferenciaPreliminar();
+  }
+  sincronizarControles();
+}
+function sincronizarControles() {
+  const habilitada = estadoActual?.estado === "1";
+  const puedeAbrir = habilitada && estadoActual.aperturada === false && !estadoActual.turnosPendientesCajero?.length && puede("CAJ_APERTURAR");
+  const bloqueado = operando || consultandoEstado;
+  $("caja-fisica").disabled = bloqueado || !!operacionApertura.pendiente || !!operacionCierre.pendiente || !!operacionManual.pendiente;
+  $("form-apertura").querySelectorAll("input, textarea").forEach(campo => {
+    campo.disabled = bloqueado || !!operacionApertura.pendiente || !puedeAbrir;
+  });
+  $("apertura-guardar").disabled = bloqueado || $("apertura-guardar").hasAttribute("aria-busy") || (!operacionApertura.pendiente && !puedeAbrir);
+  $("form-cierre").hidden = !puede("CAJ_CERRAR") || (!operacionCierre.pendiente && !(estadoActual?.aperturada === true && estadoActual.apertura && abierta(estadoActual.apertura)));
+  $("cierre-guardar").disabled = bloqueado || $("cierre-guardar").hasAttribute("aria-busy") || (!operacionCierre.pendiente && !saldoCierre);
+  $("form-movimiento").hidden = !puede("CAJ_MOVIMIENTO") || (!propioActual && !operacionManual.pendiente);
+  $("manual-guardar").disabled = bloqueado || $("manual-guardar").hasAttribute("aria-busy")
+    || (!operacionManual.pendiente && (!catalogosListos || !propioActual));
+}
+function mostrarUltimoCierre(cierre) {
+  $("caja-resultado").hidden = false;
+  const diferencia = cierre.diferencia == null ? null : Number(cierre.diferencia);
+  $("caja-ultimo-cierre").replaceChildren(listaDetalle({
+    "Turno cerrado": cierre.idAperturaCaja, "Fecha y hora de cierre": cierre.fCierre,
+    "Usuario de cierre (ID)": cierre.idUsuarioCierre,
+    "Saldo esperado (servidor)": moneda(cierre.saldoEsperado),
+    "Efectivo declarado": moneda(cierre.montoDeclarado), "Diferencia (servidor)": moneda(cierre.diferencia),
+    "Resultado del arqueo": diferencia === null || !Number.isFinite(diferencia) ? "No disponible"
+      : diferencia === 0 ? "Cuadrado" : diferencia > 0 ? "Sobrante" : "Faltante",
+  }));
+}
+async function cargarUltimoCierre(estado, version, { forzar = false } = {}) {
+  const clave = String(estado.idCaja);
+  if (!forzar && vistaDisponible("caja-ultimo-cierre", clave)) return;
+  const confirmado = cierresConfirmados.get(String(estado.idCaja));
+  $("caja-resultado").hidden = false;
+  const carga = comenzarCarga("caja-ultimo-cierre", "indicador", clave);
+  let exito = false;
+  if (confirmado && !carga.renderizado) mostrarUltimoCierre(confirmado);
+  // El historial está ordenado por fecha e ID descendentes; no se presume
+  // que primeraAperturaDiaria signifique «nunca tuvo turnos».
+  try {
+    let pagina = 0, huboTurnos = false;
+    while (true) {
+      const filas = await leerHistorial(new URLSearchParams({ idCaja: estado.idCaja, pagina, tamano: 50 }));
+      if (!carga.vigente() || version !== versionEstado || $("caja-fisica").value !== clave) return;
+      huboTurnos ||= filas.length > 0;
+      const cierre = filas.find(a => a.situacion === "C");
+      if (cierre) { mostrarUltimoCierre(cierre); exito = true; return; }
+      if (filas.length < 50) {
+        if (!confirmado) {
+          $("caja-resultado").hidden = false;
+          $("caja-ultimo-cierre").replaceChildren(texto("p", huboTurnos
+            ? "No hay turnos cerrados registrados para esta caja." : "Esta caja aún no tiene aperturas registradas."));
+        }
+        exito = true; return;
+      }
+      pagina++;
+    }
+  } catch (error) {
+    carga.error(error, () => cargarUltimoCierre(estado, versionEstado, { forzar: true }));
+  } finally { carga.terminar(exito); }
+}
+function leerHistorial(params) {
+  params.sort();
+  return fresco(`/api/aperturas-caja?${params}`);
 }
 function tabla(contenedor, cabeceras, filas, acciones) {
   if (!filas.length) { contenedor.replaceChildren(estadoInterfaz("vacio")); return; }
@@ -60,16 +225,42 @@ function errorFormulario(form, error) {
   if (error.status !== 401) toast(error.mensaje || error.message, { tipo: "error", duracion: 0 });
 }
 
-async function consultarEstado() {
+async function consultarEstado(datos, { forzar = true, ultimoCierre = true } = {}) {
+  if (!puede("CAJ_APERTURAR")) return;
+  const clave = $("caja-fisica").value;
+  if (!clave) return;
+  const cambioCaja = vistas.get("caja-estado")?.clave !== clave;
+  if (!forzar && vistaDisponible("caja-estado", clave)) {
+    if (estadoActual) void cargarUltimoCierre(estadoActual, versionEstado);
+    return estadoActual;
+  }
   const version = ++versionEstado;
+  versionSaldo++;
   estadoActual = null;
-  $("caja-estado").replaceChildren(skeleton("informacion"));
-  $("apertura-guardar").disabled = !operacionApertura.pendiente;
+  if (!operacionCierre.pendiente) saldoCierre = null;
+  consultandoEstado++;
+  sincronizarControles();
+  const carga = comenzarCarga("caja-estado", "informacion", clave);
+  let exito = false;
+  if (cambioCaja) {
+    $("caja-pendientes").replaceChildren();
+    $("cierre-saldo").replaceChildren();
+    if (!operacionApertura.pendiente) $("form-apertura").reset();
+    if (!operacionCierre.pendiente) { $("form-cierre").reset(); $("cierre-id").value = ""; }
+    $("apertura-tipo").textContent = "Consultando el estado de la caja seleccionada…";
+  }
+  if (vistas.get("caja-ultimo-cierre")?.clave !== clave) {
+    $("caja-resultado").hidden = true;
+    $("caja-ultimo-cierre").replaceChildren();
+  }
   try {
-    const estado = await fresco(`/api/aperturas-caja/estado?idCaja=${Number($("caja-fisica").value)}`);
-    if (version !== versionEstado) return estado;
+    const estado = datos || await fresco(`/api/aperturas-caja/estado?idCaja=${Number(clave)}`);
+    if (!carga.vigente() || version !== versionEstado || $("caja-fisica").value !== clave) return;
     estadoActual = estado;
-    $("caja-estado").replaceChildren(estado.apertura ? detalle(estado.apertura) : texto("p", `Caja sin turno abierto. Jornada ${estado.jornada}.`));
+    const indice = estados.findIndex(e => String(e.idCaja) === clave);
+    if (indice >= 0) estados[indice] = estado;
+    propioActual = estados.find(e => e.apertura && abierta(e.apertura) && String(e.apertura.idUsuario) === String(sesion.idUsuario) && e.apertura.jornada === e.jornada)?.apertura || null;
+    mostrarEstado(estado);
     $("apertura-tipo").textContent = estado.primeraAperturaDiaria ? "Primera apertura diaria: declare el fondo de sencillo." : "Relevo: declare únicamente el efectivo recibido.";
     $("apertura-etiqueta").textContent = estado.primeraAperturaDiaria ? "Fondo inicial de sencillo" : "Efectivo recibido";
     const pendientes = estado.turnosPendientesCajero || [];
@@ -77,29 +268,84 @@ async function consultarEstado() {
     $("caja-pendientes").replaceChildren();
     if (anteriores.length) $("caja-pendientes").append(texto("p",
       `Turno pendiente de jornada anterior: ${[...new Set(anteriores.map(a => `#${a.idAperturaCaja} (${a.jornada ?? "histórica"})`))].join(", ")}. Debe cerrarse antes de nuevas operaciones.`, "alert alert-warning"));
-    $("apertura-guardar").disabled = $("apertura-guardar").hasAttribute("aria-busy") || (!operacionApertura.pendiente && (!puede("CAJ_APERTURAR") || estado.aperturada || pendientes.length > 0));
-    if (estado.apertura && !operacionCierre.pendiente) $("cierre-id").value = estado.apertura.idAperturaCaja;
+    sincronizarControles();
     if (!$("resumen-fecha").value) $("resumen-fecha").value = estado.jornada;
+    exito = true;
+    // El último cierre es un componente independiente, no una barrera para
+    // mostrar el estado o habilitar los controles del turno actual.
+    if (ultimoCierre) void cargarUltimoCierre(estado, version, { forzar });
     return estado;
-  } catch (error) { errorVista("caja-estado", error, consultarEstado); }
+  } catch (error) {
+    if (carga.vigente()) generacionContexto = -1;
+    carga.error(error, () => consultarEstado());
+  }
+  finally { carga.terminar(exito); consultandoEstado--; sincronizarControles(); }
 }
-async function actualizar() {
-  if (actualizando) return actualizando;
-  actualizando = (async () => {
+function actualizar({ forzar = false } = {}) {
+  if (generacionContexto === generacionDatos && Date.now() - tiempoContexto < 30000 && !forzar) {
+    return pestanaActiva() === "#pane-apertura"
+      ? consultarEstado(estados.find(e => String(e.idCaja) === $("caja-fisica").value), { forzar: false })
+      : Promise.resolve();
+  }
+  if (actualizando && generacionActualizando === generacionDatos) return actualizando;
+  const generacion = generacionDatos;
+  generacionActualizando = generacion;
+  const enEstado = pestanaActiva() === "#pane-apertura";
+  const carga = enEstado ? comenzarCarga("caja-estado", "informacion", $("caja-fisica").value) : null;
+  consultandoEstado++; sincronizarControles();
+  const pendiente = (async () => {
     if (!puede("CAJ_APERTURAR")) {
       $("caja-aviso").replaceChildren(texto("p", "La lectura de estado, saldo e historial exige CAJ_APERTURAR en el backend.", "alert alert-warning"));
+      carga?.error({ status: 403 }, undefined);
       return;
     }
+    const nuevosEstados = await estadosCajas();
+    if (generacion !== generacionDatos) return;
     const seleccion = $("caja-fisica").value;
-    estados = await estadosCajas();
-    propioActual = estados.find(e => abierta(e.apertura) && String(e.apertura.idUsuario) === String(sesion.idUsuario) && e.apertura.jornada === e.jornada)?.apertura || null;
+    estados = nuevosEstados;
+    generacionContexto = generacion;
+    tiempoContexto = Date.now();
+    propioActual = estados.find(e => e.apertura && abierta(e.apertura) && String(e.apertura.idUsuario) === String(sesion.idUsuario) && e.apertura.jornada === e.jornada)?.apertura || null;
     $("caja-fisica").replaceChildren(...estados.map(e => new Option(e.nombreCaja, e.idCaja)));
     if (estados.some(e => String(e.idCaja) === seleccion)) $("caja-fisica").value = seleccion;
-    if (estados.length) await consultarEstado();
-    else $("caja-estado").replaceChildren(estadoInterfaz("vacio", { mensaje: "No hay cajas físicas activas." }));
-    if (movimientos.length) filtrarMovimientos();
-  })().catch(error => errorVista("caja-estado", error, actualizar)).finally(() => { actualizando = null; });
+    if (estados.length && pestanaActiva() === "#pane-apertura") {
+      await consultarEstado(estados.find(e => String(e.idCaja) === $("caja-fisica").value), { forzar: true });
+    }
+    else if (!estados.length) {
+      versionEstado++;
+      estadoActual = null; saldoCierre = null;
+      $("caja-pendientes").replaceChildren(); $("cierre-saldo").replaceChildren();
+      $("caja-resultado").hidden = true;
+      sincronizarControles();
+      $("caja-estado").replaceChildren(estadoInterfaz("vacio", { mensaje: "No hay cajas físicas activas." }));
+    }
+    if (pestanaActiva() === "#pane-movimientos"
+      && vistaDisponible("mov-lista", `${paginaMov}:${$("mov-apertura").value}`)) filtrarMovimientos();
+  })().catch(error => {
+    carga?.error(error, () => actualizar({ forzar: true }));
+    if (!enEstado && generacion === generacionDatos) errorFormulario($("form-movimiento"), error);
+  }).finally(() => {
+    carga?.terminar(false);
+    if (actualizando === pendiente) actualizando = null;
+    consultandoEstado--;
+    sincronizarControles();
+  });
+  actualizando = pendiente;
   return actualizando;
+}
+function refrescarDatos({ invalidar = false } = {}) {
+  if (invalidar) invalidarDatosCaja();
+  if (refrescando) return refrescando;
+  // crearOperacion emite caja-actualizada antes de resolver: el evento y
+  // el submit comparten este mismo refresco, en vez de repetir consultas.
+  refrescando = (async () => {
+    let generacion;
+    do {
+      generacion = generacionDatos;
+      await cargarPestanaActiva({ forzar: true });
+    } while (generacion !== generacionDatos);
+  })().finally(() => { refrescando = null; });
+  return refrescando;
 }
 function diferenciaPreliminar() {
   const monto = $("cierre-monto").value;
@@ -109,12 +355,24 @@ function diferenciaPreliminar() {
 }
 async function consultarSaldo(id = Number($("cierre-id").value)) {
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("Ingrese un ID de apertura válido.");
+  const version = ++versionSaldo, generacion = generacionDatos;
+  const claveCaja = $("caja-fisica").value;
   saldoCierre = null;
-  $("cierre-saldo").replaceChildren(skeleton("indicador"));
-  saldoCierre = await fresco(`/api/aperturas-caja/${id}/saldo`);
-  $("cierre-saldo").replaceChildren(texto("p", `Efectivo esperado del servidor: ${moneda(saldoCierre.saldoEsperado)} — Jornada ${saldoCierre.jornada} — Cajero ${saldoCierre.idUsuario}`));
-  diferenciaPreliminar();
-  return saldoCierre;
+  const carga = comenzarCarga("cierre-saldo", "indicador", String(id));
+  let exito = false;
+  try {
+    const saldo = await fresco(`/api/aperturas-caja/${id}/saldo`);
+    if (version !== versionSaldo || generacion !== generacionDatos || claveCaja !== $("caja-fisica").value
+      || !carga.vigente()) throw new Error("La selección del turno cambió. Consulte de nuevo.");
+    saldoCierre = saldo;
+    $("cierre-saldo").replaceChildren(texto("p", moneda(saldo.saldoEsperado), "fw-semibold"));
+    diferenciaPreliminar();
+    exito = true;
+    return saldo;
+  } catch (error) {
+    if (version === versionSaldo && claveCaja === $("caja-fisica").value) carga.error(error);
+    throw error;
+  } finally { carga.terminar(exito); }
 }
 
 $("form-apertura").addEventListener("submit", async e => {
@@ -122,12 +380,13 @@ $("form-apertura").addEventListener("submit", async e => {
   const boton = $("apertura-guardar"), form = e.currentTarget;
   if (boton.disabled || !puede("CAJ_APERTURAR")) return;
   await conBotonCargando(boton, async () => {
+    operando = true; sincronizarControles();
     limpiarValidacion(form);
     try {
       let payload = operacionApertura.pendiente?.cuerpo;
       if (!payload) {
         const tipoPrevio = estadoActual?.primeraAperturaDiaria;
-        const verificado = await consultarEstado();
+        const verificado = await consultarEstado(undefined, { ultimoCierre: false });
         if (!verificado) throw new Error("No se pudo verificar el estado.");
         if (String(verificado.idCaja) !== $("caja-fisica").value) throw new Error("La caja seleccionada cambió. Revise y confirme de nuevo.");
         if (verificado.aperturada || verificado.turnosPendientesCajero?.length) throw new Error("Cierre los turnos pendientes antes de abrir.");
@@ -140,41 +399,54 @@ $("form-apertura").addEventListener("submit", async e => {
         if (!await confirmar({ titulo: "Confirmar apertura", mensaje: `Importe verificado: ${moneda(monto)}. No se heredará ningún saldo.`, textoConfirmar: "Abrir turno" })) return;
       }
       const resultado = await operacionApertura.enviar("POST", "/api/aperturas-caja", payload);
-      $("caja-resultado").replaceChildren(detalle(resultado));
-      form.reset(); toast("Turno abierto.", { tipo: "exito" }); await actualizar();
+      form.reset();
+      toast(`Turno #${resultado.idAperturaCaja} abierto en caja #${resultado.idCaja}.`, { tipo: "exito" });
+      await refrescarDatos();
     } catch (error) { errorFormulario(form, error); }
   }, "Abriendo…");
+  operando = false;
   if (operacionApertura.pendiente) { boton.disabled = false; boton.textContent = "Reintentar misma operación"; }
   else { operacionApertura.actualizarBoton(); boton.disabled = !estadoActual || estadoActual.aperturada || estadoActual.turnosPendientesCajero?.length > 0; }
+  sincronizarControles();
 });
 $("form-cierre").addEventListener("submit", async e => {
   e.preventDefault(); const boton = $("cierre-guardar"), form = e.currentTarget;
   if (boton.disabled || !puede("CAJ_CERRAR")) return;
   await conBotonCargando(boton, async () => {
+    operando = true; sincronizarControles();
     limpiarValidacion(form);
     try {
       const pendiente = operacionCierre.pendiente;
       // Un cierre no es idempotente: ante respuesta perdida se consulta su resultado.
       const saldo = await consultarSaldo(pendiente ? Number(pendiente.ruta.split("/").at(-1)) : Number($("cierre-id").value));
-      if (pendiente && saldo.situacion === "C") {
+      if (saldo.situacion === "C") {
         operacionCierre.limpiar();
-        $("caja-resultado").replaceChildren(detalle(saldo));
+        cierresConfirmados.set(String(saldo.idCaja), saldo);
+        mostrarUltimoCierre(saldo);
         toast("El servidor informa que el turno ya está cerrado. Revise el resultado definitivo.", { tipo: "informacion" });
-        await actualizar(); return;
+        form.reset(); saldoCierre = null; diferenciaPreliminar();
+        await refrescarDatos({ invalidar: true }); return;
       }
       if (!abierta(saldo)) throw new Error("El turno no está abierto.");
       const payload = pendiente?.cuerpo || { montoDeclarado: importe($("cierre-monto").value, { cero: true }), observacion: $("cierre-observacion").value.trim() || null };
       if (!pendiente && !await confirmar({ titulo: "Cerrar turno", mensaje: `Turno #${saldo.idAperturaCaja}. Esperado ${moneda(saldo.saldoEsperado)}; contado ${moneda(payload.montoDeclarado)}. El servidor determina la diferencia definitiva.`, textoConfirmar: "Cerrar", sensible: true })) return;
       const resultado = await operacionCierre.enviar("PUT", `/api/aperturas-caja/${saldo.idAperturaCaja}`, payload);
-      $("caja-resultado").replaceChildren(detalle(resultado));
-      form.reset(); saldoCierre = null; diferenciaPreliminar(); toast("Turno cerrado.", { tipo: "exito" }); await actualizar();
+      cierresConfirmados.set(String(resultado.idCaja), resultado);
+      mostrarUltimoCierre(resultado);
+      form.reset(); saldoCierre = null; $("cierre-saldo").replaceChildren(); diferenciaPreliminar();
+      toast(`Turno #${resultado.idAperturaCaja} cerrado. Diferencia: ${moneda(resultado.diferencia)}.`, { tipo: "exito" });
+      await refrescarDatos();
     } catch (error) { errorFormulario(form, error); }
   }, "Cerrando…");
+  operando = false;
   if (operacionCierre.pendiente) boton.textContent = "Consultar / reintentar cierre";
   else operacionCierre.actualizarBoton();
+  sincronizarControles();
 });
 
-function filtrarMovimientos() {
+function filtrarMovimientos({ desdeConsulta = false } = {}) {
+  const vista = vistas.get("mov-lista");
+  if (!desdeConsulta && (!vista?.renderizado || vista.clave !== `${paginaMov}:${$("mov-apertura").value}`)) return;
   const filtro = $("mov-filtro").value.toLocaleLowerCase(), medio = $("mov-medio").value;
   const filas = movimientos.filter(m => (!medio || (medio === "efectivo" ? m.afectaEfectivo === true : m.afectaEfectivo === false))
     && [m.nombreTipoMovimiento, m.nombreConcepto, m.nombreMetodoPago, m.descripcion, m.id].join(" ").toLocaleLowerCase().includes(filtro));
@@ -195,44 +467,78 @@ function filtrarMovimientos() {
           const { api } = await import("../login/login.js");
           await api("DELETE", `/api/movimientos-caja/${movimiento.id}`);
           nuevosManuales.delete(movimiento.id); window.dispatchEvent(new Event("caja-actualizada"));
-          toast("Movimiento anulado.", { tipo: "exito" }); await cargarMovimientos();
+          toast("Movimiento anulado.", { tipo: "exito" }); await refrescarDatos();
         } catch (error) { errorFormulario($("form-movimiento"), error); }
       });
     }); td.append(boton);
   });
 }
-async function cargarMovimientos() {
+function cargarMovimientos({ forzar = true } = {}) {
+  const contexto = `${paginaMov}:${$("mov-apertura").value}`;
+  if (!forzar && vistaDisponible("mov-lista", contexto)) return Promise.resolve();
+  const clave = `${generacionDatos}:${contexto}`;
+  if (!cargandoMov || clave !== claveMov) {
+    claveMov = clave;
+    const pendiente = consultarMovimientos().finally(() => { if (cargandoMov === pendiente) cargandoMov = null; });
+    cargandoMov = pendiente;
+  }
+  return cargandoMov;
+}
+async function consultarMovimientos() {
   if (!puede("CAJ_MOVIMIENTO")) return;
   const version = ++versionMov;
-  $("mov-lista").replaceChildren(skeleton("tabla"));
+  const pagina = paginaMov;
+  const carga = comenzarCarga("mov-lista", "tabla", `${pagina}:${$("mov-apertura").value}`);
+  let exito = false;
   try {
     const params = new URLSearchParams({ pagina: paginaMov, tamano: 50 });
     if ($("mov-apertura").value) params.set("idAperturaCaja", $("mov-apertura").value);
     const filas = await fresco(`/api/movimientos-caja?${params}`);
-    if (version !== versionMov) return;
+    if (version !== versionMov || !carga.vigente()) return;
     movimientos = filas;
-    filtrarMovimientos(); $("mov-pagina").textContent = `Página ${paginaMov + 1}`;
-    $("mov-anterior").disabled = paginaMov === 0; $("mov-siguiente").disabled = movimientos.length === 0;
-  } catch (error) { if (version === versionMov) errorVista("mov-lista", error, cargarMovimientos); }
+    filtrarMovimientos({ desdeConsulta: true }); $("mov-pagina").textContent = `Página ${pagina + 1}`;
+    $("mov-anterior").disabled = pagina === 0; $("mov-siguiente").disabled = movimientos.length === 0;
+    exito = true;
+  } catch (error) { carga.error(error, cargarMovimientos); }
+  finally { carga.terminar(exito); }
 }
 function filtrarConceptos() {
   opcion($("manual-concepto"), conceptos.filter(c => String(c.idTipoMovimiento) === $("manual-tipo").value && Number(c.id) !== 3), c => c.nombre);
 }
-async function cargarCatalogos() {
+function cargarCatalogos() {
+  if (catalogosListos) return Promise.resolve();
+  if (!cargandoCatalogos) cargandoCatalogos = consultarCatalogos().finally(() => { cargandoCatalogos = null; });
+  return cargandoCatalogos;
+}
+async function consultarCatalogos() {
   if (!puede("CAJ_MOVIMIENTO")) return;
+  let aviso = $("manual-estado");
+  if (!aviso) {
+    aviso = document.createElement("div"); aviso.id = "manual-estado";
+    $("form-movimiento").querySelector("h2").after(aviso);
+  }
+  const carga = comenzarCarga("manual-estado", "formulario", "catalogos");
+  // El catálogo no pertenece a una caja/turno. Puede finalizar aunque haya una
+  // mutación financiera; los elementos se revalidan individualmente al operar.
+  carga.vigente = () => vistas.get("manual-estado") === carga;
+  let exito = false;
   try {
     const [tipos, cs, metodos] = await Promise.all([fresco("/api/tipos-movimiento-caja"), fresco("/api/conceptos-caja"), fresco("/api/metodos-pago")]);
     conceptos = cs;
     opcion($("manual-tipo"), tipos, t => `${t.nombre} (${t.signo})`);
     opcion($("manual-metodo"), metodos.filter(activo), m => m.nombre);
     filtrarConceptos();
-    $("manual-guardar").disabled = false;
-  } catch (error) { errorVista("mov-lista", error, cargarCatalogos); $("manual-guardar").disabled = true; }
+    catalogosListos = true;
+    aviso.replaceChildren(); exito = true;
+    sincronizarControles();
+  } catch (error) { catalogosListos = false; carga.error(error, cargarCatalogos); $("manual-guardar").disabled = true; }
+  finally { carga.terminar(exito); }
 }
 $("form-movimiento").addEventListener("submit", async e => {
   e.preventDefault(); const form = e.currentTarget, boton = $("manual-guardar");
   if (boton.disabled || !puede("CAJ_MOVIMIENTO")) return;
   await conBotonCargando(boton, async () => {
+    operando = true; sincronizarControles();
     limpiarValidacion(form);
     try {
       let payload = operacionManual.pendiente?.cuerpo;
@@ -250,43 +556,83 @@ $("form-movimiento").addEventListener("submit", async e => {
       }
       const resultado = await operacionManual.enviar("POST", "/api/movimientos-caja", payload);
       nuevosManuales.add(resultado.id); form.reset(); filtrarConceptos();
-      toast("Movimiento registrado.", { tipo: "exito" }); await cargarMovimientos();
+      toast("Movimiento registrado.", { tipo: "exito" }); await refrescarDatos();
     } catch (error) { errorFormulario(form, error); }
   }, "Registrando…");
+  operando = false;
   if (operacionManual.pendiente) boton.textContent = "Reintentar misma operación";
   else operacionManual.actualizarBoton();
+  sincronizarControles();
 });
-async function cargarHistorial() {
+function cargarHistorial({ forzar = true } = {}) {
+  const contexto = [paginaHist, $("hist-caja").value, $("hist-desde").value, $("hist-hasta").value].join(":");
+  if (!forzar && vistaDisponible("hist-lista", contexto)) return Promise.resolve();
+  const clave = `${generacionDatos}:${contexto}`;
+  if (!cargandoHist || clave !== claveHist) {
+    claveHist = clave;
+    const pendiente = consultarHistorial().finally(() => { if (cargandoHist === pendiente) cargandoHist = null; });
+    cargandoHist = pendiente;
+  }
+  return cargandoHist;
+}
+function renderHistorial({ desdeConsulta = false } = {}) {
+  const vista = vistas.get("hist-lista");
+  const contexto = [paginaHist, $("hist-caja").value, $("hist-desde").value, $("hist-hasta").value].join(":");
+  if (!desdeConsulta && (!vista?.renderizado || vista.clave !== contexto)) return;
+  const filas = historial.filter(a => !$("hist-estado").value || a.situacion === $("hist-estado").value);
+  tabla($("hist-lista"), ["Turno", "Caja física", "Cajero ID", "Apertura", "Cierre", "Tipo", "Inicial", "Esperado", "Declarado", "Diferencia", "Estado", "Detalle"],
+    filas.map(a => ({ dato: a, valores: [a.idAperturaCaja, `${a.nombreCaja ?? "Caja"} (#${a.idCaja})`, a.idUsuario, a.fApertura, a.fCierre, a.tipoApertura, moneda(a.montoInicial), moneda(a.saldoEsperado), moneda(a.montoDeclarado), moneda(a.diferencia), a.situacion === "A" ? "Abierto" : a.situacion === "C" ? "Cerrado" : a.situacion] })),
+    (td, a) => {
+      const boton = texto("button", "Ver turno", "btn btn-outline-primary btn-sm");
+      boton.addEventListener("click", async () => {
+        const version = ++versionDetalle;
+        const carga = comenzarCarga("hist-detalle", "informacion", String(a.idAperturaCaja));
+        let exito = false;
+        try {
+          const saldo = await fresco(`/api/aperturas-caja/${a.idAperturaCaja}/saldo`);
+          if (version !== versionDetalle || !carga.vigente()) return;
+          $("hist-detalle").replaceChildren(detalle(saldo)); exito = true;
+        } catch (error) { if (version === versionDetalle) carga.error(error); }
+        finally { carga.terminar(exito); }
+      }); td.append(boton);
+    });
+}
+async function consultarHistorial() {
   if (!puede("CAJ_APERTURAR")) return;
   const version = ++versionHist;
-  $("hist-lista").replaceChildren(skeleton("tabla"));
+  const pagina = paginaHist;
+  const carga = comenzarCarga("hist-lista", "tabla", [pagina, $("hist-caja").value, $("hist-desde").value, $("hist-hasta").value].join(":"));
+  let exito = false;
+  versionDetalle++; $("hist-detalle").replaceChildren();
   try {
     const params = new URLSearchParams({ pagina: paginaHist, tamano: 50 });
     for (const [clave, id] of [["idCaja", "hist-caja"], ["desde", "hist-desde"], ["hasta", "hist-hasta"]]) if ($(id).value) params.set(clave, $(id).value);
-    const filas = await fresco(`/api/aperturas-caja?${params}`);
-    if (version !== versionHist) return;
-    tabla($("hist-lista"), ["Turno", "Caja", "Jornada", "Cajero ID", "Tipo", "Inicial", "Esperado", "Contado", "Diferencia", "Situación", "Detalle"],
-      filas.map(a => ({ dato: a, valores: [a.idAperturaCaja, a.nombreCaja, a.jornada, a.idUsuario, a.tipoApertura, moneda(a.montoInicial), moneda(a.saldoEsperado), moneda(a.montoDeclarado), moneda(a.diferencia), a.situacion] })),
-      (td, a) => {
-        const boton = texto("button", "Ver turno", "btn btn-outline-primary btn-sm");
-        boton.addEventListener("click", async () => {
-          try { $("hist-detalle").replaceChildren(detalle(await fresco(`/api/aperturas-caja/${a.idAperturaCaja}/saldo`))); }
-          catch (error) { errorVista("hist-detalle", error); }
-        }); td.append(boton);
-      });
-    $("hist-pagina").textContent = `Página ${paginaHist + 1}`; $("hist-anterior").disabled = paginaHist === 0; $("hist-siguiente").disabled = filas.length === 0;
-  } catch (error) { if (version === versionHist) errorVista("hist-lista", error, cargarHistorial); }
+    const filas = await leerHistorial(params);
+    if (version !== versionHist || !carga.vigente()) return;
+    historial = filas;
+    renderHistorial({ desdeConsulta: true });
+    $("hist-pagina").textContent = `Página ${pagina + 1}`; $("hist-anterior").disabled = pagina === 0; $("hist-siguiente").disabled = filas.length === 0;
+    exito = true;
+  } catch (error) { carga.error(error, cargarHistorial); }
+  finally { carga.terminar(exito); }
 }
-async function cargarResumen() {
+async function cargarResumen({ forzar = true } = {}) {
   if (!$("resumen-fecha").value) return;
-  $("hist-resumen").replaceChildren(skeleton("tabla"));
+  resumenSolicitado = true;
+  const clave = `${$("resumen-fecha").value}:${$("hist-caja").value}`;
+  if (!forzar && vistaDisponible("hist-resumen", clave)) return;
+  const carga = comenzarCarga("hist-resumen", "tabla", clave);
+  let exito = false;
   try {
     const params = new URLSearchParams({ fecha: $("resumen-fecha").value });
     if ($("hist-caja").value) params.set("idCaja", $("hist-caja").value);
     const filas = await fresco(`/api/aperturas-caja/resumen-diario?${params}`);
+    if (!carga.vigente()) return;
     tabla($("hist-resumen"), ["Caja", "Jornada", "Turnos", "Abiertos", "Ingresos efectivo", "Egresos efectivo", "Ingresos digitales", "Egresos digitales"],
       filas.map(r => ({ valores: [r.idCaja, r.jornada, r.turnos, r.abiertos, moneda(r.ingresosEfectivo), moneda(r.egresosEfectivo), moneda(r.ingresosDigitales), moneda(r.egresosDigitales)] })));
-  } catch (error) { errorVista("hist-resumen", error, cargarResumen); }
+    exito = true;
+  } catch (error) { carga.error(error, cargarResumen); }
+  finally { carga.terminar(exito); }
 }
 
 async function iniciar() {
@@ -296,11 +642,10 @@ async function iniciar() {
   sesion = await obtenerSesion();
   $("form-apertura").hidden = !puede("CAJ_APERTURAR"); $("form-cierre").hidden = !puede("CAJ_CERRAR");
   $("form-movimiento").hidden = !puede("CAJ_MOVIMIENTO");
-  $("caja-fisica").addEventListener("change", consultarEstado);
-  $("caja-actualizar").addEventListener("click", async () => { await actualizar(); await Promise.all([cargarMovimientos(), cargarHistorial()]); });
-  $("cierre-consultar").addEventListener("click", () => consultarSaldo().catch(error => errorVista("cierre-saldo", error)));
+  sincronizarControles();
+  $("caja-fisica").addEventListener("change", () => consultarEstado());
+  $("caja-actualizar").addEventListener("click", () => refrescarDatos({ invalidar: true }));
   $("cierre-monto").addEventListener("input", diferenciaPreliminar);
-  $("cierre-id").addEventListener("input", () => { saldoCierre = null; $("cierre-saldo").replaceChildren(); diferenciaPreliminar(); });
   $("filtro-movimientos").addEventListener("submit", e => { e.preventDefault(); paginaMov = 0; cargarMovimientos(); });
   $("mov-filtro").addEventListener("input", filtrarMovimientos); $("mov-medio").addEventListener("change", filtrarMovimientos);
   $("manual-tipo").addEventListener("change", filtrarConceptos);
@@ -308,19 +653,23 @@ async function iniciar() {
     $(id).addEventListener("click", () => { if (id.startsWith("mov")) paginaMov += incremento; else paginaHist += incremento; funcion(); });
   }
   $("filtro-historial").addEventListener("submit", e => { e.preventDefault(); paginaHist = 0; cargarHistorial(); });
+  $("hist-estado").addEventListener("change", renderHistorial);
   $("filtro-resumen").addEventListener("submit", e => { e.preventDefault(); cargarResumen(); });
-  await actualizar(); await Promise.all([cargarCatalogos(), cargarMovimientos(), cargarHistorial()]);
+  await cargarPestanaActiva();
 }
-document.addEventListener("DOMContentLoaded", iniciar, { once: true });
-window.addEventListener("pageshow", e => { if (e.persisted) { actualizar(); cargarMovimientos(); cargarHistorial(); } });
+if (document.getElementById("scripts-protegidos") && !document.documentElement.hasAttribute("data-ui-scripts-listos")) {
+  document.addEventListener("ui-estructura-lista", iniciar, { once: true });
+} else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+else void iniciar();
+window.addEventListener("pageshow", e => { if (e.persisted && sesion) refrescarDatos({ invalidar: true }); });
 window.addEventListener("navegacion-persistente-cambio", () => { if ($("caja-fisica")) iniciar(); });
 window.addEventListener("caja-actualizada", () => {
-  if (sesion) { actualizar(); cargarHistorial(); cargarMovimientos(); }
+  if (sesion) refrescarDatos({ invalidar: true });
 });
 window.addEventListener("hashchange", () => {
   if (!sesion) return;
-  if (location.hash === "#pane-historial") cargarHistorial();
-  else if (location.hash === "#pane-movimientos") cargarMovimientos();
-  else actualizar();
+  void cargarPestanaActiva();
 });
-document.addEventListener("visibilitychange", () => { if (sesion && document.visibilityState === "visible") actualizar(); });
+document.addEventListener("visibilitychange", () => {
+  if (sesion && document.visibilityState === "visible") refrescarDatos({ invalidar: true });
+});

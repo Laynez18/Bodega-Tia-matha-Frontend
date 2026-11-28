@@ -6,6 +6,7 @@ let csrfToken = null;
 
 // --- Caché de peticiones GET para evitar llamadas duplicadas ---
 const cacheGet = new Map(); // ruta -> { datos, tiempo }
+const pendientesGet = new Map();
 const CACHE_TTL_MS = 30000; // 30 segundos
 let versionSesion = 0;
 let versionCache = 0;
@@ -13,6 +14,7 @@ let versionCache = 0;
 export function invalidarCache() {
   versionCache++;
   cacheGet.clear();
+  pendientesGet.clear();
 }
 
 function obtenerCacheGet(ruta) {
@@ -97,7 +99,32 @@ function errorDeRespuesta(res, datos) {
   return err;
 }
 
-async function ejecutar(metodo, ruta, cuerpo, opciones) {
+function ejecutar(metodo, ruta, cuerpo, opciones) {
+  // Señales de cancelación, headers u otras opciones particulares conservan
+  // su petición propia. Nunca se comparten escrituras ni resultados entre sesiones.
+  const compartible = metodo === "GET" && cuerpo === undefined
+    && Object.keys(opciones || {}).every(clave => clave === "fresco");
+  if (!compartible) return ejecutarSolicitud(metodo, ruta, cuerpo, opciones);
+  if (!opciones?.fresco && ruta !== "/api/auth/me") {
+    const cache = obtenerCacheGet(ruta);
+    if (cache !== null) return Promise.resolve(structuredClone(cache));
+  }
+  const url = new URL(obtenerURL(ruta), location.origin);
+  url.hash = "";
+  url.searchParams.sort(); // Conserva el orden entre valores de una misma clave.
+  const clave = JSON.stringify([versionSesion, versionCache, url.href]);
+  if (!pendientesGet.has(clave)) {
+    const pendiente = ejecutarSolicitud(metodo, ruta, cuerpo, opciones).finally(() => {
+      if (pendientesGet.get(clave) === pendiente) pendientesGet.delete(clave);
+    });
+    pendientesGet.set(clave, pendiente);
+  }
+  // Cada consumidor recibe sus propios datos; sort/splice de una vista no
+  // modifica la respuesta que está utilizando otra.
+  return pendientesGet.get(clave).then(datos => structuredClone(datos));
+}
+
+async function ejecutarSolicitud(metodo, ruta, cuerpo, opciones) {
   const version = versionSesion;
   const cacheVersion = versionCache;
   const { fresco = false, ...opcionesFetch } = opciones || {};
@@ -134,6 +161,14 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
   }
 
   const datos = await parse(res);
+  if (version !== versionSesion) {
+    throw errorDeRespuesta({ status: 401 }, { mensaje: "Sesión invalidada." });
+  }
+  if (res.ok && metodo === "GET" && cacheVersion !== versionCache) {
+    // La escritura terminó después de iniciar esta lectura: no entregar ese
+    // saldo/listado antiguo ni incorporarlo a caché. Leer en la generación actual.
+    return ejecutar(metodo, ruta, cuerpo, { ...opciones, fresco: true });
+  }
   if (!res.ok) {
     if (res.status === 401 && ruta !== "/api/auth/login") {
       limpiarSesion();
@@ -143,10 +178,6 @@ async function ejecutar(metodo, ruta, cuerpo, opciones) {
     err.esCsrf = esFalloCsrf(metodo, res, datos);
     throw err;
   }
-  if (version !== versionSesion) {
-    throw errorDeRespuesta({ status: 401 }, { mensaje: "Sesión invalidada." });
-  }
-
   // Guardar en caché para GET exitosos
   if (metodo === "GET" && ruta !== "/api/auth/me" && cacheVersion === versionCache) {
     guardarCacheGet(ruta, datos);

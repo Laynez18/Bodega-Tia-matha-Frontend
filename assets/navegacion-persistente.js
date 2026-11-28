@@ -1,4 +1,7 @@
 (function () {
+  if (window.mmNavegacionRegistrada) return;
+  window.mmNavegacionRegistrada = true;
+  var iniciada = false;
   // Se añade inject-sidebar para que no se re-ejecute en cada navegación SPA
   var GLOBAL_SRC = /bootstrap|theme\.js|navegacion-persistente|inject-sidebar/;
   var EVENTO_CAMBIO = 'navegacion-persistente-cambio';
@@ -227,6 +230,8 @@
   }
 
   function inicializar() {
+    if (iniciada) return;
+    iniciada = true;
     actualizarActivo(window.location.pathname + window.location.search + window.location.hash);
     if (!document.getElementById('scripts-protegidos')) aplicarAncla(window.location.hash);
 
@@ -249,8 +254,10 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', inicializar);
+  if (document.getElementById('scripts-protegidos') && !document.documentElement.hasAttribute('data-ui-scripts-listos')) {
+    document.addEventListener('ui-estructura-lista', inicializar, { once: true });
+  } else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', inicializar, { once: true });
   } else {
     inicializar();
   }

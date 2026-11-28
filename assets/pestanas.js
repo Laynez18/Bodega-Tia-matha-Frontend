@@ -1,4 +1,7 @@
 (function() {
+  if (window.mmPestanasRegistradas) return;
+  window.mmPestanasRegistradas = true;
+  var iniciadas = false;
   function activar(hash) {
     if (!hash) return;
 
@@ -42,6 +45,8 @@
   }
 
   function init() {
+    if (iniciadas) return;
+    iniciadas = true;
     activar(window.location.hash);
     sidebarActivo();
 
@@ -62,17 +67,17 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+  if (document.getElementById('scripts-protegidos') && !document.documentElement.hasAttribute('data-ui-scripts-listos')) {
+    document.addEventListener('ui-estructura-lista', init, { once: true });
+  } else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
   } else {
     init();
   }
 
   // Re-inicializar cuando navegacion-persistente cargue una página nueva
   window.addEventListener('navegacion-persistente-cambio', function(e) {
-    setTimeout(function() {
-      activar(window.location.hash);
-      sidebarActivo();
-    }, 100);
+    activar(window.location.hash);
+    sidebarActivo();
   });
 })();

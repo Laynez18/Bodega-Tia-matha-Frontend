@@ -1,7 +1,7 @@
 import { obtenerSesion, aplicarNombreUsuario } from "./sesion-compartida.js";
 import { limpiarSesion } from "../login/login.js";
 import { rutas, puedeAcceder, filtrarAccesos, tienePermiso } from "./rutas-protegidas.js";
-import { skeleton, skeletonContenido, estadoDesdeError } from "./componentes-ui.js";
+import { skeleton, skeletonContenido, estadoDesdeError, toast } from "./componentes-ui.js";
 import { crearMarcoNavegacion } from "./marco-navegacion.js";
 
 const raiz = document.documentElement;
@@ -15,6 +15,8 @@ let errorInicializacion = null;
 let comprobacion = null;
 let objetivo = null;
 let saliendo = false;
+let inicializacionEmitida = false;
+let estructuraEmitida = false;
 
 export function bloquear() {
   raiz.removeAttribute("data-sesion-lista");
@@ -65,16 +67,21 @@ async function cargarScripts() {
     if (configuracion) document.body.append(configuracion);
     crearMarcoNavegacion(estado);
   } else document.body.append(plantilla.content);
-  for (const original of scripts) {
-    if (original.getAttribute("src")?.includes("verificar-sesion.js")) continue;
-    if (!esModulo && !/bootstrap|\/theme\.js|\/inject-sidebar\.js|\/navegacion-persistente\.js|\/sesion\.js/.test(original.getAttribute("src") || "")) continue;
-    if (esModulo && original.getAttribute("src")?.includes("inject-sidebar.js")) continue;
+  const independientes = /\/(?:theme|inject-sidebar|navegacion-persistente|pestanas|sesion)\.js(?:\?|$)/;
+  let grupo = [];
+  function notificarEstructura() {
+    if (estructuraEmitida) return;
+    estructuraEmitida = true;
+    raiz.setAttribute("data-ui-scripts-listos", "");
+    document.dispatchEvent(new Event("ui-estructura-lista"));
+  }
+  function cargar(original) {
     const script = document.createElement("script");
     const tipo = original.getAttribute("type");
     if (tipo) script.type = tipo;
     if (original.hasAttribute("src")) {
       script.src = original.getAttribute("src");
-      await new Promise((resolve, reject) => {
+      return new Promise((resolve, reject) => {
         script.onload = resolve;
         script.onerror = () => reject(new Error("No se pudo cargar un recurso del módulo."));
         document.body.append(script);
@@ -85,11 +92,35 @@ async function cargarScripts() {
         throw new Error("Los módulos protegidos deben usar un archivo externo.");
       } else document.body.append(script);
     }
+    return Promise.resolve();
   }
-  document.dispatchEvent(new Event("DOMContentLoaded"));
+  for (const original of scripts) {
+    const src = original.getAttribute("src") || "";
+    if (src.includes("verificar-sesion.js")) continue;
+    if (!esModulo && !/bootstrap|\/theme\.js|\/inject-sidebar\.js|\/navegacion-persistente\.js|\/sesion\.js/.test(src)) continue;
+    if (esModulo && src.includes("inject-sidebar.js")) continue;
+    if (independientes.test(src)) grupo.push(cargar(original));
+    else {
+      // Bootstrap, scripts de negocio e inline mantienen sus barreras y orden.
+      await Promise.all(grupo);
+      grupo = [];
+      // Pestañas y navegación deben estar listas antes de evaluar módulos que
+      // consultan el panel activo inmediatamente (no solo en DOMContentLoaded).
+      if (original.getAttribute("type") === "module") notificarEstructura();
+      await cargar(original);
+    }
+  }
+  await Promise.all(grupo);
+  if (!inicializacionEmitida) {
+    inicializacionEmitida = true;
+    notificarEstructura();
+    // Compatibilidad con theme.js y módulos heredados que aún lo consumen.
+    // Los componentes comunes y Caja usan ui-estructura-lista, no ambos eventos.
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+  }
 }
 
-export function verificarAcceso() {
+export function verificarAcceso({ discreto = false } = {}) {
   if (comprobacion) {
     if (objetivo !== location.href) {
       bloquear();
@@ -97,8 +128,9 @@ export function verificarAcceso() {
     }
     return comprobacion;
   }
+  const conservarVista = discreto && iniciada && raiz.hasAttribute("data-sesion-lista") && objetivo === location.href;
   objetivo = location.href;
-  bloquear();
+  if (!conservarVista) bloquear();
   comprobacion = (async () => {
     try {
       const datos = await obtenerSesion({ forzar: true });
@@ -124,18 +156,23 @@ export function verificarAcceso() {
       aplicarNombreUsuario(datos);
       estado.hidden = true;
       raiz.setAttribute("data-sesion-lista", "");
-      if (esModulo) {
+      if (esModulo && !conservarVista) {
         raiz.setAttribute("data-ui-vista-lista", "");
-        parent.postMessage({ tipo: "ui-modulo-listo" }, location.origin);
+        parent.postMessage({ tipo: "ui-modulo-listo", url: location.href }, location.origin);
       }
       return true;
     } catch (error) {
       if (error.status === 401) irAlLogin();
       else {
+        if (conservarVista && error.status !== 403 && !errorInicializacion) {
+          toast(error.mensaje || error.message || "No se pudo revalidar la sesión.", { tipo: "error" });
+          return false;
+        }
+        bloquear();
         estado.replaceChildren(estadoDesdeError(error, { reintentar: () => location.reload() }));
         if (esModulo) {
           raiz.setAttribute("data-ui-vista-lista", "");
-          parent.postMessage({ tipo: "ui-modulo-listo" }, location.origin);
+          parent.postMessage({ tipo: "ui-modulo-listo", url: location.href }, location.origin);
         }
       }
       return false;
@@ -151,7 +188,7 @@ window.addEventListener("pageshow", e => { if (e.persisted) verificarAcceso(); }
 window.addEventListener("hashchange", verificarAcceso);
 window.addEventListener("storage", e => { if (e.key === "mm-logout") irAlLogin(false); });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && iniciada) verificarAcceso();
+  if (document.visibilityState === "visible" && iniciada) verificarAcceso({ discreto: true });
 });
 // Antes de los listeners Bootstrap y de los módulos.
 document.addEventListener("click", e => {

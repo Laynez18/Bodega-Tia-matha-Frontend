@@ -43,7 +43,11 @@ export function crearMarcoNavegacion(estadoSesion) {
       return;
     }
     if (!forzar && marco.hasAttribute("src") && destino === siguiente.href) return;
-    if (marco.hasAttribute("src")) {
+    const actual = marco.contentWindow?.location;
+    const mismoDocumento = marco.hasAttribute("src") && actual?.origin === siguiente.origin
+      && actual.pathname === siguiente.pathname && actual.search === siguiente.search
+      && siguiente.hash && actual.hash !== siguiente.hash;
+    if (marco.hasAttribute("src") && !mismoDocumento) {
       const salida = new marco.contentWindow.Event("beforeunload", { cancelable: true });
       if (!marco.contentWindow.dispatchEvent(salida)) {
         // Se conserva la advertencia nativa ante una intención financiera pendiente.
@@ -76,6 +80,7 @@ export function crearMarcoNavegacion(estadoSesion) {
     if (evento.data?.tipo !== "ui-modulo-listo") return;
     if (!marco.contentDocument?.documentElement.hasAttribute("data-ui-vista-lista")) return;
     const url = new URL(marco.contentWindow.location.href);
+    if (evento.data.url !== url.href) return;
     if (url.origin !== location.origin || !rutas[url.pathname]) return;
     const esperado = new URL(destino);
     if (solicitado && (url.pathname !== esperado.pathname || url.search !== esperado.search || esperado.hash && url.hash !== esperado.hash)) return;
