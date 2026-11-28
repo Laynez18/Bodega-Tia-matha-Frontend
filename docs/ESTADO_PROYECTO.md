@@ -29,6 +29,7 @@ Estas confirmaciones no proceden de una nueva ejecución del agente contra Railw
 - [Exportación, componente reutilizable y administración](modules/caja/EXPORTACION_Y_ADMINISTRACION.md).
 - Pendiente comprobar en Railway esta ampliación: permisos, modales, CSV/Excel,
   filtros/paginación, conflictos y actualización después de operaciones.
+- **BOD-PER-02 — Inventario de permisos del frontend**: Identificado que el módulo Créditos usa claves legacy `CRE_REGISTRAR`/`CRE_COBRAR` en el frontend, mientras el backend exige cuatro claves literales exactas: `cuenta-cobrar:generar`, `cuenta-cobrar:ver`, `pago-cuenta:registrar`, `pago-cuenta:ver`. Brecha de autorización no resuelta sin migración de catálogo. Pendiente de alinear frontend con claves reales del backend.
 - Las pruebas automatizadas históricas de BOD-CAJA-02 no certifican esta versión.
 - No se ejecutaron suites, compilaciones, cambios de backend/PostgreSQL, commits
   ni despliegues en esta intervención.

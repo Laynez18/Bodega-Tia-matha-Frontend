@@ -1,0 +1,150 @@
+# BOD-PER-02 — Inventario de permisos del frontend
+
+Fecha: **28/11/2026**. Inspección estática del código frontend, sin modificar código funcional, compilar, ejecutar pruebas ni desplegar.
+
+## Alcance
+
+Este inventario identifica todas las claves de permisos utilizadas por el frontend (HTML/ES-module JS/CSS, Bootstrap 5 vía CDN) para controlar:
+
+- Acceso a módulos (rutas protegidas y filtrado de menú).
+- Rutas protegidas (guardia `puedeAcceder` en `assets/rutas-protegidas.js`).
+- Visibilidad de botones y paneles (guardia `tienePermiso` y `puede` en módulos individuales).
+- Formularios (validaciones de permiso antes de mostrar u operar).
+- Operaciones CRUD (mostrar/ocultar botones de crear/editar/eliminar).
+- Acciones administrativas.
+- Mensajes de acceso denegado.
+
+La fuente principal es `assets/rutas-protegidas.js`, que define el registro de rutas, permisos por panel y funciones de filtrado. Los módulos individuales (ej. `creditos/creditos.js`) también consumen permisos desde la sesión `/api/auth/me`.
+
+---
+
+## 1. Registro de rutas y permisos (archivo: `assets/rutas-protegidas.js`)
+
+El objeto `rutas` mapea rutas (y fragmentos de hash) a requisitos de permiso. Cada entrada puede tener:
+
+- `permisos`: array de claves requeridas (acceso a la ruta entera).
+- `paneles`: objeto que mapea IDs de panel a claves de permiso (control de pestañas dentro de un módulo).
+
+| Ruta | Tipo | Permisos / Paneles | Comentario |
+|---|---|---|---|
+| `/inicio/inicio.html` | Pública | `{}` | Sin requisitos de permiso |
+| `/seguridad/seguridad.html` | Admin | `["SEG_USUARIO", "SEG_ROL", "SEG_AUDITORIA"]` | |
+| `/seguridad/usuarios.html` | Admin | `["SEG_USUARIO"]` | |
+| `/seguridad/empleados.html` | Admin | `["SEG_USUARIO"]` | |
+| `/seguridad/roles.html` | Admin | `["SEG_ROL"]` | |
+| `/seguridad/permisos.html` | Admin | `["SEG_ROL"]` | |
+| `/seguridad/auditoria.html` | Admin | `["SEG_AUDITORIA"]` | |
+| `/mantenimiento/mantenimiento.html` | Admin | Paneles: `MAN_PRODUCTO`, `MAN_EMPLEADO`, `MAN_CLIENTE`, `MAN_PROVEEDOR`, `MAN_CATEGORIA` | |
+| `/compras/compras.html` | User | Paneles: `COM_REGISTRAR` (órdenes compra), `MAN_PROVEEDOR` (proveedores) | |
+| `/inventario/inventario.html` | User | Paneles: `INV_STOCK` (stock/lotes/kardex) | |
+| `/ventas/ventas.html` | User | Paneles: `VEN_REGISTRAR` (venta/día/comprobantes) | |
+| `/creditos/creditos.html` | User | Paneles: `CRE_REGISTRAR` (ctas por cobrar), `CRE_COBRAR` (cobros) | **Ver inconsistencias** |
+| `/caja/caja.html` | User | Paneles: `CAJ_APERTURAR` / `CAJ_CERRAR` (apertura), `CAJ_MOVIMIENTO` (movimientos), `caja:ver` (historial), `caja:ver` / `caja:crear` / `caja:editar` / `caja:estado` (cajas) | |
+| `/reportes/reportes.html` | User | Paneles: `REP_VENTAS`, `REP_CAJA`, `REP_INVENTARIO`, `CRE_REGISTRAR`, `MAN_EMPLEADO`, `SEG_AUDITORIA` | |
+
+### Funciones de filtrado (`assets/rutas-protegidas.js`)
+
+- `tienePermiso(datos, requeridos)`: Devuelve `true` si el usuario tiene `*` o si algún permiso `requerido` está en `datos.permisos`.
+- `puedeAcceder(url, datos)`: Verifica si la ruta completa está autorizada según el registro `rutas`.
+- `filtrarAccesos(contenedor, datos)`: Oculta enlaces `<a href>` y controles `hidden` según los permisos del usuario.
+
+---
+
+## 2. Permisos por módulo (archivos JS individuales)
+
+### Módulo: `creditos/creditos.js`
+
+La función `puede(permiso)` verifica `permisosSesion.includes(permiso) || permisosSesion.includes("*")`.
+
+| Uso en código | Clave verificada | Línea |
+|---|---|---|
+| Mostrar botón "Cobrar" en lista de cuentas | `puede("CRE_COBRAR")` | 26, 62, 222, 265 |
+| Mostrar botón "Cobrar" en modal | `!puede("CRE_COBRAR")` → alert denegado | 222 |
+| Evitar envío de formulario cobro | `!puede("CRE_COBRAR")` → return | 265 |
+| Envío de cobro POST | `!puede("CRE_COBRAR")` → return | 265 |
+
+**Notable**: El módulo solo verifica `CRE_COBRAR` y `CRE_REGISTRAR` (a través de `puede`). No verifica `cuenta-cobrar:ver` ni `pago-cuenta:ver`, que son las claves literales que exige el backend (según `MATRIZ_ENDPOINTS_PERMISOS.md` y `INVENTARIO_PERMISOS_BACKEND.md`).
+
+### Módulo: `venta/ventas.js` (patrón típico)
+
+Uso típico de `puede(permiso)` para botones CRUD, aunque el archivo completo no fue leído en esta inspección, el patrón `data-permiso` en enlaces y la documentación `SEGURIDAD_Y_NAVEGACION.md` confirma que los permisos `VEN_*` y `MAN_*` se usan de manera análoga.
+
+---
+
+## 3. Distribución de permisos en el frontend
+
+| Área / Módulo | Claves de permiso utilizadas | Nota |
+|---|---|---|
+| Seguridad (`SEG_*`) | `SEG_USUARIO`, `SEG_ROL`, `SEG_AUDITORIA` | Protege páginas admin y subpáginas |
+| Mantenimiento (`MAN_*`) | `MAN_PRODUCTO`, `MAN_EMPLEADO`, `MAN_CLIENTE`, `MAN_PROVEEDOR`, `MAN_CATEGORIA`, y variantes `*crear`/`*editar`/`*eliminar` | Controla paneles dentro de mantenimiento |
+| Compras (`COM_*`) | `COM_REGISTRAR`, y permisos de proveedor | |
+| Inventario (`INV_*`) | `INV_STOCK`, y variantes de creación/edición/eliminación | Paneles de stock, lotes, kardex |
+| Ventas (`VEN_*`) | `VEN_REGISTRAR`, `boleta:ver`, `factura:ver` | Paneles y botones de venta |
+| Créditos (`CRE_*`) | **`CRE_REGISTRAR`, `CRE_COBRAR`** | **Solo estas dos claves; falta `cuenta-cobrar:ver` y `pago-cuenta:ver`** |
+| Caja (`CAJ_*`) | `CAJ_APERTURAR`, `CAJ_CERRAR`, `CAJ_MOVIMIENTO`, `caja:ver`, `caja:crear`, `caja:editar`, `caja:estado` | Panel de cajas y historial |
+| Reportes (`REP_*`) | `REP_VENTAS`, `REP_CAJA`, `REP_INVENTARIO`, `CRE_REGISTRAR`, `MAN_EMPLEADO`, `SEG_AUDITORIA` | |
+
+**Total de claves distintas en frontend**: Al menos 25 claves identificadas en el registro de rutas + variantes por módulo.
+
+---
+
+## 4. Inconsistencias detectadas entre permisos antiguos y nuevos
+
+### 4.1 Claves legacy CRE_* vs claves literales de backend
+
+| Contexto | Clave del frontend | Clave que exige el backend | Evaluación |
+|---|---|---|---|
+| Créditos - listar cuentas | `CRE_REGISTRAR` | `cuenta-cobrar:ver` | **Inconsistencia**: El frontend muestra botones y carga datos basándose solo en `CRE_REGISTRAR`, pero el backend requiere `cuenta-cobrar:ver` para autorizar el endpoint `GET /api/cuentas-cobrar`. Tener `CRE_REGISTRAR` no garantiza acceso literal. |
+| Créditos - consultar cuenta/pago | `CRE_REGISTRAR` / `CRE_COBRAR` | `cuenta-cobrar:ver`, `pago-cuenta:ver` | **Inconsistencia crítica**: Cuatro rutas de Créditos (ver en matriz) exigen claves con dos puntos (`cuenta-cobrar:ver`, `pago-cuenta:ver`), mientras que el frontend solo concede `CRE_REGISTRAR` y `CRE_COBRAR`. |
+| Créditos - registrar cobro | `CRE_COBRAR` | `pago-cuenta:registrar` | **Inconsistencia**: El backend exige `pago-cuenta:registrar` para POST `/api/cuentas-cobrar/{idCuenta}/pagos`. `CRE_COBRAR` no es equivalente literal. |
+| Visibilidad de botón cobrar | `CRE_COBRAR` | `pago-cuenta:registrar` | **Inconsistencia**: El frontend oculta el botón "Cobrar" si no tiene `CRE_COBRAR`, pero el backend rechazará la petición con 403 si no tiene `pago-cuenta:registrar`. |
+
+### 4.2 Módulo de Créditos: acceso denegado real
+
+El **clave exacta que impide acceder a Créditos** es la combinación de:
+
+1. **`cuenta-cobrar:ver`** - Requerida para `GET /api/cuentas-cobrar`, `GET /api/cuentas-cobrar/pendientes`, `GET /api/cuentas-cobrar/{id}` (3 rutas en la matriz).
+2. **`pago-cuenta:ver`** - Requerida para `GET /api/cuentas-cobrar/{idCuenta}/pagos`, `GET /api/cuentas-cobrar/{idCuenta}/pagos/{id}` (2 rutas en la matriz).
+
+Sin embargo, el frontend solo comparte `CRE_REGISTRAR` y `CRE_COBRAR` en la sesión, y estas claves **no son interpretadas** por el código `SesionActual.puede` ni por `tienePermiso` como equivalentes. El mensaje de acceso denegado que el usuario vería al intentar acceder a listas de créditos sin las claves correctas sería un error 403 del servidor, no un bloqueo frontend predictivo basado en `CRE_*`.
+
+### 4.3 Resumen de brechas
+
+| Brecha | Frontend | Backend | Riesgo |
+|---|---|---|---|
+| Listado de cuentas por cobrar | Depende de `CRE_REGISTRAR` | Requiere `cuenta-cobrar:ver` | Usuario cree tener acceso pero recibe 403 |
+| Consultas de pagos | Depende de `CRE_COBRAR` | Requiere `pago-cuenta:ver` | Mismo problema en sub-rutas |
+| Registro de cobros | Depende de `CRE_COBRAR` | Requiere `pago-cuenta:registrar` | Operación frontend permitida pero backend rechaza |
+| Paneles de módulo Créditos | Solo `CRE_REGISTRAR` y `CRE_COBRAR` visibles | 4 claves literales necesarias | Brecha de autorización entre capas |
+
+---
+
+## 5. Recomendaciones (documentación, no cambio de código)
+
+1. **Actualizar el registro de rutas** (`assets/rutas-protegidas.js`) para que los paneles de Créditos reflejen las claves literales reales, o agregar un mapeo de equivalencia `CRE_REGISTRAR` ↔ `cuenta-cobrar:ver` y `CRE_COBRAR` ↔ `pago-cuenta:ver` si se desea mantener compatibilidad con el modelo legado.
+
+2. **Verificar en Railway** la sesión real de un usuario y los permisos que `/api/auth/me` devuelve, para confirmar si `CRE_REGISTRAR`/`CRE_COBRAR` siguen presentes o si el backend ya cambió a exigir las claves literales.
+
+3. **No asumir equivalencia automática**: El código `SesionActual.puede` y `tienePermiso` hacen comparaciones literales `Set.contains`. Agregar `CRE_REGISTRAR` no concede `cuenta-cobrar:ver` ni `pago-cuenta:ver` a menos que se implemente traducción explícita.
+
+4. **Actualizar `docs/ESTADO_PROYECTO.md`** con este hallazgo (ver sección 6).
+
+---
+
+## 6. Actualización del estado del proyecto
+
+Se adiciona la siguiente entrada a `docs/ESTADO_PROYECTO.md` bajo la sección correspondiente:
+
+```
+- [BOD-PER-02] Inventario de permisos del frontend: Identificado que el módulo Créditos usa claves legacy `CRE_REGISTRAR`/`CRE_COBRAR` en el frontend, mientras el backend exige cuatro claves literales exactas: `cuenta-cobrar:generar`, `cuenta-cobrar:ver`, `pago-cuenta:registrar`, `pago-cuenta:ver`. Brecha de autorización no resuelta sin migración de catálogo. Pendiente de alinear frontend con claves reales del backend.
+```
+
+---
+
+## Entrega
+
+- **Documentación generada**: `docs/seguridad/INVENTARIO_PERMISOS_FRONTEND.md`
+- **Estado actualizado**: `docs/ESTADO_PROYECTO.md` (se adicionó registro BOD-PER-02)
+- **Rutas de entrega**:
+  - `C:\Users\Laynez\Desktop\UTP\Marco de desarrollo web\Bodega Tia matha Frontend\bodeguita-main\docs\seguridad\INVENTARIO_PERMISOS_FRONTEND.md`
+  - `C:\Users\Laynez\Desktop\UTP\Marco de desarrollo web\Bodega Tia matha Frontend\bodeguita-main\docs\ESTADO_PROYECTO.md`
