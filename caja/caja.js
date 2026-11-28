@@ -2,6 +2,8 @@ import { obtenerSesion } from "../login/login.js";
 import { fresco, estadosCajas, turnoPropio, moneda, importe, permiso, activo, abierta } from "../assets/caja-api.js";
 import { crearOperacion } from "../assets/operacion-financiera.js";
 import { toast, skeleton, estadoInterfaz, estadoDesdeError, confirmar, conBotonCargando, limpiarValidacion, mostrarErroresFormulario } from "../assets/componentes-ui.js";
+import { vincularExportacion } from "../assets/exportar-tabla.js";
+import { iniciarCajasFisicas } from "./cajas-fisicas.js";
 
 const $ = id => document.getElementById(id);
 let sesion, estadoActual = null, saldoCierre = null;
@@ -16,6 +18,7 @@ let generacionDatos = 0, consultandoEstado = 0, versionSaldo = 0, versionDetalle
 let generacionContexto = -1, generacionActualizando = -1;
 let tiempoContexto = 0;
 let resumenSolicitado = false;
+let administracionCajas = null;
 const vistas = new Map();
 const nuevosManuales = new Set();
 const operacionApertura = crearOperacion($("form-apertura"), $("apertura-guardar"));
@@ -69,6 +72,7 @@ function pestanaActiva() {
 }
 function cargarPestanaActiva({ forzar = false } = {}) {
   if (!sesion) return Promise.resolve();
+  if (pestanaActiva() === "#pane-cajas") return administracionCajas?.cargar({ forzar }) || Promise.resolve();
   if (pestanaActiva() === "#pane-movimientos") {
     return Promise.all([actualizar({ forzar }), cargarCatalogos(), cargarMovimientos({ forzar })]);
   }
@@ -205,7 +209,12 @@ function tabla(contenedor, cabeceras, filas, acciones) {
   const wrapper = document.createElement("div"); wrapper.className = "table-responsive";
   const tabla = document.createElement("table"); tabla.className = "table table-hover align-middle";
   const head = document.createElement("thead"), hr = document.createElement("tr"), body = document.createElement("tbody");
-  cabeceras.forEach(c => hr.append(texto("th", c))); head.append(hr);
+  tabla.dataset.exportable = "true";
+  cabeceras.forEach((c, indice) => {
+    const th = texto("th", c);
+    if (acciones && indice === cabeceras.length - 1) th.setAttribute("data-no-exportar", "");
+    hr.append(th);
+  }); head.append(hr);
   filas.forEach(({ valores, dato }) => {
     const tr = document.createElement("tr"); valores.forEach(v => tr.append(texto("td", v)));
     if (acciones) { const td = document.createElement("td"); acciones(td, dato); tr.append(td); }
@@ -583,6 +592,7 @@ function renderHistorial({ desdeConsulta = false } = {}) {
   tabla($("hist-lista"), ["Turno", "Caja física", "Cajero ID", "Apertura", "Cierre", "Tipo", "Inicial", "Esperado", "Declarado", "Diferencia", "Estado", "Detalle"],
     filas.map(a => ({ dato: a, valores: [a.idAperturaCaja, `${a.nombreCaja ?? "Caja"} (#${a.idCaja})`, a.idUsuario, a.fApertura, a.fCierre, a.tipoApertura, moneda(a.montoInicial), moneda(a.saldoEsperado), moneda(a.montoDeclarado), moneda(a.diferencia), a.situacion === "A" ? "Abierto" : a.situacion === "C" ? "Cerrado" : a.situacion] })),
     (td, a) => {
+      if (!puede("CAJ_APERTURAR")) return; // El saldo/detalle mantiene su permiso financiero.
       const boton = texto("button", "Ver turno", "btn btn-outline-primary btn-sm");
       boton.addEventListener("click", async () => {
         const version = ++versionDetalle;
@@ -598,7 +608,7 @@ function renderHistorial({ desdeConsulta = false } = {}) {
     });
 }
 async function consultarHistorial() {
-  if (!puede("CAJ_APERTURAR")) return;
+  if (!puede("CAJ_APERTURAR") && !puede("caja:ver")) return;
   const version = ++versionHist;
   const pagina = paginaHist;
   const carga = comenzarCarga("hist-lista", "tabla", [pagina, $("hist-caja").value, $("hist-desde").value, $("hist-hasta").value].join(":"));
@@ -617,6 +627,7 @@ async function consultarHistorial() {
   finally { carga.terminar(exito); }
 }
 async function cargarResumen({ forzar = true } = {}) {
+  if (!puede("CAJ_APERTURAR")) return;
   if (!$("resumen-fecha").value) return;
   resumenSolicitado = true;
   const clave = `${$("resumen-fecha").value}:${$("hist-caja").value}`;
@@ -640,6 +651,34 @@ async function iniciar() {
   if (main.dataset.cajaInicializada) return;
   main.dataset.cajaInicializada = "true";
   sesion = await obtenerSesion();
+  administracionCajas = iniciarCajasFisicas({
+    sesion,
+    onCambio: () => {
+      window.dispatchEvent(new Event("caja-actualizada"));
+      return refrescarDatos();
+    },
+    abrirHistorial: id => {
+      $("hist-caja").value = id; $("hist-desde").value = ""; $("hist-hasta").value = ""; $("hist-estado").value = "";
+      paginaHist = 0; vistas.delete("hist-lista");
+      if (location.hash !== "#pane-historial") location.hash = "#pane-historial";
+      else void cargarHistorial();
+    },
+  });
+  $("hist-resumen-seccion").hidden = !puede("CAJ_APERTURAR");
+  vincularExportacion({
+    boton: $("mov-exportar"), contenedor: $("mov-lista"), nombre: "movimientos_caja", filtros: $("filtro-movimientos"),
+    validar: () => {
+      const vista = vistas.get("mov-lista");
+      return vista?.correcto && vista.generacion === generacionDatos && vista.clave === `${paginaMov}:${$("mov-apertura").value}`;
+    },
+  });
+  vincularExportacion({
+    boton: $("hist-exportar"), contenedor: $("hist-lista"), nombre: "historial_caja", filtros: $("filtro-historial"),
+    validar: () => {
+      const vista = vistas.get("hist-lista");
+      return vista?.correcto && vista.generacion === generacionDatos && vista.clave === [paginaHist, $("hist-caja").value, $("hist-desde").value, $("hist-hasta").value].join(":");
+    },
+  });
   $("form-apertura").hidden = !puede("CAJ_APERTURAR"); $("form-cierre").hidden = !puede("CAJ_CERRAR");
   $("form-movimiento").hidden = !puede("CAJ_MOVIMIENTO");
   sincronizarControles();
@@ -664,6 +703,7 @@ else void iniciar();
 window.addEventListener("pageshow", e => { if (e.persisted && sesion) refrescarDatos({ invalidar: true }); });
 window.addEventListener("navegacion-persistente-cambio", () => { if ($("caja-fisica")) iniciar(); });
 window.addEventListener("caja-actualizada", () => {
+  administracionCajas?.invalidar();
   if (sesion) refrescarDatos({ invalidar: true });
 });
 window.addEventListener("hashchange", () => {

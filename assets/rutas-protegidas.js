@@ -15,7 +15,11 @@ export const rutas = {
   "/inventario/inventario.html": { paneles: { "pane-stock": "INV_STOCK", "pane-lotes": "INV_STOCK", "pane-kardex": "INV_KARDEX" } },
   "/ventas/ventas.html": { paneles: { "pane-ventas-dia": "VEN_REGISTRAR", "pane-comprobantes": "VEN_REGISTRAR" } },
   "/creditos/creditos.html": { paneles: { "pane-ctas": "CRE_REGISTRAR", "pane-cobros": "CRE_COBRAR" } },
-  "/caja/caja.html": { paneles: { "pane-apertura": ["CAJ_APERTURAR", "CAJ_CERRAR"], "pane-movimientos": "CAJ_MOVIMIENTO", "pane-historial": "CAJ_APERTURAR" } },
+  "/caja/caja.html": { paneles: {
+    "pane-apertura": ["CAJ_APERTURAR", "CAJ_CERRAR"], "pane-movimientos": "CAJ_MOVIMIENTO",
+    "pane-historial": ["CAJ_APERTURAR", "caja:ver"],
+    "pane-cajas": ["caja:ver", "caja:crear", "caja:editar", "caja:estado"],
+  } },
   "/reportes/reportes.html": { paneles: {
     "pane-resumen": ["REP_VENTAS", "REP_CAJA", "REP_INVENTARIO"],
     "pane-ventas": "REP_VENTAS", "pane-compras": "REP_VENTAS", "pane-caja": "REP_CAJA",

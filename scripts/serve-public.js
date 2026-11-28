@@ -9,7 +9,7 @@ const files = [
   "index.html",
   "serve.json",
   ...[
-    "btn-loading.js", "componentes-ui.js", "componentes-ui.css", "ui-demo.js",
+    "btn-loading.js", "componentes-ui.js", "componentes-ui.css", "ui-demo.js", "exportar-tabla.js",
     "caja-notificacion-global.js", "caja-api.js", "operacion-financiera.js", "config.js",
     "constatar-documento.js", "fonts.css", "global.css",
     "inject-sidebar.js", "navegacion-persistente.js", "marco-navegacion.js", "pestanas.js",
@@ -20,7 +20,7 @@ const files = [
     ["login", "login.html", "login.js", "loginForm.js"],
     ["inicio", "inicio.html", "inicio.js"],
     ["ui", "componentes.html"],
-    ["caja", "caja.html", "caja.js"],
+    ["caja", "caja.html", "caja.js", "cajas-fisicas.js"],
     ["compras", "compras.html", "compras.js"],
     ["creditos", "creditos.html", "creditos.js"],
     ["inventario", "inventario.html", "inventario.js"],

@@ -1,4 +1,17 @@
-# BOD-CAJA-02 — Integración funcional del frontend
+# Caja — Implementación frontend (BOD-CAJA-02 a BOD-CAJA-04)
+
+## Actualización BOD-CAJA-04 — Exportación y cajas físicas
+
+- Implementación y registro del componente CSV: [EXPORTACION_Y_ADMINISTRACION.md](EXPORTACION_Y_ADMINISTRACION.md).
+- Se añade la pestaña **Cajas físicas**, separada de apertura/cierre: crear, editar,
+  habilitar/deshabilitar e historial por ID permanente. No se ofrece eliminación.
+- El usuario confirma migraciones BOD-CAJA-01/BOD-CAJA-03 aplicadas en Railway,
+  ocho permisos asignados al administrador y acceso correcto a `/api/cajas`.
+  No se repitieron migraciones ni se consultó/escribió Railway en esta intervención.
+- El contrato administrativo se verificó por lectura de `ADMINISTRACION_CAJAS.md`,
+  `CajaController` y `CajaRequest` del backend hermano. No se modificó el backend.
+- Los resultados de pruebas documentados más abajo pertenecen a BOD-CAJA-02:
+  no certifican esta ampliación. Pendiente validación manual de CSV y administración.
 
 ## Estado y fuentes
 
@@ -11,7 +24,7 @@ Implementación del cliente según los documentos **CAJA-01** proporcionados en 
 
 No se cambió el contrato API, PostgreSQL, autenticación, reglas de negocio ni permisos del servidor. No se ejecutaron migraciones, limpieza, despliegues ni operaciones contra Railway.
 
-**Integración real pendiente:** la comprobación de solo lectura de `http://127.0.0.1:8080/api/auth/me` obtuvo `ECONNREFUSED`. No se inició el backend ni se asumió que otra base fuese descartable. Los resultados funcionales descritos abajo corresponden a **Chrome real con API simulada**, no a servicios Java/PostgreSQL reales.
+**Antecedente BOD-CAJA-02:** la comprobación local de `http://127.0.0.1:8080/api/auth/me` obtuvo `ECONNREFUSED`. Los resultados automatizados históricos descritos abajo corresponden a **Chrome real con API simulada**, no a servicios Java/PostgreSQL reales. El estado posterior confirmado por el usuario se registra arriba y en `docs/ESTADO_PROYECTO.md`.
 
 ## Archivos
 
@@ -35,9 +48,9 @@ No se cambió el contrato API, PostgreSQL, autenticación, reglas de negocio ni 
 
 ### Estado de caja
 
-- Las tres pestañas son **Estado de caja**, **Movimientos** e **Historial**. Apertura y cierre son formularios dentro de Estado de caja.
+- Las pestañas son **Estado de caja**, **Movimientos**, **Historial** y **Cajas físicas**. Apertura y cierre son formularios dentro de Estado de caja.
 - Se mantiene `#pane-apertura` para compatibilidad con enlaces existentes y se agrega `#pane-historial`.
-- El selector consulta `/api/cajas` y después el endpoint operativo de cada caja; solo incluye las que devuelven `estado:"1"`. El DTO de caja física no incluye ese campo.
+- El selector consulta `/api/cajas` (requiere `caja:ver`) y el estado operativo; solo incluye cajas habilitadas. Desde BOD-CAJA-03, `CajaDto` incluye `estado`. La administración lista también las deshabilitadas.
 - La bandera operativa es el booleano `aperturada`; nunca se usa la veracidad de la cadena `"0"`.
 - Se muestran jornada, ID de apertura/turno, ID de cajero, tipo, fondo, ingresos/egresos físicos y digitales separados y saldo esperado del servidor.
 - Se muestran pendientes anteriores, incluidos los que el endpoint informa para otras cajas. No se generan turnos, heredan fondos ni se borran pendientes al cambiar de fecha.
@@ -144,7 +157,7 @@ La suite de Caja usa DTOs sintéticos del contrato y simula un 503 después de c
 ## Bloqueos y dependencias pendientes
 
 1. **Backend no disponible localmente.** Repetir apertura/relevo/cierre/cero, saldo, movimiento efectivo/digital, egresos, anulación, filtros, cuentas, compras y ventas con usuarios reales en un entorno autorizado. No usar una base compartida como fixture ni ejecutar limpieza para facilitar las pruebas.
-2. **Permisos de lectura:** estado, saldo, historial y resumen exigen `CAJ_APERTURAR`; CAJ_CERRAR por sí solo no permite consultar el saldo para cerrar. Ventas/cobros/movimientos también necesitan esa lectura para su prevalidación visual. El responsable de permisos/backend debe resolver esta dependencia sin que el cliente se otorgue permisos. `REP_CAJA` tampoco reemplaza `CAJ_APERTURAR`.
+2. **Permisos de lectura:** estado, saldo y resumen exigen `CAJ_APERTURAR`; CAJ_CERRAR por sí solo no permite consultar saldo. Desde BOD-CAJA-03 el historial admite también `caja:ver`; el frontend permite esa consulta administrativa sin habilitar el detalle de saldo ni el resumen financiero. GET `/api/cajas` requiere `caja:ver`. No se conceden permisos desde el cliente.
 3. **Naturaleza de métodos ausente en `MetodoPagoDto`.** No se inventa un campo ni se clasifica por nombre. Manuales/cobros muestran métodos activos y el servidor decide si admiten efectivo/digital/crédito; un método no compatible recibe el rechazo real. El backend debe exponer metadatos en una evolución futura si se requiere filtrado perfecto del catálogo. Compras/calculadora de vuelto usan exclusivamente el ID de efectivo documentado.
 4. **Estado de tipos/conceptos ausente en listas.** Se validan individualmente antes del POST; las listas pueden incluir un elemento desactivado que después rechaza el GET/servidor. No se inventa su estado.
 5. **Origen/UUID de movimientos ausente en DTO.** La anulación se limita conservadoramente a manuales creados en el documento actual. Después de recargar, no se ofrece anular aunque un manual aún pudiera cumplir las reglas del servidor.

@@ -28,6 +28,7 @@
         <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pane-apertura" type="button" role="tab">Estado de caja</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pane-movimientos" type="button" role="tab">Movimientos</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pane-historial" type="button" role="tab">Historial</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pane-cajas" type="button" role="tab">Cajas físicas</button></li>
       </ul>
       <div class="tab-content">
         <section class="tab-pane fade show active" id="pane-apertura" role="tabpanel">
@@ -78,6 +79,7 @@
             <div class="col-sm-4"><label for="mov-medio" class="form-label">Medio en esta página</label><select id="mov-medio" class="form-select"><option value="">Todos</option><option value="efectivo">Efectivo</option><option value="digital">Digital</option></select></div>
             <div class="col-12"><button class="btn btn-primary">Consultar movimientos</button></div>
           </form>
+          <div class="d-flex justify-content-end mb-2"><button id="mov-exportar" type="button" class="btn btn-outline-primary btn-sm" disabled>Exportar CSV (página visible)</button></div>
           <div id="mov-lista"></div>
           <div class="d-flex gap-2 align-items-center my-3"><button id="mov-anterior" class="btn btn-outline-secondary">Anterior</button><span id="mov-pagina"></span><button id="mov-siguiente" class="btn btn-outline-secondary">Siguiente</button></div>
           <form id="form-movimiento" class="card card-body" novalidate>
@@ -103,15 +105,30 @@
             <div class="col-md-3"><label for="hist-estado" class="form-label">Estado (en esta página)</label><select id="hist-estado" class="form-select"><option value="">Todos</option><option value="A">Abierto</option><option value="C">Cerrado</option></select></div>
             <div class="col-md-3 align-self-end"><button class="btn btn-primary">Consultar historial</button></div>
           </form>
+          <div class="d-flex justify-content-end mb-2"><button id="hist-exportar" type="button" class="btn btn-outline-primary btn-sm" disabled>Exportar CSV (página visible)</button></div>
           <div id="hist-lista"></div>
           <div class="d-flex gap-2 align-items-center my-3"><button id="hist-anterior" class="btn btn-outline-secondary">Anterior</button><span id="hist-pagina"></span><button id="hist-siguiente" class="btn btn-outline-secondary">Siguiente</button></div>
           <div id="hist-detalle" class="mb-3"></div>
+          <div id="hist-resumen-seccion">
           <form id="filtro-resumen" class="row g-2 mb-3">
             <div class="col-sm-6"><label for="resumen-fecha" class="form-label">Jornada para resumen diario</label><input id="resumen-fecha" type="date" class="form-control" required /></div>
             <div class="col-sm-6 align-self-end"><button class="btn btn-outline-primary">Consultar resumen (caja del filtro)</button></div>
           </form>
           <p class="small">El resumen del servidor excluye fondos iniciales y efectivo recibido entre relevos; no representa un arqueo consolidado.</p>
           <div id="hist-resumen"></div>
+          </div>
+        </section>
+        <section class="tab-pane fade" id="pane-cajas" role="tabpanel">
+          <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+            <h2 class="h5 mb-0">Administración de cajas físicas</h2>
+            <div class="d-flex gap-2">
+              <button id="admin-cajas-actualizar" type="button" class="btn btn-outline-primary btn-sm">Actualizar listado</button>
+              <button id="admin-caja-nueva" type="button" class="btn btn-primary btn-sm" hidden>Nueva caja</button>
+            </div>
+          </div>
+          <p class="small text-muted">Crear o habilitar una caja no abre un turno. El monto base es administrativo: no ingresa efectivo ni modifica saldos.</p>
+          <div id="admin-cajas-estado" aria-live="polite"></div>
+          <div id="admin-cajas-lista"></div>
         </section>
       </div>
     </main>
@@ -124,6 +141,27 @@
     </nav>
   </div>
   <template id="scripts-protegidos">
+    <div class="modal fade" id="modal-caja-fisica" tabindex="-1" aria-labelledby="admin-caja-titulo" aria-hidden="true">
+      <div class="modal-dialog"><form id="form-caja-fisica" class="modal-content">
+        <div class="modal-header"><h2 id="admin-caja-titulo" class="modal-title h5">Nueva caja física</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+        <div class="modal-body">
+          <div id="admin-caja-error" aria-live="polite"></div>
+          <label for="admin-caja-nombre" class="form-label">Nombre</label>
+          <input id="admin-caja-nombre" name="nombre" class="form-control mb-2" maxlength="50" required />
+          <label for="admin-caja-descripcion" class="form-label">Descripción</label>
+          <input id="admin-caja-descripcion" name="descripcion" class="form-control mb-2" maxlength="100" />
+          <label for="admin-caja-ubicacion" class="form-label">Ubicación</label>
+          <input id="admin-caja-ubicacion" name="ubicacion" class="form-control mb-2" maxlength="100" />
+          <label for="admin-caja-serie" class="form-label">Serie de terminal</label>
+          <input id="admin-caja-serie" name="serieTerminal" class="form-control mb-2" maxlength="30" />
+          <label for="admin-caja-moneda" class="form-label">Moneda (tres letras mayúsculas)</label>
+          <input id="admin-caja-moneda" name="moneda" class="form-control mb-2" maxlength="3" pattern="[A-Z]{3}" placeholder="PEN" />
+          <label for="admin-caja-base" class="form-label">Monto base administrativo (opcional)</label>
+          <input id="admin-caja-base" name="montoBase" class="form-control" type="number" min="0" max="9999999999.99" step="0.01" />
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button id="admin-caja-guardar" type="submit" class="btn btn-primary">Guardar caja</button></div>
+      </form></div>
+    </div>
     <div class="modal fade" id="modalConfiguracion" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
       <div class="modal-header"><h2 class="modal-title h5">Apariencia</h2><button class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
       <div class="modal-body d-flex gap-2"><button class="btn btn-outline-secondary" data-theme-option="claro">Claro</button><button class="btn btn-outline-secondary" data-theme-option="oscuro">Oscuro</button></div>
