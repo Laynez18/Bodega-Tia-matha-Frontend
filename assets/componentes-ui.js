@@ -157,7 +157,7 @@ export function cubrirConSkeleton(contenedor, tipo) {
   carga.classList.add("ui-skeleton-superpuesto");
   // Usar posición fixed para evitar reflows y desplazamiento de contenido
   carga.style.position = "fixed";
-  carga.style inset = "0";
+  carga.style.inset = "0";
   carga.style.zIndex = "1080";
   contenedor.style.position = "relative";
   contenedor.style.zIndex = "1079";
