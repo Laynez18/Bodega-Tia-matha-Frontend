@@ -153,25 +153,27 @@ export function skeletonContenido(url = location.href) {
 /** Cubre solo el contenido solicitado, conservando sus dimensiones y sus nodos. */
 export function cubrirConSkeleton(contenedor, tipo) {
   if (!contenedor) return () => {};
+
   const carga = skeleton(tipo);
+  const posicionOriginal = contenedor.style.position;
+
   carga.classList.add("ui-skeleton-superpuesto");
-  // Usar posición fixed para evitar reflows y desplazamiento de contenido
-  carga.style.position = "fixed";
+
+  carga.style.position = "absolute";
   carga.style.inset = "0";
-  carga.style.zIndex = "1080";
-  contenedor.style.position = "relative";
-  contenedor.style.zIndex = "1079";
+  carga.style.zIndex = "10";
+
+  if (getComputedStyle(contenedor).position === "static") {
+    contenedor.style.position = "relative";
+  }
+
   contenedor.classList.add("ui-contenido-cargando");
   contenedor.append(carga);
+
   return () => {
     carga.remove();
     contenedor.classList.remove("ui-contenido-cargando");
-    // Restaurar estilos originales
-    carga.style.position = "";
-    carga.style.inset = "";
-    carga.style.zIndex = "";
-    contenedor.style.position = "";
-    contenedor.style.zIndex = "";
+    contenedor.style.position = posicionOriginal;
   };
 }
 
