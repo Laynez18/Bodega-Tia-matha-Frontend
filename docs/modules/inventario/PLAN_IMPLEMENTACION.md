@@ -1,5 +1,28 @@
 # Plan incremental — Inventario
 
+## BOD-INV-04-F — integración coordinada · 04/12/2026
+
+**IMPLEMENTADO en código / EN VALIDACIÓN integrada y manual, no CERRADO ni desplegado.** Autorización directa para implementar; contrato efectivo cotejado en backend, sin informe diagnóstico nuevo. Este apartado prevalece sobre las fases/entregas históricas inferiores.
+
+- Integradas las seis vistas con V2: productos/variantes, clasificación y familias, precios/estado, catálogos y versiones de presentaciones; consultas de existencias/lotes y comando de ajuste del almacén operativo.
+- Filtros/orden/páginas de 20 en servidor, contadores independientes de página y CSV completo. Acciones según permisos literales, versiones y UUID. Sin rediseño, escrituras legacy, cambios financieros o activación.
+- Archivos funcionales: `inventario/inventario.js`, `login/login.js` (Blob/headers/no-store), `assets/rutas-protegidas.js` y enlaces de Inventario en `assets/sidebar.html`. HTML/CSS, manifiesto y dependencias sin cambios.
+- Verificación dirigida con Node/VM y DOM/API simulados, fixture temporal fuera de repositorios: paginación/total/contadores/vacío/409, ausencia de solicitudes con permiso legacy únicamente, descarte de respuesta tardía, alta sin precio, whitelist PATCH/versiones, nueva versión de presentación, conservación/cambio de UUID, ruta/opciones de exportación, credenciales/CSRF/headers/Blob/no-store. Sintaxis ES modules de los tres JS e imports locales comprobados; sin sumideros HTML ni rutas legacy en el módulo. Estos fixtures **no son pruebas contra PostgreSQL o HTTP real ni navegador**.
+- Sin builds, suite masiva, servicios, SQL, activación, datos productivos, commits, push o despliegue. No hay cambios Java ni motivo para repetir compilación/pruebas backend.
+
+### Checklist manual BOD-INV-04-F — pendiente, entorno aislado autorizado
+
+1. Reiniciar servidor estático; abrir seis vistas por pestaña y enlace directo, ambos temas, teclado/móvil. Confirmar aspecto UI-08 conservado, modales, foco y formularios de referencias.
+2. Con permisos literales parciales/sin permisos/`*`, verificar navegación y solicitudes; lectura común `inv:producto:ver`, costos opt-in y cada permiso de acción. Revocar sesión y comprobar 401/403 sin datos residuales.
+3. Con expansiones ausentes o motor desactivado comprobar 409 explícito, sin escrituras legacy ni CSV ficticio. No activar ni migrar para completar este checklist sin aprobación independiente.
+4. En entorno V2 habilitado/autorizado con más de 20 resultados: buscar/filtrar/ordenar, anterior/siguiente, contadores constantes entre páginas del mismo conjunto; cambiar filtros rápidamente, vacío y error. CSV con todos los filtrados, cabeceras en vacío, códigos con ceros y costos solo autorizados.
+5. Crear variante sin precio y, con permisos correspondientes, precio inicial/stock inicial sin lotes. Editar clasificación/código/mínimos; cambiar precio y estado; probar código duplicado, subcategoría incompatible, cero/saldo/paso/referencias inválidas y versión obsoleta. Confirmar error visible y UUID reutilizado en reintento del mismo contenido.
+6. Alta/edición/desactivación/reactivación de categorías, subcategorías, familias, marcas y unidades; duplicados/referencias activas/paso referenciado rechazados por servidor. Presentaciones: crear, versionar manteniendo producto/unidad, estado; no esperar conversiones comerciales nuevas.
+7. Existencias/lotes: filtros autorizados, null no convertido a cero y origen identificado. Ajuste solo del almacén operativo con motivo; lote/FEFO/bajas/correcciones no habilitados. Rollback real, idempotencia concurrente y trazabilidad requieren validación backend/PostgreSQL pendiente.
+8. Tras escritura exitosa comprobar refresco/invalidación de vistas relacionadas. No retirar Mantenimiento ni declarar sustitución operativa hasta validación humana.
+
+Bloqueos: expansiones/corte/permisos y pruebas HTTP/PostgreSQL; motor desactivado. Aceptación funcional/visual y despliegue pendientes por separado.
+
 ## BOD-INV-03-F — entrega actual · 2026-12-04
 
 **IMPLEMENTADO: interfaz y lecturas heredadas. BLOQUEADO: integración del modelo nuevo por contrato backend.** Sin nueva auditoría ni planificación. La autorización del responsable amplía el alcance anterior únicamente según la solicitud BOD-INV-03-F.

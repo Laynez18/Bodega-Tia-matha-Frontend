@@ -127,16 +127,16 @@ function ejecutar(metodo, ruta, cuerpo, opciones) {
 async function ejecutarSolicitud(metodo, ruta, cuerpo, opciones) {
   const version = versionSesion;
   const cacheVersion = versionCache;
-  const { fresco = false, ...opcionesFetch } = opciones || {};
+  const { fresco = false, respuesta = "json", headers: headersExtra, ...opcionesFetch } = opciones || {};
   // Usar caché para GET si existe y no expiró
-  if (metodo === "GET" && ruta !== "/api/auth/me" && !fresco) {
+  if (metodo === "GET" && respuesta === "json" && ruta !== "/api/auth/me" && !fresco) {
     const cache = obtenerCacheGet(ruta);
     if (cache !== null) {
       return cache;
     }
   }
 
-  const headers = { Accept: "application/json" };
+  const headers = { Accept: respuesta === "blob" ? "text/csv" : "application/json", ...headersExtra };
   if (cuerpo !== undefined) {
     headers["Content-Type"] = "application/json";
   }
@@ -160,7 +160,7 @@ async function ejecutarSolicitud(metodo, ruta, cuerpo, opciones) {
     throw errorDeRed();
   }
 
-  const datos = await parse(res);
+  const datos = res.ok && respuesta === "blob" ? await res.blob() : await parse(res);
   if (version !== versionSesion) {
     throw errorDeRespuesta({ status: 401 }, { mensaje: "Sesión invalidada." });
   }
@@ -179,7 +179,8 @@ async function ejecutarSolicitud(metodo, ruta, cuerpo, opciones) {
     throw err;
   }
   // Guardar en caché para GET exitosos
-  if (metodo === "GET" && ruta !== "/api/auth/me" && cacheVersion === versionCache) {
+  if (metodo === "GET" && respuesta === "json" && ruta !== "/api/auth/me"
+      && cacheVersion === versionCache && !res.headers.get("Cache-Control")?.includes("no-store")) {
     guardarCacheGet(ruta, datos);
   }
   if (metodo !== "GET") invalidarCache();

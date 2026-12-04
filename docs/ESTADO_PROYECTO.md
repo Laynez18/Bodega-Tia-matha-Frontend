@@ -1,8 +1,32 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
-Actualización: **2026-12-04 · cierre de sesión frontend**. Preparación exclusivamente documental para continuar en workspace coordinado con backend. UI-08 e INV-03-F implementados con límites; **BOD-INV-04-F BLOQUEADO por contrato API no disponible en esta sesión**.
+Actualización: **2026-12-04 · BOD-INV-04-F implementado en código, EN VALIDACIÓN integrada/manual**. Contrato V2 cotejado directamente con backend; operación real condicionada a SQL/permisos/corte. Sin activación ni despliegue.
+
+## Punto de recuperación vigente — BOD-INV-04-F
+
+- Implementada integración HTTP V2 en las seis vistas existentes, sin rediseño: productos (alta/edición/consulta/clasificación/precios/estado), categorías/subcategorías/familias, marcas, unidades y versiones/estado de presentaciones.
+- Búsqueda/filtros/orden en servidor, páginas reales de 20, contadores del conjunto filtrado completo y CSV completo desde backend. Existencias/lotes en lectura V2, null y origen preservados; ajuste con motivo separado, solo almacén operativo configurado, sin edición de saldo.
+- Fuente contractual: backend HEAD observado `0c68048`, `docs/modules/inventario/CONTRATO_API.md` secciones 19/20, cotejado con DTO/proyecciones/servicio pertinentes. El bloqueo por falta de acceso documental está resuelto; **no están resueltos los bloqueos operativos**.
+- Permiso de lectura literal `inv:producto:ver`, acciones por permisos efectivos, costos opt-in con `inv:costo:ver`, exportación `inv:exportar`. Sin alias ni concesiones. Accesos Inventario en rutas/sidebar alineados; autenticación intacta.
+- Modificados: `inventario/inventario.js`, `login/login.js` (Blob/headers/no-store), `assets/rutas-protegidas.js`, `assets/sidebar.html`; documentación existente de integración/plan/índice/estado. Sin Java, HTML/CSS, dependencias o manifiesto nuevos.
+- Comprobaciones dirigidas Node/VM con DOM/API simulados: paginación/contadores/vacío/409, permisos, respuestas tardías, alta/PATCH/versiones, presentaciones, UUID/reintento, exportación y transporte CSRF/credenciales/Blob/no-store. Sintaxis/imports de los tres JS comprobados; sin rutas legacy ni sumideros HTML en Inventario. `git diff --check` sin observaciones. No equivalen a navegador, HTTP real o PostgreSQL.
+- Backend INV-03-B/04-B sigue EN VALIDACIÓN, motor desactivado. Requiere expansiones revisadas 01/02/03 y corte 05 para escrituras de productos/ajustes; permisos/versión desplegada sin confirmar. No se ejecutaron migraciones, activaciones ni operaciones productivas.
+- Pendientes conservados: PostgreSQL/HTTP/rollback/concurrencia, adquisición/fracciones/lotes/FEFO/tributación, multimedia/etiquetas/Kardex. Precios V2 no cambian cálculo legacy; presentaciones no completan conversiones comerciales. UI-08 sin rediseño ni nueva aceptación.
+- Git previo a implementación: cambios documentales de BOD-WORKSPACE-01 y modificación preexistente de `AGENTS.md` frontend, preservados. Sin commits, push, despliegue, builds ni suite general.
+- Siguiente paso: usuario valida checklist BOD-INV-04-F del [plan](modules/inventario/PLAN_IMPLEMENTACION.md); autorizar por separado entorno PostgreSQL aislado y revisión/ejecución de migraciones para validar capacidades operativas. No declarar Inventario cerrado por existir su interfaz conectada.
+
+Los apartados siguientes conservan evidencia anterior; sus referencias a integración bloqueada/no iniciada, lecturas legacy o próxima tarea no prevalecen sobre este punto.
 
 ## Punto de recuperación vigente — cierre de sesión
+
+### Coordinación BOD-WORKSPACE-01 — 04/12/2026
+
+- Contexto recuperado únicamente desde `AGENTS.md` y este estado de ambas aplicaciones; creado `AGENTS.md` general del workspace para coordinación, sin unificar repositorios ni ejecución.
+- Git comprobado: frontend en `master`, HEAD `ccfca55` (`docs: cierre de sesion frontend`), con modificación preexistente en `AGENTS.md`, conservada intacta. Backend en `master`, HEAD `0c68048`, árbol limpio antes de actualizar su estado. Remoto y despliegue no consultados.
+- Actualización del bloqueo documental de INV-04-F: el estado backend identifica `docs/modules/inventario/CONTRATO_API.md`, secciones 19/20, dentro de `Bodega Tia matha Backend/bodeguita-backend-main/`. Ya no es necesario pedir al usuario trasladar el contrato; su lectura/cotejo y la implementación siguen pendientes.
+- INV-03-F sigue implementado en presentación/lecturas legacy; INV-04-F no iniciado. Backend INV-03-B/04-B implementados, EN VALIDACIÓN, motor desactivado. SQL, permisos, validación PostgreSQL/HTTP y disponibilidad desplegada siguen pendientes o sin confirmar. UI-08 conserva implementación y aceptación humana pendiente.
+- Siguiente paso propuesto, sujeto a aprobación: cotejar contrato efectivo y documentación de integración; delimitar conexión V2 sobre las seis vistas existentes, sin rediseño ni fallback de escritura legacy. Requerir entorno de prueba aislado autorizado antes de comprobar operaciones reales.
+- Solo coordinación documental; sin código fuente, pruebas, builds, SQL, activación, commits, push ni despliegue. Este apartado actualiza las referencias históricas inferiores a contrato no localizado; no acredita disponibilidad operativa ni levanta los demás bloqueos.
 
 Este apartado prevalece sobre los puntos de recuperación históricos inferiores. No repetir auditorías ni rediseños ni reconstruir las pestañas antiguas de Inventario.
 

@@ -1,5 +1,7 @@
 # Índice documental — Frontend
 
+BOD-INV-04-F · 2026-12-04: integración V2 implementada en las seis vistas; páginas SQL de 20, contadores y CSV completo, productos/catálogos/presentaciones y lecturas de existencias/lotes. **EN VALIDACIÓN**, motor desactivado y dependencias SQL/permisos/HTTP pendientes. Contrato efectivo cotejado directamente con backend; [integración vigente](modules/inventario/INTEGRACION_API.md) y [checklist manual](modules/inventario/PLAN_IMPLEMENTACION.md). Los estados inferiores son antecedentes.
+
 BOD-UI-08 · 2026-12-04: identidad carmín/Inter/isotipo y componentes consolidados sobre UI-07; contrato permanente en [ESTANDARES_UI.md](frontend/ESTANDARES_UI.md), temas en `assets/themes.css` y checklist único en [PRUEBAS_VISUALES.md](frontend/PRUEBAS_VISUALES.md). IMPLEMENTADO, aceptación humana pendiente.
 
 Consolidación BOD-DOC-01-F · 2026-12-04. Documentación, no certificación del sistema.

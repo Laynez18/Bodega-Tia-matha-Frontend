@@ -1,5 +1,32 @@
 # Integración observada y pendiente — Inventario
 
+## Integración vigente BOD-INV-04-F — 04/12/2026
+
+**IMPLEMENTADA en frontend, EN VALIDACIÓN integrada/manual.** Este apartado sustituye las descripciones de integración heredada inferiores, conservadas como antecedentes. No hay certificación HTTP, SQL ni despliegue.
+
+- Fuente cotejada directamente: backend `bodeguita-backend-main`, HEAD observado `0c68048`, `docs/modules/inventario/CONTRATO_API.md` secciones **19/20**, DTO `CatalogoV2`, proyecciones de `CatalogoInventarioRepository` y detalle/administración de `CatalogoInventarioService`. No se utilizan las propuestas 11–18 como rutas efectivas.
+- Todas las solicitudes propias de las seis vistas usan **`/api/inventario/v2`**, `api` central y sesión compartida. Acceso común literal **`inv:producto:ver`** en módulo, registro de rutas y los seis enlaces del sidebar. No se traducen permisos legacy ni se conceden privilegios.
+- Productos: GET colección y detalle remoto por ID; POST registro (variante independiente), PATCH edición comercial/clasificación con `versionEsperada`, PATCH estado y POST precio final con versión. Alta/precio conservan `Idempotency-Key` UUID mientras el contenido del formulario no cambie, incluso tras error de red. No se reintenta una versión obsoleta automáticamente.
+- Alta: categoría/unidad base, códigos comerciales conservados como texto, clasificación opcional, control de vencimiento, IGV, mínimos/máximos; precio inicial solo con `inv:precio:modificar`. Sin precio se omite ese campo, no se inventa cero. Inicial opcional solo con `inv:inicial:registrar`, cantidad y costo explícitos juntos, mediante motor; lotes siguen bloqueados por backend. Edición excluye unidad, IGV, precio, saldo y actor.
+- Permisos de acción: `inv:producto:crear`, `inv:producto:editar`, `inv:producto:estado`, `inv:precio:modificar`; backend valida además precondiciones y permisos complementarios. Mutaciones no disponibles operativamente por el solo hecho de mostrar el formulario.
+- Categorías incluye selector interno de categorías/subcategorías/familias; Marcas mantiene su vista; Unidades y presentaciones permite seleccionar ambos catálogos, sin añadir vistas principales. GET detalle, POST/PATCH administrativo, estados de catálogos mediante PATCH; presentaciones mediante POST alta/nueva versión y PATCH estado. Sin DELETE. Referencias de producto/unidad de una versión existente quedan fijas.
+- Escrituras de clasificación: `inv:clasificacion:gestionar`; unidades: `inv:unidad:gestionar`; presentaciones: `inv:presentacion:gestionar`. Formularios de referencias incorporan búsqueda remota y páginas de 20, con ID visible; no descargan catálogos completos ni deducen relaciones por nombre. Backend valida relación categoría/subcategoría y referencias activas.
+- Búsqueda y filtros admitidos por recurso, estado y orden whitelist, **`pagina=0,tamano=20`**. Los filtros de texto/ID se aplican con botón/Enter; selecciones consultan servidor. Orden y páginas reales, sin filtrar/paginar arrays localmente. Respuestas fuera de orden se descartan por generación. Si se reduce el conjunto, se consulta la última página válida.
+- `totalElementos,totalPaginas,contadores` proceden del conjunto filtrado completo del servidor, no de las filas visibles. Se muestran los agregados disponibles, no indicadores globales inventados de 7/30 días. No se presentan sumas de físico/reservado de unidades heterogéneas como un KPI consolidado de Existencias.
+- Exportación solo productos y `inv:exportar`: GET `/productos/exportacion` con instantánea de filtros/orden aplicados; Blob del CSV completo generado por backend, no helper de tabla ni iteración de páginas. Criterios sin aplicar/carga/error bloquean la descarga; conjunto vacío puede exportar cabeceras.
+- Costos solo solicitados al seleccionar `incluir=costos` y con `inv:costo:ver`; no se obtienen en detalle de producto. No se calculan ganancias.
+- Existencias y lotes: listados V2 con ámbitos/filtros disponibles y detalle de la proyección recibida (no hay GET singular documentado). Disponible null se mantiene como no informado. Origen legacy de productos se identifica; filtros de almacén/existencias y orden físico/disponible anteriores al corte pueden devolver 409, sin aproximación local.
+- Ajuste mediante POST `/ajustes`, solo `inv:ajuste:registrar`: producto, signo, cantidad, motivo y UUID; formulario separado explícito para **almacén operativo configurado por servidor**, no acción sobre una fila de cualquier almacén ni edición de saldo. No envía almacén/costo/actor.
+- Cliente `login/login.js`: permite `respuesta:"blob"`, fusiona headers particulares con CSRF/JSON/credenciales y conserva reintento CSRF; no cachea Blob ni respuestas `Cache-Control: no-store`. Mutaciones siguen invalidando caché central; Inventario invalida vistas relacionadas y recarga solo la vista actual.
+- 401 redirige al login; 403/409/otros fallos de listado retiran filas/contadores y deshabilitan navegación/exportación. Formularios conservan datos y errores del servidor; no hay fallback legacy ni persistencia ficticia. No interpretar un fallo de refresco posterior como reversión de una escritura exitosa.
+
+### Dependencias y límites operativos
+
+- V2 requiere expansiones revisadas **01/02/03**. Productos/precios/estado/inicial y ajustes requieren **motor activo y corte válido 01→02→03→05**; motor sigue desactivado. No se ejecutó SQL, concedieron permisos ni consultó producción.
+- Precios V2 no cambian `p_venta` ni cálculo comercial legacy. Presentaciones versionadas no completan conversiones/fracciones en Compra/Venta.
+- Sin comandos nuevos de lotes, FEFO, bajas/correcciones, multimedia, etiquetas o Kardex; sin vínculo proveedor/presentación en esta interfaz. Mantenimiento se conserva hasta sustitución validada; Reportes y sus pendientes no se modifican.
+- Comprobaciones aisladas de sintaxis/imports, DOM/API simulados y transporte realizadas; **API real, PostgreSQL, CSRF real, concurrencia/rollback DB y aceptación humana pendientes**. Checklist vigente en el plan.
+
 Actualización BOD-INV-03-F · 2026-12-04. Fuente: **código frontend**, no contrato backend. Estado de sincronización: **pendiente de contrato definitivo**. Interfaz nueva preparada, lecturas heredadas reutilizadas. No se hicieron solicitudes HTTP reales.
 
 ## Integración vigente BOD-INV-03-F

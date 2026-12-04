@@ -59,7 +59,7 @@ Configuration is server-only; it is never compiled or injected in HTML/JS:
 
 - Session-based auth (no JWT). Every `fetch` uses `credentials: "include"`.
 - API hub: `login/login.js` → `api(metodo, ruta, cuerpo)`, `login(logeo, clave)`, `yo()`, `logout()`, `puede(permiso)`, CSRF helpers. All modules import from here.
-- CSRF: header `X-CSRF-TOKEN`, token obtained from login/`/api/auth/me`; on a 403 CSRF failure `renovarCsrf()` re-fetches `/api/auth/me` and retries once.
+- CSRF: header `X-CSRF-TOKEN`, token obtained from login/`/api/auth/me`; on a 403 CSRF failure `renovarCsrf()` re-fetches `/api/auth/me` and r
 - The server proxy sends `X-API-Key` when `CODIGO_API` is set; browser modules do not handle API keys.
 - GET responses are cached 30 s in `login.js` (`cacheGet`); assume stale data possible.
 - Session cache: `assets/sesion-compartida.js` (`obtenerSesion()` deduplicates `/api/auth/me`). Call `limpiarSesionCache()` after logout.

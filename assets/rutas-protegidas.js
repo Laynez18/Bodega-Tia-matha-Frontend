@@ -13,9 +13,9 @@ export const rutas = {
   } },
   "/compras/compras.html": { paneles: { "pane-ordenes-compra": "COM_REGISTRAR", "pane-proveedores": "MAN_PROVEEDOR" } },
   "/inventario/inventario.html": { paneles: {
-    "pane-stock": "INV_STOCK", "pane-categorias": "MAN_CATEGORIA",
-    "pane-marcas": "INV_STOCK", "pane-unidades": "INV_STOCK",
-    "pane-existencias": "INV_STOCK", "pane-lotes": "INV_STOCK",
+    "pane-stock": "inv:producto:ver", "pane-categorias": "inv:producto:ver",
+    "pane-marcas": "inv:producto:ver", "pane-unidades": "inv:producto:ver",
+    "pane-existencias": "inv:producto:ver", "pane-lotes": "inv:producto:ver",
   } },
   "/ventas/ventas.html": { paneles: { "pane-ventas-dia": "VEN_REGISTRAR", "pane-comprobantes": "VEN_REGISTRAR" } },
   "/creditos/creditos.html": { paneles: { "pane-ctas": "CRE_REGISTRAR", "pane-cobros": "CRE_COBRAR" } },

@@ -1,458 +1,437 @@
 import { api, obtenerSesion } from "../login/login.js";
 import { skeleton, estadoDesdeError } from "../assets/componentes-ui.js";
 
-// Solo proyección de campos/rutas ya consumidos por el frontend heredado.
-// No hay DTO confirmado para escrituras, costos, stock disponible o páginas.
-const configuracion = {
-  stock: {
-    titulo: "Productos", permiso: "INV_STOCK", fuente: "productos", nuevo: "Nuevo producto",
-    columnas: ["Imagen", "Código de barras", "Producto", "Clasificación", "Unidad", "Costo", "Precio de venta", "Stock reportado", "Estado administrativo", "Acciones"],
-    indicadores: ["Productos activos", "En stock", "Stock bajo", "Sin stock"],
-    campos: ["Nombre", "Código de barras", "Categoría", "Subcategoría", "Marca", "Unidad", "Presentación", "Precio de venta", "Estado administrativo"],
-  },
-  categorias: {
-    titulo: "Categorías y subcategorías", permiso: "MAN_CATEGORIA", fuente: "categorias", nuevo: "Nueva categoría",
-    columnas: ["Categoría", "Descripción", "Categoría superior", "Estado", "Acciones"],
-    campos: ["Nombre", "Descripción", "Categoría superior", "Estado administrativo"],
-  },
-  marcas: {
-    titulo: "Marcas", permiso: "INV_STOCK", nuevo: "Nueva marca",
-    columnas: ["Marca", "Estado", "Acciones"], campos: ["Nombre", "Estado administrativo"],
-  },
-  unidades: {
-    titulo: "Unidades y presentaciones", permiso: "INV_STOCK", nuevo: "Nueva unidad / presentación",
-    columnas: ["Unidad / presentación", "Unidad base", "Factor de conversión", "Estado", "Acciones"],
-    campos: ["Nombre", "Unidad base", "Presentación", "Factor de conversión", "Estado administrativo"],
-  },
-  existencias: {
-    titulo: "Existencias", permiso: "INV_STOCK", fuente: "productos",
-    columnas: ["Producto", "Stock reportado (legado)", "Físico", "Disponible para venta", "Mínimo", "Máximo", "Disponibilidad", "Almacén", "Acciones"],
-    campos: ["Producto", "Almacén", "Tipo de ajuste", "Cantidad del movimiento", "Motivo obligatorio"],
-  },
-  lotes: {
-    titulo: "Lotes y vencimientos", permiso: "INV_STOCK", fuente: "lotes",
-    columnas: ["Producto", "Código de lote", "Ingreso", "Vencimiento", "Cantidad inicial", "Cantidad restante", "Costo unitario", "Días restantes", "Estado de vencimiento", "Acciones"],
-    indicadores: ["Lotes activos", "Próximos a vencer · 30 días", "Próximos a vencer · 7 días", "Vencidos"],
-    campos: ["Producto", "Código de lote", "Fecha de ingreso", "Fecha de vencimiento", "Motivo de corrección o baja"],
-  },
-};
-const rutas = { productos: "/api/productos", categorias: "/api/categorias", lotes: "/api/lotes" };
-const datos = new Map();
-const pendientes = new Map();
+// Contrato efectivo backend INV-03/04, secciones 19/20. Sin escrituras legacy.
+const base = "/api/inventario/v2";
+const ver = "inv:producto:ver";
 const vistas = new Map();
 let permisos = [];
 let modal;
-const desconocido = "No informado";
-const pendiente = "Pendiente de contrato";
-
-function nodo(tag, texto, clase) {
-  const elemento = document.createElement(tag);
-  if (texto !== undefined) elemento.textContent = texto;
-  if (clase) elemento.className = clase;
-  return elemento;
+const n = (tag, texto, clase) => {
+  const el = document.createElement(tag);
+  if (texto !== undefined) el.textContent = texto;
+  if (clase) el.className = clase;
+  return el;
+};
+const puede = p => permisos.includes("*") || permisos.includes(p);
+const texto = v => v === null || v === undefined || v === "" ? "No informado" : String(v);
+const estado = v => ["1", "ACTIVO"].includes(String(v)) ? "Activo" : ["0", "INACTIVO"].includes(String(v)) ? "Inactivo" : texto(v);
+const dinero = v => v == null ? "No informado" : `S/ ${Number(v).toFixed(2)}`;
+const estados = [["ACTIVO", "Activos"], ["INACTIVO", "Inactivos"], ["TODOS", "Todos"]];
+const booleanos = [["", "Todos"], ["true", "Sí"], ["false", "No"]];
+const recursos = {
+  productos: { titulo: "Productos", permiso: "inv:producto:crear", orden: ["nombre", "codigoInterno", "fisico", "disponible", "precioVentaFinal"],
+    columnas: [["codigoInterno", "Código interno"], ["codigoComercial", "Código comercial"], ["nombre", "Producto"], ["categoria", "Categoría"], ["subcategoria", "Subcategoría"], ["marca", "Marca"], ["familia", "Familia"], ["ultimoCostoBase", "Costo", dinero], ["precioVentaFinal", "Precio final", dinero], ["fisico", "Físico / legado"], ["disponible", "Disponible"], ["origenExistencias", "Origen"], ["ventaHabilitada", "Venta habilitada"], ["estado", "Estado", estado]] },
+  categorias: { titulo: "Categorías", permiso: "inv:clasificacion:gestionar" },
+  subcategorias: { titulo: "Subcategorías", permiso: "inv:clasificacion:gestionar" },
+  familias: { titulo: "Familias de variantes", permiso: "inv:clasificacion:gestionar" },
+  marcas: { titulo: "Marcas", permiso: "inv:clasificacion:gestionar" },
+  unidades: { titulo: "Unidades", permiso: "inv:unidad:gestionar" },
+  presentaciones: { titulo: "Presentaciones", permiso: "inv:presentacion:gestionar", orden: ["nombre", "version"],
+    columnas: [["nombre", "Presentación"], ["idProducto", "Producto ID"], ["idUnidadMedida", "Unidad ID"], ["factor", "Factor"], ["version", "Versión"], ["compra", "Compra"], ["venta", "Venta"], ["estado", "Estado", estado]] },
+  existencias: { titulo: "Existencias", orden: ["producto", "fisico", "reservado"],
+    columnas: [["producto", "Producto"], ["almacen", "Almacén"], ["fisico", "Físico"], ["reservado", "Reservado"], ["disponible", "Disponible"], ["estado", "Estado", estado]] },
+  lotes: { titulo: "Lotes y vencimientos", orden: ["fechaVencimiento", "producto", "cantidadActual"],
+    columnas: [["producto", "Producto"], ["idAlmacen", "Almacén ID"], ["codigoInterno", "Código interno"], ["codigoFabricante", "Fabricante"], ["codigoLegacy", "Código legado"], ["fechaProduccion", "Producción"], ["fechaVencimiento", "Vencimiento"], ["cantidadInicial", "Inicial"], ["cantidadActual", "Restante"], ["costoRealBase", "Costo", dinero], ["estado", "Estado", estado]] },
+};
+function columnas(r) {
+  const config = recursos[r];
+  return (config.columnas || [
+    ["nombre", "Nombre"], ...(r === "subcategorias" ? [["idCategoria", "Categoría ID"]] : []),
+    ...(["familias", "categorias", "marcas"].includes(r) ? [["descripcion", "Descripción"]] : []),
+    ...(r === "unidades" ? [["abreviatura", "Abreviatura"], ["pasoCantidad", "Paso de cantidad"]] : []),
+    ["estado", "Estado", estado],
+  ]).filter(([campo]) => !["ultimoCostoBase", "costoRealBase"].includes(campo) || puede("inv:costo:ver"));
 }
-function puede(permiso) { return permisos.includes("*") || permisos.includes(permiso); }
-function texto(valor) { return valor === null || valor === undefined || valor === "" ? desconocido : String(valor); }
-function numero(valor) {
-  if (valor === null || valor === undefined || valor === "" || typeof valor === "boolean") return null;
-  const n = Number(valor);
-  return Number.isFinite(n) ? n : null;
-}
-function moneda(valor) {
-  const n = numero(valor);
-  return n === null ? desconocido : `S/ ${n.toFixed(2)}`;
-}
-function estadoAdministrativo(valor) {
-  // No convertir un estado no reconocido en Activo.
-  const clave = String(valor ?? "").trim().toLowerCase();
-  if (["activo", "activa", "a", "1", "true"].includes(clave)) return "Activo";
-  if (["inactivo", "inactiva", "i", "0", "false"].includes(clave)) return "Inactivo";
-  return desconocido;
-}
-function stock(p) {
-  // No escoger silenciosamente entre los campos incompatibles documentados.
-  const a = numero(p.stock);
-  const b = numero(p.stockActual);
-  if (a !== null && b !== null && a !== b) return null;
-  return a ?? b;
-}
-function disponibilidad(p) {
-  const cantidad = stock(p);
-  const minimo = numero(p.stockMinimo);
-  if (cantidad === null) return "Sin confirmar";
-  if (cantidad <= 0) return "Sin stock";
-  if (minimo === null) return "Con stock · mínimo no informado";
-  return cantidad <= minimo ? "Stock bajo" : "En stock";
-}
-function diasRestantes(valor) {
-  if (typeof valor !== "string") return null;
-  const partes = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(valor);
-  if (!partes) return null;
-  const [, ano, mes, dia] = partes.map(Number);
-  const fecha = new Date(Date.UTC(ano, mes - 1, dia));
-  if (fecha.getUTCFullYear() !== ano || fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) return null;
-  const hoy = new Date();
-  return Math.round((fecha.getTime() - Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 86400000);
-}
-function vencimiento(lote) {
-  const dias = diasRestantes(lote.fVencimiento);
-  if (dias === null) return "Fecha no informada o inválida";
-  if (dias < 0) return "Vencido";
-  if (dias <= 7) return "Vence en 7 días";
-  if (dias <= 30) return "Vence en 30 días";
-  return "Fuera de alerta";
-}
-function boton(textoBoton, accion, deshabilitado = false) {
-  const b = nodo("button", textoBoton, "btn btn-outline-primary btn-sm");
-  b.type = "button";
-  b.disabled = deshabilitado;
-  if (accion) b.addEventListener("click", accion);
+function boton(titulo, accion, disabled = false) {
+  const b = n("button", titulo, "btn btn-outline-primary btn-sm");
+  b.type = "button"; b.disabled = disabled;
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { await accion(); }
+    catch (e) { mostrarError(e, activa()?.mensaje); }
+    finally { if (b.isConnected && !b.dataset.gestionado) b.disabled = disabled; }
+  });
   return b;
 }
-function aviso(textoAviso) { return nodo("p", textoAviso, "inv-note small"); }
-function filtro(vista, nombre, opciones) {
-  const etiqueta = nodo("label", nombre);
-  const control = nodo(opciones ? "select" : "input", undefined, opciones ? "form-select" : "form-control");
-  control.id = `inv-${vista.clave}-${vista.filtros.size}`;
-  etiqueta.htmlFor = control.id;
-  if (opciones) {
-    opciones.forEach(([valor, nombreOpcion]) => {
-      const op = nodo("option", nombreOpcion);
-      op.value = valor;
-      control.append(op);
-    });
-  } else {
-    control.type = "search";
-    control.placeholder = "Nombre o código";
-  }
-  control.addEventListener(opciones ? "change" : "input", () => renderizar(vista));
-  vista.filtros.set(nombre, control);
-  etiqueta.append(control);
-  vista.controles.append(etiqueta);
-  return control;
+function mostrarError(e, destino) {
+  if (e.status === 401) { location.href = "../login/login.html"; return; }
+  destino?.replaceChildren(estadoDesdeError(e, { mensaje: e.mensaje || e.message }));
 }
-function filtroPendiente(vista, nombre) {
-  const c = filtro(vista, nombre, [["", pendiente]]);
-  c.disabled = true;
-  c.title = "Sin campo, catálogo o filtro confirmado por backend.";
+function control(contenedor, etiqueta, opciones, valor = "") {
+  const label = n("label", etiqueta);
+  const input = n(opciones ? "select" : "input", undefined, opciones ? "form-select" : "form-control");
+  if (opciones) opciones.forEach(([v, t]) => { const op = n("option", t); op.value = v; input.append(op); });
+  else input.type = "search";
+  input.value = valor;
+  label.append(input); contenedor.append(label);
+  return input;
 }
-function tablaMensaje(vista, mensaje) {
-  const tr = nodo("tr");
-  const td = nodo("td", mensaje, "text-center text-muted py-4");
-  td.colSpan = vista.config.columnas.length;
-  tr.append(td);
-  vista.tbody.replaceChildren(tr);
+function parametros(v, pagina = v.pagina) {
+  const p = new URLSearchParams({ pagina, tamano: 20 });
+  v.filtros.forEach((input, clave) => { if (input.value !== "") p.set(clave, input.value); });
+  return p;
 }
-function crearVista(clave) {
-  const config = configuracion[clave];
+function filtro(v, clave, titulo, opciones, valor = "") {
+  const input = control(v.controles, titulo, opciones, valor);
+  v.filtros.set(clave, input);
+  if (opciones) input.addEventListener("change", () => { v.pagina = 0; cargar(v); });
+}
+function crearVista(clave, recurso, variantes) {
   const pane = document.getElementById(`pane-${clave}`);
-  const vista = { clave, config, pane, filtros: new Map(), indicadores: [] };
-  const card = nodo("div", undefined, "card");
-  const cuerpo = nodo("div", undefined, "card-body");
-  const toolbar = nodo("div", undefined, "inv-toolbar");
-  toolbar.append(nodo("h2", config.titulo));
-  if (config.nuevo) {
-    // Abre una vista previa, no representa una operación de registro habilitada.
-    const nuevo = boton(`${config.nuevo} · vista previa`, () => formulario(vista));
-    nuevo.className = "btn btn-primary btn-sm";
-    if (clave === "stock") nuevo.hidden = !puede("MAN_PRODUCTO");
-    toolbar.append(nuevo);
+  const v = { clave, pane, recurso, pagina: 0, filtros: new Map(), secuencia: 0 };
+  const card = n("div", undefined, "card");
+  const cuerpo = n("div", undefined, "card-body");
+  v.toolbar = n("div", undefined, "inv-toolbar");
+  v.titulo = n("h2");
+  v.toolbar.append(v.titulo);
+  if (variantes) {
+    const selector = control(v.toolbar, "Catálogo", variantes.map(r => [r, recursos[r].titulo]), recurso);
+    selector.addEventListener("change", () => { v.recurso = selector.value; v.pagina = 0; configurar(v); cargar(v); });
   }
-  if (clave === "existencias") toolbar.append(boton("Preparación de ajuste", () => formulario(vista)));
-  if (config.indicadores) {
-    const kpis = nodo("div", undefined, "inv-kpis");
-    config.indicadores.forEach(titulo => {
-      const kpi = nodo("div", undefined, "inv-kpi");
-      const valor = nodo("strong", "—");
-      valor.title = "Indicador global pendiente de contrato";
-      kpi.append(nodo("span", titulo, "small text-muted"), valor);
-      vista.indicadores.push(valor);
-      kpis.append(kpi);
-    });
-    pane.append(kpis);
-  }
-  vista.controles = nodo("div", undefined, "inv-filters");
-  if (config.fuente) filtro(vista, "Buscar");
-  if (clave === "stock") {
-    filtro(vista, "Categoría", [["", "Todas (datos recibidos)"]]);
-    filtroPendiente(vista, "Subcategoría");
-    filtroPendiente(vista, "Marca");
-    const estado = filtro(vista, "Estado", [["activos", "Activos y sin estado informado"], ["todos", "Todos"], ["inactivos", "Inactivos"]]);
-    estado.value = "activos";
-    filtro(vista, "Disponibilidad", [["", "Todas"], ["En stock", "En stock"], ["Stock bajo", "Stock bajo"], ["Sin stock", "Sin stock"], ["Sin confirmar", "Sin confirmar"]]);
-  }
-  if (clave === "lotes") {
-    filtro(vista, "Vencimiento", [["", "Todos"], ["Vence en 7 días", "Vence en 7 días"], ["30", "Vence en 30 días (incluye 7)"], ["Vencido", "Vencidos"], ["Fecha no informada o inválida", "Sin fecha válida"]]);
-  }
-  if (clave === "existencias") filtroPendiente(vista, "Almacén");
-  const tabla = nodo("table", undefined, "table table-hover align-middle mb-0");
-  const cabecera = nodo("thead");
-  const fila = nodo("tr");
-  config.columnas.forEach(titulo => {
-    const th = nodo("th", titulo);
-    th.scope = "col";
-    fila.append(th);
-  });
-  cabecera.append(fila);
-  vista.tbody = nodo("tbody");
-  tabla.append(cabecera, vista.tbody);
-  const scroll = nodo("div", undefined, "table-responsive");
-  scroll.tabIndex = 0;
-  scroll.setAttribute("role", "region");
-  scroll.setAttribute("aria-label", `Tabla de ${config.titulo}`);
-  scroll.append(tabla);
-  vista.estado = nodo("div");
-  vista.estado.setAttribute("aria-live", "polite");
-  const nota = config.fuente
-    ? "Consulta heredada sin paginación confirmada. Búsqueda y filtros solo sobre la lista recibida; no garantizan el universo completo. Los datos desconocidos no equivalen a cero."
-    : "Interfaz preparada. Catálogo sin endpoint, DTO ni permisos de administración confirmados; no hay registros simulados ni guardado local.";
-  cuerpo.append(toolbar, aviso(nota), vista.controles, vista.estado, scroll);
-  if (clave === "stock") {
-    cuerpo.append(aviso("Indicadores globales, imágenes, unidades y costos pendientes. Precio de venta visible solo con MAN_PRODUCTO; costo no expuesto hasta confirmar permiso y contrato. El stock legado no acredita disponibilidad para venta."));
-    const pie = nodo("div", undefined, "inv-pager");
-    pie.append(nodo("span", "20 por página · paginación remota pendiente", "small text-muted"));
-    const acciones = nodo("div", undefined, "d-flex gap-2");
-    acciones.append(boton("Anterior", null, true), boton("Siguiente", null, true), boton("Exportar todos los filtrados · pendiente", null, true));
-    pie.append(acciones);
-    cuerpo.append(pie);
-  }
-  if (clave === "existencias") cuerpo.append(aviso("Físico, disponible, máximo, almacén e historial por producto requieren contrato. No se edita el saldo ni se deduce el stock disponible."));
-  if (clave === "lotes") cuerpo.append(aviso("Alertas de calendario calculadas sobre la lista recibida: 30 y 7 días incluyen hoy. No certifican el estado administrativo del lote ni su posibilidad de venta. Las ventas no requieren selección manual de lote aquí."));
-  vista.resumen = nodo("p", "", "small text-muted mt-2 mb-0");
-  cuerpo.append(vista.resumen);
-  card.append(cuerpo);
-  pane.append(card);
-  tablaMensaje(vista, config.fuente ? "Seleccione esta sección para consultar." : "Pendiente de integración backend.");
-  return vista;
+  v.nuevo = boton("Registrar", () => editar(v));
+  v.nuevo.classList.add("btn-primary");
+  v.toolbar.append(v.nuevo);
+  if (recurso === "existencias" && puede(ver) && puede("inv:ajuste:registrar")) v.toolbar.append(boton("Ajuste · almacén operativo", () => ajuste(v)));
+  v.controles = n("div", undefined, "inv-filters");
+  v.mensaje = n("div"); v.mensaje.setAttribute("aria-live", "polite");
+  v.contadores = n("p", "", "small text-muted");
+  v.contadores.setAttribute("aria-live", "polite");
+  const scroll = n("div", undefined, "table-responsive");
+  scroll.tabIndex = 0; scroll.setAttribute("role", "region"); scroll.setAttribute("aria-label", recursos[recurso].titulo);
+  const tabla = n("table", undefined, "table table-hover align-middle mb-0");
+  v.thead = n("thead"); v.tbody = n("tbody"); tabla.append(v.thead, v.tbody); scroll.append(tabla);
+  const pie = n("div", undefined, "inv-pager");
+  v.resumen = n("span", "", "small");
+  v.anterior = boton("Anterior", async () => { if (v.pagina > 0) { v.pagina--; await cargar(v); } });
+  v.siguiente = boton("Siguiente", async () => { if (v.datos && v.pagina + 1 < v.datos.totalPaginas) { v.pagina++; await cargar(v); } });
+  v.exportar = boton("Exportar todos los filtrados", () => exportar(v));
+  [v.anterior, v.siguiente].forEach(b => { b.dataset.gestionado = "si"; });
+  pie.append(v.resumen, v.anterior, v.siguiente, v.exportar);
+  cuerpo.append(v.toolbar,
+    n("p", "V2 requiere expansiones 01/02/03. Productos, precios y ajustes requieren además corte válido y motor activo. Sin activación ni escrituras legacy desde esta pantalla.", "inv-note small"),
+    v.controles, v.mensaje, v.contadores, scroll, pie);
+  if (clave === "stock") cuerpo.append(n("p", "Precio final V2 incluye IGV; no modifica todavía p_venta ni el cálculo comercial legacy. Sin precio, el alta no queda habilitada para venta. Multimedia e historial de movimientos pendientes.", "small text-muted mt-2"));
+  if (clave === "unidades") cuerpo.append(n("p", "Las versiones conservan factores históricos. Administrar presentaciones no habilita todavía conversiones o fracciones nuevas en Compras/Ventas.", "small text-muted mt-2"));
+  if (clave === "existencias" || clave === "lotes") cuerpo.append(n("p", "Disponible no informado no significa cero. Lotes: solo consulta; FEFO, correcciones y bajas pendientes. No se editan saldos.", "small text-muted mt-2"));
+  card.append(cuerpo); pane.append(card); configurar(v); return v;
 }
-function clasificacion(p) {
-  const valor = p.categoria ?? p.idCategoriaProducto;
-  // El legado puede enviar un objeto no documentado; no imprimir [object Object].
-  return typeof valor === "string" || typeof valor === "number" ? String(valor) : desconocido;
+function configurar(v) {
+  v.secuencia++; v.datos = null; v.filtros.clear(); v.controles.replaceChildren();
+  const r = v.recurso, config = recursos[r];
+  v.titulo.textContent = config.titulo;
+  v.nuevo.hidden = !config.permiso || !puede(config.permiso) || !puede(ver);
+  v.exportar.hidden = r !== "productos" || !puede("inv:exportar") || !puede(ver);
+  filtro(v, "q", "Buscar nombre o código");
+  filtro(v, "estado", "Estado", estados, "ACTIVO");
+  if (r === "productos") {
+    [["idCategoria", "Categoría ID"], ["idSubcategoria", "Subcategoría ID"], ["idMarca", "Marca ID"], ["idFamilia", "Familia ID"], ["idAlmacen", "Almacén ID (solo tras corte)"]].forEach(([k, t]) => filtro(v, k, t));
+    filtro(v, "existencias", "Existencias (solo tras corte)", [["", "Todas"], ["SIN_STOCK", "Sin stock"], ["CON_STOCK", "Con stock"], ["SIN_DISPONIBLE", "Sin disponible"]]);
+    filtro(v, "controlVencimiento", "Control de vencimiento", booleanos);
+    filtro(v, "alertaVencimientoDias", "Alerta vencimiento", [["", "Todas"], ["7", "7 días"], ["30", "30 días"]]);
+  }
+  if (["existencias", "lotes", "presentaciones"].includes(r)) filtro(v, "idProducto", "Producto ID");
+  if (["existencias", "lotes"].includes(r)) filtro(v, "idAlmacen", "Almacén ID");
+  if (r === "subcategorias") filtro(v, "idCategoria", "Categoría ID");
+  if (r === "presentaciones") {
+    filtro(v, "idProveedor", "Proveedor ID");
+    filtro(v, "uso", "Uso", [["", "Todos"], ["COMPRA", "Compra"], ["VENTA", "Venta"], ["AMBAS", "Ambas"]]);
+  }
+  if (r === "lotes") {
+    filtro(v, "agotados", "Agotados", booleanos);
+    filtro(v, "estadoVencimiento", "Vencimiento", [["", "Todos"], ...["VENCIDO", "VIGENTE", "PROXIMO_7", "PROXIMO_30"].map(x => [x, x])]);
+    ["desde", "hasta"].forEach(k => { filtro(v, k, k === "desde" ? "Vence desde" : "Vence hasta"); v.filtros.get(k).type = "date"; });
+  }
+  if (["productos", "lotes"].includes(r) && puede("inv:costo:ver")) filtro(v, "incluir", "Costos", [["", "No solicitar"], ["costos", "Incluir costos autorizados"]]);
+  filtro(v, "orden", "Orden", (config.orden || ["nombre"]).flatMap(k => [[`${k},asc`, `${k} ↑`], [`${k},desc`, `${k} ↓`]]), `${(config.orden || ["nombre"])[0]},asc`);
+  v.controles.append(boton("Aplicar búsqueda / filtros", async () => { v.pagina = 0; await cargar(v); }));
+  v.controles.querySelectorAll("input").forEach(el => el.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); v.pagina = 0; cargar(v); }
+  }));
+  v.controles.querySelectorAll("input").forEach(el => el.addEventListener("input", () => {
+    // No exportar ni navegar con criterios escritos aún sin aplicar.
+    v.secuencia++;
+    v.pane.removeAttribute("aria-busy");
+    v.exportar.disabled = true; v.anterior.disabled = true; v.siguiente.disabled = true;
+    v.mensaje.textContent = "Criterios modificados. Aplica los filtros para actualizar resultados y exportación.";
+  }));
+  const fila = n("tr");
+  columnas(r).forEach(([, t]) => fila.append(n("th", t)));
+  fila.append(n("th", "Acciones")); v.thead.replaceChildren(fila);
+  v.tbody.replaceChildren(); v.contadores.textContent = ""; v.resumen.textContent = "";
+  v.anterior.disabled = true; v.siguiente.disabled = true; v.exportar.disabled = true;
 }
-function pares(vista, item) {
-  if (vista.clave === "stock") return [
-    ["Código de barras", texto(item.codigoBarras)], ["Producto", texto(item.nombre)], ["Clasificación", clasificacion(item)],
-    ["Unidad", pendiente], ["Costo", "No disponible sin contrato/permisos"],
-    ["Precio de venta", puede("MAN_PRODUCTO") ? moneda(item.precioVenta ?? item.pVenta) : "Restringido"],
-    ["Stock reportado (legado)", texto(stock(item))], ["Estado administrativo", estadoAdministrativo(item.estado)],
-  ];
-  if (vista.clave === "categorias") return [
-    ["Categoría", texto(item.nCategoriaProducto ?? item.nombre)], ["Descripción", texto(item.descripcion)],
-    ["Categoría superior", pendiente], ["Estado", estadoAdministrativo(item.estado)],
-  ];
-  if (vista.clave === "existencias") return [
-    ["Producto", texto(item.nombre)], ["Stock reportado (legado)", texto(stock(item))],
-    ["Físico", pendiente], ["Disponible para venta", pendiente], ["Mínimo", texto(item.stockMinimo)],
-    ["Máximo", pendiente], ["Disponibilidad", disponibilidad(item)], ["Almacén", pendiente],
-  ];
-  return [
-    ["Producto", texto(item.nombreProducto)], ["Código de lote", texto(item.nLote)], ["Fecha de ingreso", pendiente],
-    ["Vencimiento", texto(item.fVencimiento)], ["Cantidad inicial", pendiente], ["Cantidad restante", texto(item.cantidadActual)],
-    ["Costo unitario", "No disponible sin contrato/permisos"], ["Días restantes", texto(diasRestantes(item.fVencimiento))], ["Estado de vencimiento", vencimiento(item)],
-  ];
-}
-function filtrados(vista) {
-  const lista = datos.get(vista.config.fuente) || [];
-  const valor = clave => vista.filtros.get(clave)?.value ?? "";
-  const busqueda = valor("Buscar").trim().toLocaleLowerCase("es");
-  return lista.filter(item => {
-    const nombre = item.nombre ?? item.nCategoriaProducto ?? item.nombreProducto ?? "";
-    const codigo = item.codigoBarras ?? item.nLote ?? "";
-    if (busqueda && !`${nombre} ${codigo}`.toLocaleLowerCase("es").includes(busqueda)) return false;
-    if (vista.clave === "stock") {
-      const estado = estadoAdministrativo(item.estado);
-      if (valor("Estado") === "activos" && estado === "Inactivo") return false;
-      if (valor("Estado") === "inactivos" && estado !== "Inactivo") return false;
-      if (valor("Categoría") && clasificacion(item) !== valor("Categoría")) return false;
-      if (valor("Disponibilidad") && disponibilidad(item) !== valor("Disponibilidad")) return false;
+async function cargar(v) {
+  if (!v) return;
+  const turno = ++v.secuencia, r = v.recurso, p = parametros(v);
+  v.anterior.disabled = true; v.siguiente.disabled = true; v.exportar.disabled = true;
+  if (!puede(ver)) { v.mensaje.textContent = `Acceso requiere ${ver}.`; return; }
+  v.pane.setAttribute("aria-busy", "true");
+  v.mensaje.textContent = v.datos ? "Actualizando; las filas anteriores aún no corresponden a los nuevos criterios." : "Consultando…";
+  if (!v.datos) {
+    const fila = n("tr"), celda = n("td"); celda.colSpan = columnas(r).length + 1;
+    celda.append(skeleton("tabla", { filas: 6, columnas: columnas(r).length + 1 })); fila.append(celda); v.tbody.replaceChildren(fila);
+  }
+  try {
+    const data = await api("GET", `${base}/${r}?${p}`, undefined, { fresco: true });
+    if (turno !== v.secuencia) return;
+    if (!Array.isArray(data?.items) || !Number.isInteger(data.pagina) || !Number.isInteger(data.totalPaginas) || !Number.isFinite(data.totalElementos) || !data.contadores) throw new Error("Respuesta V2 incompatible.");
+    // Si el conjunto se reduce, consultar la última página válida, no simularla.
+    if (data.totalPaginas > 0 && data.pagina >= data.totalPaginas) { v.pagina = data.totalPaginas - 1; await cargar(v); return; }
+    v.datos = data; v.aplicados = p.toString(); v.pagina = data.pagina;
+    v.mensaje.replaceChildren(); renderizar(v);
+  } catch (e) {
+    if (turno !== v.secuencia) return;
+    v.datos = null; v.aplicados = null; v.tbody.replaceChildren(); v.contadores.textContent = ""; v.resumen.textContent = "";
+    mostrarError(e, v.mensaje);
+  } finally {
+    if (turno === v.secuencia) {
+      v.pane.removeAttribute("aria-busy");
+      v.anterior.disabled = !v.datos || v.pagina <= 0;
+      v.siguiente.disabled = !v.datos || v.pagina + 1 >= v.datos.totalPaginas;
+      v.exportar.disabled = !v.datos;
     }
-    if (vista.clave === "lotes" && valor("Vencimiento")) {
-      const dias = diasRestantes(item.fVencimiento);
-      if (valor("Vencimiento") === "30") return dias !== null && dias >= 0 && dias <= 30;
-      return vencimiento(item) === valor("Vencimiento");
-    }
-    return true;
-  });
+  }
 }
-function renderizar(vista) {
-  if (!vista.config.fuente || !datos.has(vista.config.fuente)) return;
-  const lista = datos.get(vista.config.fuente);
-  if (vista.clave === "stock") {
-    const select = vista.filtros.get("Categoría");
-    const valorAnterior = select.value;
-    while (select.options.length > 1) select.remove(1);
-    [...new Set(lista.map(clasificacion).filter(c => c !== desconocido))].sort().forEach(c => {
-      const op = nodo("option", c);
-      op.value = c;
-      select.append(op);
-    });
-    select.value = [...select.options].some(o => o.value === valorAnterior) ? valorAnterior : "";
-  }
-  if (vista.clave === "lotes") {
-    // Activo requiere estado administrativo no presente en el contrato legado.
-    vista.indicadores[0].textContent = "—";
-    [30, 7, -1].forEach((limite, i) => {
-      vista.indicadores[i + 1].textContent = lista.filter(l => {
-        const dias = diasRestantes(l.fVencimiento);
-        return dias !== null && (limite < 0 ? dias < 0 : dias >= 0 && dias <= limite);
-      }).length;
-      vista.indicadores[i + 1].title = "Conteo de fechas en la lista recibida, sin filtro de actividad/saldo.";
-    });
-  }
-  const resultados = filtrados(vista);
-  vista.tbody.replaceChildren();
-  resultados.forEach(item => {
-    const tr = nodo("tr");
-    if (vista.clave === "stock") {
-      const td = nodo("td");
-      const imagen = nodo("span", "—", "inv-image");
-      imagen.title = "Imagen pendiente de integración multimedia";
-      td.append(imagen);
-      tr.append(td);
-    }
-    pares(vista, item).forEach(([, valor]) => tr.append(nodo("td", valor)));
-    const acciones = nodo("td");
-    acciones.append(boton("Consultar", () => detalle(vista, item)));
-    if (vista.clave === "stock" && puede("MAN_PRODUCTO")) acciones.append(boton("Editar · vista previa", () => formulario(vista, item)));
-    if (vista.clave === "categorias") acciones.append(boton("Editar · vista previa", () => formulario(vista, item)));
-    if (vista.clave === "lotes") acciones.append(boton("Corregir / baja · pendiente", null, true));
-    tr.append(acciones);
-    vista.tbody.append(tr);
+function renderizar(v) {
+  const r = v.recurso, data = v.datos;
+  v.tbody.replaceChildren();
+  data.items.forEach(item => {
+    const fila = n("tr");
+    columnas(r).forEach(([k, , formato]) => fila.append(n("td", formato ? formato(item[k]) : typeof item[k] === "boolean" ? (item[k] ? "Sí" : "No") : texto(item[k]))));
+    const acciones = n("td");
+    acciones.append(boton("Consultar", () => consultar(v, item)));
+    const permisoEditar = r === "productos" ? "inv:producto:editar" : recursos[r].permiso;
+    if (permisoEditar && puede(permisoEditar)) acciones.append(boton(r === "presentaciones" ? "Nueva versión" : "Editar", () => editar(v, item)));
+    if (r === "productos" && puede("inv:precio:modificar")) acciones.append(boton("Precio", () => precio(v, item)));
+    if (r === "productos" && puede("inv:producto:estado") || r === "presentaciones" && puede("inv:presentacion:gestionar")) acciones.append(boton("Cambiar estado", () => cambiarEstado(v, item)));
+    fila.append(acciones); v.tbody.append(fila);
   });
-  if (!resultados.length) tablaMensaje(vista, !lista.length
-    ? (vista.clave === "lotes" ? "No existen lotes registrados en la respuesta recibida. Los vencimientos aparecerán cuando se registren mediante operaciones autorizadas." : "No hay registros en la respuesta recibida.")
-    : "Sin coincidencias en la lista recibida.");
-  vista.resumen.textContent = `${resultados.length} coincidencias de ${lista.length} registros recibidos. Sin total global confirmado.`;
+  if (!data.items.length) {
+    const tr = n("tr"), td = n("td", "Sin resultados.", "text-center text-muted py-4"); td.colSpan = columnas(r).length + 1; tr.append(td); v.tbody.append(tr);
+  }
+  // Contadores del conjunto filtrado completo; no sumar unidades heterogéneas.
+  v.contadores.textContent = `Conjunto filtrado: ${Object.entries(data.contadores).filter(([k]) => r !== "existencias" || k === "total").map(([k, valor]) => `${k}: ${texto(valor)}`).join(" · ")}`;
+  v.resumen.textContent = `${data.totalElementos} resultados · página ${data.totalPaginas ? data.pagina + 1 : 0} de ${data.totalPaginas} · 20 por página`;
+}
+async function exportar(v) {
+  if (!v.datos || v.aplicados !== parametros(v).toString() || !puede(ver) || !puede("inv:exportar")) return;
+  // Instantánea de los criterios efectivamente mostrados, no del DOM/una página.
+  const filtros = v.aplicados;
+  const blob = await api("GET", `${base}/productos/exportacion?${filtros}`, undefined, { fresco: true, respuesta: "blob" });
+  const url = URL.createObjectURL(blob), a = n("a");
+  a.href = url; a.download = "productos.csv"; document.body.append(a); a.click(); a.remove();
+  // El enlace ya inició la descarga; liberar fuera del evento actual.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function abrirModal(titulo, contenido) {
-  if (modal) {
-    modal.instancia.dispose();
-    modal.elemento.remove();
-  }
-  const elemento = nodo("div", undefined, "modal fade");
-  elemento.tabIndex = -1;
-  elemento.id = "inv-modal";
-  elemento.setAttribute("aria-labelledby", "inv-modal-titulo");
-  const dialogo = nodo("div", undefined, "modal-dialog modal-lg modal-dialog-scrollable");
-  const caja = nodo("div", undefined, "modal-content");
-  const encabezado = nodo("div", undefined, "modal-header");
-  const h = nodo("h2", titulo, "modal-title fs-5");
-  h.id = "inv-modal-titulo";
-  const cerrar = boton("Cerrar", null);
-  cerrar.setAttribute("data-bs-dismiss", "modal");
-  encabezado.append(h, cerrar);
-  const cuerpo = nodo("div", undefined, "modal-body");
-  cuerpo.append(contenido);
-  caja.append(encabezado, cuerpo);
-  dialogo.append(caja);
-  elemento.append(dialogo);
-  document.body.append(elemento);
-  const origen = document.activeElement;
-  const instancia = new bootstrap.Modal(elemento);
-  modal = { instancia, elemento };
-  elemento.addEventListener("hidden.bs.modal", () => origen?.isConnected && origen.focus(), { once: true });
+  if (modal) return; // No superponer modales ni descartar formularios abiertos.
+  const el = n("div", undefined, "modal fade"); el.tabIndex = -1;
+  el.setAttribute("aria-labelledby", "inv-modal-titulo");
+  const dialogo = n("div", undefined, "modal-dialog modal-lg modal-dialog-scrollable");
+  const caja = n("div", undefined, "modal-content"), header = n("div", undefined, "modal-header");
+  const h = n("h2", titulo, "modal-title fs-5"); h.id = "inv-modal-titulo";
+  const cerrar = n("button", "Cerrar", "btn btn-outline-secondary btn-sm"); cerrar.type = "button"; cerrar.dataset.bsDismiss = "modal";
+  header.append(h, cerrar);
+  const body = n("div", undefined, "modal-body"); body.append(contenido);
+  caja.append(header, body); dialogo.append(caja); el.append(dialogo); document.body.append(el);
+  const origen = document.activeElement, instancia = new bootstrap.Modal(el);
+  modal = { instancia, el };
+  el.addEventListener("hidden.bs.modal", () => { instancia.dispose(); el.remove(); modal = null; if (origen?.isConnected) origen.focus(); }, { once: true });
   instancia.show();
 }
-function detalle(vista, item) {
-  const contenido = nodo("div");
-  const dl = nodo("dl", undefined, "inv-detail");
-  pares(vista, item).forEach(([campo, valor]) => dl.append(nodo("dt", campo), nodo("dd", valor)));
-  contenido.append(dl);
-  if (vista.clave === "stock" || vista.clave === "existencias") {
-    contenido.append(nodo("h3", "Historial resumido", "fs-6"), aviso("Pendiente de relación estable por ID y contrato de movimientos por producto. No se filtran movimientos por nombre ni se generan registros."));
-    contenido.append(nodo("h3", "Variantes, imágenes y códigos", "fs-6"), aviso("Preparado para variantes, imagen principal y Cloudinary firmado. Biblioteca, etiquetas y lectura de códigos pendientes de contrato. Sin URL externa, fotos ni QR remoto."));
-  }
-  abrirModal(`Consulta · ${vista.config.titulo}`, contenido);
+async function detalleRemoto(r, item) {
+  return ["existencias", "lotes"].includes(r) ? item : api("GET", `${base}/${r}/${encodeURIComponent(item.id)}`, undefined, { fresco: true });
 }
-function formulario(vista, item) {
-  const contenido = nodo("div");
-  contenido.append(aviso("Vista previa no operativa. Campos orientativos sujetos al DTO definitivo. No se enviará ni almacenará información; registro, edición y permisos de escritura pendientes de contrato."));
-  const form = nodo("form");
-  form.addEventListener("submit", e => e.preventDefault());
-  const campos = nodo("fieldset", undefined, "inv-form");
-  campos.disabled = true;
-  campos.append(nodo("legend", item ? "Preparación de edición" : "Preparación de registro", "fs-6"));
-  const conocidos = item ? new Map(pares(vista, item)) : new Map();
-  vista.config.campos.forEach((campo, i) => {
-    const etiqueta = nodo("label", campo);
-    const input = nodo(campo.includes("Motivo") || campo === "Descripción" ? "textarea" : "input", undefined, "form-control");
-    input.id = `inv-campo-${i}`;
-    etiqueta.htmlFor = input.id;
-    input.value = campo === "Nombre" && item ? texto(item.nombre ?? item.nCategoriaProducto) : conocidos.get(campo) ?? "";
-    input.placeholder = pendiente;
-    etiqueta.append(input);
-    campos.append(etiqueta);
+async function consultar(v, item) {
+  const r = v.recurso, data = await detalleRemoto(r, item), dl = n("dl", undefined, "inv-detail");
+  Object.entries(data).forEach(([campo, valor]) => dl.append(n("dt", campo), n("dd", valor && typeof valor === "object" ? JSON.stringify(valor) : texto(valor))));
+  abrirModal(`Consulta · ${recursos[r].titulo}`, dl);
+}
+// Campos declarativos con whitelist: nunca reenviar la proyección del listado.
+const campo = (key, label, tipo = "text", extra = {}) => ({ key, label, tipo, ...extra });
+const ref = (key, label, recurso, required = false) => campo(key, label, "number", { recurso, required, min: 1, step: 1 });
+const decimal = (key, label, step = "0.001", required = false, max = "999999999.999") => campo(key, label, "number", { step, min: 0, max, required });
+const nombre = max => campo("nombre", "Nombre", "text", { required: true, maxLength: max });
+function camposProducto(item) {
+  const campos = [nombre(50), campo("descripcion", "Descripción", "text", { maxLength: 100 }),
+    ref("idCategoria", "Categoría", "categorias", true), ref("idSubcategoria", "Subcategoría", "subcategorias"),
+    ref("idMarca", "Marca", "marcas"), ref("idFamilia", "Familia de variantes", "familias"),
+    campo("codigoComercial", "Código comercial (conserva ceros)", "text", { maxLength: 30 }),
+    decimal("stockMinimo", "Stock mínimo", "0.001", true), decimal("stockMaximo", "Stock máximo (vacío: sin límite)"),
+    campo("controlVencimiento", "Control de vencimiento", "checkbox")];
+  if (!item) {
+    campos.push(ref("idUnidadBase", "Unidad base", "unidades", true), campo("afectoIgv", "Afecto a IGV", "checkbox"));
+    if (puede("inv:precio:modificar")) campos.push(decimal("precioVentaFinal", "Precio final con IGV (opcional)", "0.01", false, "99999999.99"));
+    if (puede("inv:inicial:registrar")) campos.push(
+      { ...decimal("cantidadBase", "Inicial sin lotes: cantidad (opcional)"), min: "0.001" },
+      decimal("costoRealBase", "Inicial: costo explícito", "0.000001", false, "999999999999.999999"));
+  }
+  return campos;
+}
+function camposCatalogo(r) {
+  const max = { familias: 100, categorias: 50, subcategorias: 50, marcas: 50, unidades: 30 }[r];
+  const campos = [nombre(max)];
+  if (["familias", "categorias", "marcas"].includes(r)) campos.push(campo("descripcion", "Descripción", "text", { maxLength: r === "familias" ? 200 : 100 }));
+  if (r === "subcategorias") campos.push(ref("idCategoria", "Categoría", "categorias", true));
+  if (r === "unidades") campos.push(campo("abreviatura", "Abreviatura", "text", { maxLength: 10 }), { ...decimal("pasoCantidad", "Paso de cantidad", "0.001", true), min: "0.001" });
+  campos.push(campo("estado", "Estado", "select", { opciones: estados.slice(0, 2) }));
+  return campos;
+}
+function presentacionCampos() {
+  return [ref("idProducto", "Producto", "productos", true), ref("idUnidadMedida", "Unidad", "unidades", true), nombre(80),
+    { ...decimal("factor", "Factor", "0.001", true), min: "0.001" }, campo("compra", "Uso en compra", "checkbox"), campo("venta", "Uso en venta", "checkbox")];
+}
+function formulario(titulo, campos, valores, enviar) {
+  const form = n("form"), grid = n("div", undefined, "inv-form"), inputs = new Map();
+  const error = n("div"); error.setAttribute("aria-live", "polite");
+  const guardar = n("button", "Guardar", "btn btn-primary mt-3"); guardar.type = "submit";
+  const cerrar = n("p", "El servidor valida referencias, permisos, activación y versiones. Un conflicto requiere consultar de nuevo; no se reintenta con una versión nueva automáticamente.", "inv-note small");
+  campos.forEach(c => {
+    const valor = valores[c.key] ?? (c.key === "estado" ? "ACTIVO" : "");
+    const input = control(grid, c.label, c.opciones, c.tipo === "checkbox" ? "" : valor);
+    if (c.tipo !== "select") input.type = c.tipo;
+    if (c.tipo === "checkbox") { input.className = "form-check-input d-block"; input.checked = valor === true; }
+    ["required", "maxLength", "min", "max", "step", "disabled"].forEach(k => { if (c[k] !== undefined) input[k] = c[k]; });
+    input.name = c.key; inputs.set(c.key, input);
+    if (c.recurso && !c.disabled) agregarBuscador(input.parentElement, input, c.recurso, error);
   });
-  form.append(campos, boton("Guardar · pendiente de backend", null, true));
-  contenido.append(form);
-  abrirModal(`${vista.config.titulo} · ${item ? "Editar" : "Nuevo"}`, contenido);
-}
-async function cargar(vista, fresco = false) {
-  if (!vista || !puede(vista.config.permiso) || !vista.config.fuente) return;
-  const fuente = vista.config.fuente;
-  vista.estado.replaceChildren();
-  if (datos.has(fuente) && !fresco) { renderizar(vista); return; }
-  const hayDatos = datos.has(fuente);
-  vista.pane.setAttribute("aria-busy", "true");
-  if (!hayDatos) {
-    const tr = nodo("tr");
-    const td = nodo("td");
-    td.colSpan = vista.config.columnas.length;
-    td.append(skeleton("tabla", { filas: 6, columnas: vista.config.columnas.length }));
-    tr.append(td);
-    vista.tbody.replaceChildren(tr);
-    vista.indicadores.forEach(kpi => kpi.replaceChildren(skeleton("indicador")));
-  } else {
-    vista.estado.append(nodo("p", "Actualizando; se conservan los últimos datos recibidos.", "small text-muted"));
-  }
-  try {
-    if (!pendientes.has(fuente)) {
-      const solicitud = api("GET", rutas[fuente], undefined, { fresco }).then(respuesta => {
-        if (!Array.isArray(respuesta) || respuesta.some(item => !item || typeof item !== "object" || Array.isArray(item))) {
-          throw new Error("Respuesta incompatible: se esperaba la lista heredada. No se interpretan páginas sin contrato.");
-        }
-        datos.set(fuente, respuesta);
-      }).finally(() => pendientes.delete(fuente));
-      pendientes.set(fuente, solicitud);
+  form.append(cerrar, grid, error, guardar);
+  // Mantener UUID mientras el payload no cambie, también tras fallo de red.
+  let huella, uuid;
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!form.reportValidity() || guardar.disabled) return;
+    const body = {};
+    campos.forEach(c => {
+      const input = inputs.get(c.key);
+      body[c.key] = c.tipo === "checkbox" ? input.checked : input.value === "" ? null : c.tipo === "number" ? Number(input.value) : input.value;
+    });
+    const serial = JSON.stringify(body);
+    if (serial !== huella) { uuid = crypto.randomUUID(); huella = serial; }
+    guardar.disabled = true; guardar.textContent = "Guardando…"; error.replaceChildren();
+    // Bloquear cambios durante el envío y salida por teclado/backdrop.
+    const controles = [...form.querySelectorAll("input,select,button")].map(el => [el, el.disabled]);
+    controles.forEach(([el]) => { el.disabled = true; });
+    const elModal = modal?.el;
+    const impedir = evento => evento.preventDefault();
+    elModal?.addEventListener("hide.bs.modal", impedir);
+    try { await enviar(body, uuid); }
+    catch (ex) {
+      mostrarError(ex, error);
+      if (ex.status === 409) error.append(n("p", "No se aplicó una sustitución legacy. Revisa el conflicto/activación; para una versión obsoleta cierra y vuelve a consultar.", "small"));
+    } finally {
+      elModal?.removeEventListener("hide.bs.modal", impedir);
+      controles.forEach(([el, disabled]) => { el.disabled = disabled; });
+      guardar.disabled = false; guardar.textContent = "Guardar";
     }
-    await pendientes.get(fuente);
-    vista.estado.replaceChildren();
-    // Las vistas ocultas se repintarán al activarse, sin cargar otras fuentes.
-    renderizar(vista);
-  } catch (error) {
-    if (error.status === 401) { location.href = "../login/login.html"; return; }
-    if (error.status === 403) {
-      datos.delete(fuente);
-      tablaMensaje(vista, "Acceso denegado. Los datos anteriores se han retirado.");
-      vista.resumen.textContent = "";
-    } else if (!hayDatos) tablaMensaje(vista, "No se pudo consultar la información.");
-    vista.estado.replaceChildren(estadoDesdeError(error, { mensaje: error.mensaje || error.message, reintentar: () => cargar(vista, true) }));
-  } finally {
-    vista.pane.removeAttribute("aria-busy");
-    // Productos no tiene agregados globales confirmados.
-    if (vista.clave === "stock" || !datos.has(fuente)) vista.indicadores.forEach(kpi => { kpi.textContent = "—"; });
+    // hide durante el envío fue impedido: cerrar solo tras éxito confirmado.
+    if (form.dataset.guardado === "si") modal?.instancia.hide();
+  });
+  abrirModal(titulo, form);
+  return form;
+}
+function agregarBuscador(label, input, recurso, error) {
+  const grupo = n("div", undefined, "mt-2");
+  const q = n("input", undefined, "form-control"); q.type = "search"; q.placeholder = "Buscar referencia por nombre"; q.setAttribute("aria-label", `Buscar ${recurso}`);
+  const select = n("select", undefined, "form-select mt-1"); select.setAttribute("aria-label", `Resultados de ${recurso}`);
+  const info = n("span", "", "small");
+  let pagina = 0, turno = 0, totalPaginas = 0;
+  const prev = boton("←", async () => { if (pagina > 0) { pagina--; await buscar(); } });
+  const next = boton("→", async () => { if (pagina + 1 < totalPaginas) { pagina++; await buscar(); } });
+  [prev, next].forEach(b => { b.dataset.gestionado = "si"; b.disabled = true; });
+  async function buscar() {
+    const actual = ++turno;
+    try {
+      const p = new URLSearchParams({ pagina, tamano: 20, estado: "ACTIVO", q: q.value });
+      const data = await api("GET", `${base}/${recurso}?${p}`, undefined, { fresco: true });
+      if (actual !== turno || !grupo.isConnected) return;
+      select.replaceChildren(n("option", "Seleccionar referencia…"));
+      select.firstChild.value = "";
+      data.items.forEach(item => { const op = n("option", `${item.nombre} · ID ${item.id}`); op.value = item.id; select.append(op); });
+      totalPaginas = data.totalPaginas;
+      info.textContent = `${data.totalElementos} resultados · página ${totalPaginas ? pagina + 1 : 0}/${totalPaginas}`;
+      prev.disabled = pagina === 0; next.disabled = pagina + 1 >= totalPaginas;
+    } catch (e) { mostrarError(e, error); }
   }
+  select.addEventListener("change", () => { if (select.value) input.value = select.value; });
+  q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); pagina = 0; buscar(); } });
+  grupo.append(q, boton("Buscar referencias", async () => { pagina = 0; await buscar(); }), select, prev, next, info);
+  label.append(grupo);
 }
-function activa() {
-  const clave = location.hash.replace("#pane-", "") || "stock";
-  return vistas.get(clave);
+async function refrescar(v, form) {
+  form.dataset.guardado = "si";
+  // Invalidar todas las vistas relacionadas; solo cargar la activa.
+  vistas.forEach(otra => { otra.secuencia++; otra.datos = null; otra.aplicados = null; });
+  await cargar(v);
 }
+async function editar(v, fila) {
+  const r = v.recurso;
+  if (!puede(ver) || !puede(r === "productos" && fila ? "inv:producto:editar" : recursos[r].permiso)) return;
+  const item = fila ? await detalleRemoto(r, fila) : null;
+  const valores = { ...item };
+  if (r === "productos" && item) { valores.stockMinimo = item.minimo; valores.stockMaximo = item.maximo; }
+  const campos = r === "productos" ? camposProducto(item) : r === "presentaciones" ? presentacionCampos() : camposCatalogo(r);
+  if (r === "presentaciones" && item) campos.forEach(c => { if (["idProducto", "idUnidadMedida"].includes(c.key)) c.disabled = true; });
+  const form = formulario(`${item ? r === "presentaciones" ? "Nueva versión" : "Editar" : "Registrar"} · ${recursos[r].titulo}`, campos, valores, async (body, uuid) => {
+    if (r === "productos") {
+      if (item) body.versionEsperada = item.version;
+      else {
+        if (body.precioVentaFinal === null) delete body.precioVentaFinal;
+        if (body.cantidadBase != null || body.costoRealBase != null) {
+          if (body.cantidadBase == null || body.costoRealBase == null) throw new Error("Inicial requiere cantidad positiva y costo explícito.");
+          body.inicial = { cantidadBase: body.cantidadBase, costoRealBase: body.costoRealBase };
+        }
+        delete body.cantidadBase; delete body.costoRealBase;
+      }
+    }
+    const ruta = `${base}/${r}${item ? `/${encodeURIComponent(item.id)}${r === "presentaciones" ? "/versiones" : ""}` : ""}`;
+    await api(item && r !== "presentaciones" ? "PATCH" : "POST", ruta, body,
+      { headers: r === "productos" && !item ? { "Idempotency-Key": uuid } : {} });
+    await refrescar(v, form);
+  });
+}
+async function precio(v, fila) {
+  const item = await detalleRemoto("productos", fila);
+  const form = formulario("Precio final con IGV · habilitación comercial", [decimal("precioVentaFinal", "Precio final con IGV", "0.01", true, "99999999.99")], item, async (body, uuid) => {
+    await api("POST", `${base}/productos/${encodeURIComponent(item.id)}/precios`, { ...body, versionEsperada: item.version }, { headers: { "Idempotency-Key": uuid } });
+    await refrescar(v, form);
+  });
+}
+async function cambiarEstado(v, fila) {
+  const r = v.recurso, item = await detalleRemoto(r, fila);
+  const form = formulario("Cambio de estado administrativo", [campo("estado", "Estado", "select", { opciones: estados.slice(0, 2) })], item, async body => {
+    if (r === "productos") body.versionEsperada = item.version;
+    await api("PATCH", `${base}/${r}/${encodeURIComponent(item.id)}/estado`, body);
+    await refrescar(v, form);
+  });
+}
+function ajuste(v) {
+  const form = formulario("Ajuste con motivo · solo almacén operativo configurado", [
+    ref("idProducto", "Producto (sin lotes; almacén resuelto por el servidor)", "productos", true),
+    campo("signo", "Movimiento", "select", { opciones: [["+", "Entrada"], ["-", "Salida"]] }),
+    { ...decimal("cantidadBase", "Cantidad del movimiento", "any", true), min: "0.000001" },
+    campo("motivo", "Motivo obligatorio", "text", { required: true, maxLength: 200 }),
+  ], {}, async (body, uuid) => {
+    // El comando usa almacén operativo configurado; no acepta almacén del cliente.
+    await api("POST", `${base}/ajustes`, body, { headers: { "Idempotency-Key": uuid } });
+    await refrescar(v, form);
+  });
+}
+function activa() { return vistas.get(location.hash.replace("#pane-", "") || "stock"); }
 async function iniciar() {
   try {
-    const sesion = await obtenerSesion();
-    permisos = sesion.permisos || [];
-    Object.keys(configuracion).forEach(clave => vistas.set(clave, crearVista(clave)));
+    permisos = (await obtenerSesion()).permisos || [];
+    vistas.set("stock", crearVista("stock", "productos"));
+    vistas.set("categorias", crearVista("categorias", "categorias", ["categorias", "subcategorias", "familias"]));
+    vistas.set("marcas", crearVista("marcas", "marcas"));
+    vistas.set("unidades", crearVista("unidades", "unidades", ["unidades", "presentaciones"]));
+    vistas.set("existencias", crearVista("existencias", "existencias"));
+    vistas.set("lotes", crearVista("lotes", "lotes"));
     window.addEventListener("hashchange", () => cargar(activa()));
-    document.getElementById("inv-actualizar").addEventListener("click", async event => {
-      event.currentTarget.disabled = true;
-      try { await cargar(activa(), true); }
-      finally { document.getElementById("inv-actualizar").disabled = false; }
-    });
+    document.getElementById("inv-actualizar").addEventListener("click", () => cargar(activa()));
     await cargar(activa());
-  } catch (error) {
-    if (error.status === 401) location.href = "../login/login.html";
-    else document.querySelector("main").append(estadoDesdeError(error, { reintentar: () => location.reload() }));
-  }
+  } catch (e) { mostrarError(e, document.querySelector("main")); }
 }
-document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+else iniciar();
