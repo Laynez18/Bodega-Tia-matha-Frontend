@@ -1,10 +1,34 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
-Actualización: **2026-12-04 · BOD-UI-07**. Implementación visual finalizada; pendiente aceptación humana integral.
+Actualización: **2026-12-04 · BOD-INV-03-F**. Nuevo Inventario implementado en presentación/lecturas heredadas; nuevo modelo bloqueado por contrato backend, validación humana pendiente.
+
+## Última intervención vigente — BOD-INV-03-F
+
+**IMPLEMENTADO en interfaz y consultas heredadas; integración nueva BLOQUEADA por contrato. No CERRADO.**
+
+- Seis secciones: Productos, Categorías, Marcas, Unidades y presentaciones, Existencias, Lotes y vencimientos. Rojo local claro/oscuro; no cambia paleta global.
+- GET heredados productos/categorías/lotes por pestaña y permiso; búsqueda/filtros locales declarados, consulta de detalle, actualización fresca conservando datos y skeleton de tabla/indicadores. Productos/Existencias comparten lectura. Sin requests de Kardex al abrir Inventario.
+- No hay API nueva ni escrituras: alta/edición, nuevos catálogos, ajustes, variantes/multimedia/códigos e historial preparados/no operativos. Costos no expuestos; precios requieren permiso heredado `MAN_PRODUCTO`. Stock legado no equivale a físico/disponible.
+- Paginación remota de 20, exportación completa, indicadores globales y nuevos campos/permisos **pendientes de contrato**, con controles pendientes/deshabilitados; no persistencia ni registros simulados.
+- Kardex retirado de navegación de Inventario; implementación preservada en `inventario/kardex.js` para Reportes. Mantenimiento conservado hasta reemplazos CRUD funcionales/validados. INV-F-07/09 de Reportes continúan abiertos.
+- Archivos: `inventario/inventario.html`, `inventario.js`, nuevo `inventario.css` y `kardex.js`; sidebar, registro de paneles y manifiesto público; skeleton inicial compartido adaptado solo a Inventario; documentación existente actualizada. Se conserva la modificación documental preexistente de este archivo.
+- Comprobaciones mínimas: sintaxis ES modules/imports y recursos locales/manifiesto. Sin navegador ni backend real, suite general, build, commit, push o despliegue.
+- **Siguiente acción:** checklist manual BOD-INV-03-F en `docs/modules/inventario/PLAN_IMPLEMENTACION.md`, recibir contrato backend definitivo y conectar únicamente capacidades confirmadas. BOD-UI-07 sigue pendiente de aceptación humana; permisos/Créditos y demás bloqueos históricos no resueltos.
+
+El punto de recuperación y apartados siguientes son **antecedentes anteriores a BOD-INV-03-F**; sus referencias a última intervención/árbol limpio/archivos pendientes no describen esta entrega.
+
+## Punto de recuperación para /clean
+
+- **Preparación actual exclusivamente documental:** sin nueva auditoría, modificación funcional, build o prueba general.
+- **Git comprobado al iniciar esta preparación:** árbol limpio, sin diferencias; rama `master`. HEAD **`72a62a8cf004362b3baa5ccfda42489b2ebceec5`**, mensaje `versión 0.1`. Su diff incluye BOD-UI-07 y trabajo documental/Inventario previo: ya están versionados, no reconstruirlos ni volver a implementarlos.
+- El commit se encontró existente; **no fue creado por el agente en esta preparación**. `git status --branch` muestra `master...origin/master` sin divergencia respecto a referencias locales; no se consultó la red y esto no certifica el estado actual del remoto.
+- **Push y despliegue actuales: no verificados.** El agente no ejecutó commit, push ni despliegue. Las confirmaciones históricas de Railway no certifican esta revisión.
+- Esta actualización deja únicamente `docs/ESTADO_PROYECTO.md` pendiente de commit documental. No hay nuevas instrucciones para AGENTS, entradas de índice ni decisiones aprobadas sin registrar; se conservan los documentos existentes.
+- **Próxima intervención recomendada:** validación humana de BOD-UI-07 con el checklist único, registrar aceptación/observaciones y corregir solo regresiones visuales autorizadas. Los problemas funcionales de Permisos/Reportes requieren alcance y autorización propios.
 
 ## Última intervención
 
-**BOD-UI-07 — Sistema visual integral: IMPLEMENTADO, no CERRADO.** Sin commit, push ni despliegue.
+**BOD-UI-07 — Sistema visual integral: IMPLEMENTADO, no CERRADO.** Trabajo incluido en el commit observado arriba; push/despliegue no comprobados. La aceptación humana continúa pendiente.
 
 - **Completadas en código las ocho etapas:** fundamentos → login → shell → componentes → piloto Roles → módulos operativos → Inicio/Reportes → responsive. Parcial únicamente la validación integral, no una etapa de rediseño por implementar.
 - Compacta predeterminada (sidebar224/header52/control34/fila38/cuerpo14/padding16/gap12/título22/KPI26), táctil >=44, temas claro/oscuro y aliases `dark`/`oscuro`; sin selector, preferencias nuevas ni zoom global.
@@ -21,7 +45,7 @@ Actualización: **2026-12-04 · BOD-UI-07**. Implementación visual finalizada; 
 1. Leer [PRUEBAS_VISUALES.md](frontend/PRUEBAS_VISUALES.md): resultados ya realizados y **único checklist manual pendiente**. No reauditar ni repetir la implementación/158 observaciones salvo que se modifique código o aparezca una regresión.
 2. Responsable revisa visualmente datos/formularios reales en entorno autorizado, ambos temas, teclado, zoom real200 y táctil físico. Falta medir comparativamente meta≈80 % y aceptar arte/presentación. No quedan funcionalidades futuras de Inventario autorizadas aquí.
 3. Si hay observaciones, corregir solo regresiones visuales delimitadas; no resolver bloqueos funcionales preexistentes sin autorización específica.
-4. **Preparado técnicamente para revisión de commit**, no autorizado a ejecutarlo. El árbol contiene trabajo previo BOD-DOC/INV, archivos sin seguimiento y traslado de documentación de seguridad: conservarlo. No usar checkout/reset/limpieza para “aislar” UI-07.
+4. **Implementación ya versionada en `72a62a8`** junto con trabajo BOD-DOC/INV y el traslado documental. La advertencia anterior sobre archivos sin seguimiento describía la entrega previa, no el estado comprobado ahora. Solo queda esta actualización documental para revisión de commit; no autorizado a ejecutarlo.
 5. Commit y despliegue requieren autorización posterior explícita; aceptación visual no equivale a despliegue.
 
 Detalle de ejecución en [PLAN_MEJORA_VISUAL.md](frontend/PLAN_MEJORA_VISUAL.md#ejecución-bod-ui-07), valores definitivos en [ESTANDARES_UI.md](frontend/ESTANDARES_UI.md). Evidencia temporal y limitaciones guardadas en el checklist para no depender de esta sesión.
@@ -94,8 +118,8 @@ Estados normalizados a partir de evidencia disponible, no cierres retroactivos.
 | BOD-PER-02 — inventario frontend de permisos | DIAGNOSTICADO | Discrepancia Créditos; fuentes backend citadas no disponibles aquí |
 | BOD-INV-01-F — auditoría frontend Inventario | DIAGNOSTICADO | 22 hallazgos estáticos; sin implementación ni validación real |
 | BOD-INV-02-F — seguridad y preparación | IMPLEMENTADO (solo INV-F-01/02) | Contrato/nueva interfaz pendientes; aceptación manual pendiente |
-| BOD-UI-05 — propuesta visual del login | DIAGNOSTICADO | Composición, arte y copy pendientes de aprobación; sin implementación |
-| BOD-UI-06 — plan maestro visual | DIAGNOSTICADO | Fundamentos/componentes/fases propuestos; sin cambios funcionales |
+| BOD-UI-05 — propuesta visual del login | DIAGNOSTICADO (antecedente) | Propuesta después aprobada e implementada mediante BOD-UI-07 |
+| BOD-UI-06 — plan maestro visual | DIAGNOSTICADO (antecedente) | Decisiones principales después aprobadas e implementadas mediante BOD-UI-07 |
 | BOD-UI-07 — sistema visual integral | IMPLEMENTADO | Ocho etapas de código completadas; checklist humano pendiente, no CERRADO |
 
 **Caja fue aprobada funcional y visualmente por el responsable en una intervención anterior**, según la instrucción actual. No equivale a certificación exhaustiva. No se conoce qué versión/operaciones de BOD-CAJA-04 cubrió esa aprobación; por ello no se eliminan sus pendientes específicos.

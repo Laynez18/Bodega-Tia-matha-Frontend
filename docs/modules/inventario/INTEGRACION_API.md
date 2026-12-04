@@ -1,6 +1,19 @@
 # Integración observada y pendiente — Inventario
 
-Actualización BOD-INV-02-F · 2026-12-04. Fuente: **código frontend**, no contrato backend. Estado de sincronización: **pendiente de contrato definitivo**. INV-F-01/02 corregidas en cliente; nueva interfaz no implementada. No se hicieron solicitudes HTTP reales.
+Actualización BOD-INV-03-F · 2026-12-04. Fuente: **código frontend**, no contrato backend. Estado de sincronización: **pendiente de contrato definitivo**. Interfaz nueva preparada, lecturas heredadas reutilizadas. No se hicieron solicitudes HTTP reales.
+
+## Integración vigente BOD-INV-03-F
+
+- Solo `GET /api/productos`, `/api/categorias` y `/api/lotes`, sin parámetros nuevos y exigiendo arrays de objetos. Se usa `api` central y sesión compartida, sin cambios de cookies/CSRF.
+- Productos/Existencias/Lotes requieren `INV_STOCK`; Categorías, `MAN_CATEGORIA`. Marcas/Unidades son preparación visual bajo acceso de Inventario (`INV_STOCK`), sin requests ni permisos de escritura nuevos. Precio de venta limitado a `MAN_PRODUCTO` o `*`, según lectura heredada de Mantenimiento; costos siempre pendientes de matriz/DTO.
+- Activación por hash, fuente deduplicada productos/existencias y actualización explícita `{ fresco: true }`. Primera carga con skeleton estructural; actualización conserva filas y muestra aviso. 403 retira datos previos de la vista; 401 redirige al login.
+- `stock`/`stockActual` se presentan como **stock reportado legado**, no físico ni disponible. Si ambos existen y difieren se muestra desconocido. Cantidades ausentes no se sustituyen por cero.
+- Búsqueda y clasificación/disponibilidad/estado son **filtros locales de la lista recibida**, no parámetros backend ni prueba de consulta global. Inactivos reconocidos excluidos inicialmente; estados ausentes se identifican como no informados. Sin listado paginado supuesto.
+- Páginas de 20, totales/indicadores globales y exportación de todos los filtrados siguen pendientes: no se descarga un CSV parcial ni se simula paginación local. Subcategoría/marca/almacén deshabilitados sin contrato.
+- Consulta de detalle usa exclusivamente campos de la fila cargada. Historial por ID, ajustes, CRUD, variantes, imágenes, códigos, stock por almacén y corrección/baja de lotes no conectados. Formularios deshabilitados, sin request ni almacenamiento local.
+- Kardex conservado como función exportada en `inventario/kardex.js` (GET heredado con `INV_KARDEX`); no se invoca en Inventario ni está integrado en Reportes.
+
+Las tablas y observaciones siguientes conservan la evidencia histórica BOD-INV-01/02; no describen el ciclo de carga nuevo.
 
 ## Solicitudes propias de Inventario
 

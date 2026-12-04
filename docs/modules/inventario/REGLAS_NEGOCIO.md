@@ -2,11 +2,13 @@
 
 BOD-INV-02-F · 2026-12-04. **Reglas de interfaz aprobadas por el responsable**, no sustituyen reglas de negocio ni contrato backend. Solo INV-F-01/02 están implementadas en esta intervención.
 
+**Actualización BOD-INV-03-F:** autorizado e implementado el rediseño visual de seis secciones con lecturas heredadas. Se autoriza retirar Kardex de la navegación de Inventario conservando su código para Reportes. Mantenimiento no se retira hasta contar con reemplazos operativos. No se aprueban DTO, permisos nuevos ni reglas de stock/costos por esta autorización. Formularios nuevos preparados pero no operativos; detalle de límites en [INTERFAZ.md](INTERFAZ.md).
+
 ## Organización aprobada
 
 - Gestión de productos y categorías exclusiva de Inventario como destino. No retirar su acceso en Mantenimiento hasta contar con sustitutos operativos y validados.
 - Secciones destino: productos y variantes comerciales; categorías y subcategorías; marcas; unidades de medida; existencias y ajustes; lotes y vencimientos.
-- Kardex se trasladará a Reportes conservando datos y funcionalidad. No se elimina de Inventario prematuramente.
+- Kardex se trasladará a Reportes conservando datos y funcionalidad; BOD-INV-03-F retira el acceso de Inventario, no su implementación ni sus datos.
 - Mantener diseño actual, componentes compartidos y operación compacta/adaptable; análisis detallado en Reportes.
 
 ## Consulta y operaciones

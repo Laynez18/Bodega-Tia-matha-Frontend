@@ -140,7 +140,15 @@ export function skeleton(tipo = "informacion", { filas = 4, columnas = 4 } = {})
 export function skeletonContenido(url = location.href) {
   const destino = new URL(url, location.href);
   const vista = elemento("div", "ui-skeleton-vista");
-  if (destino.pathname.startsWith("/inicio/") || destino.pathname.startsWith("/reportes/") && destino.hash === "#pane-resumen") {
+  if (destino.pathname === "/inventario/inventario.html") {
+    const panel = destino.hash.slice(1) || "pane-stock";
+    const columnas = {
+      "pane-stock": 10, "pane-categorias": 5, "pane-marcas": 3,
+      "pane-unidades": 5, "pane-existencias": 9, "pane-lotes": 10,
+    };
+    if (panel === "pane-stock" || panel === "pane-lotes") vista.append(skeleton("tarjetas", { columnas: 4 }));
+    vista.append(skeleton("tabla", { filas: 6, columnas: columnas[panel] || 10 }));
+  } else if (destino.pathname.startsWith("/inicio/") || destino.pathname.startsWith("/reportes/") && destino.hash === "#pane-resumen") {
     vista.append(skeleton("tarjetas"), skeleton("grafico"));
   } else if (destino.pathname.startsWith("/caja/") && (!destino.hash || destino.hash === "#pane-apertura")) {
     vista.append(skeleton("tarjetas", { columnas: 3 }), skeleton("formulario", { filas: 4 }));

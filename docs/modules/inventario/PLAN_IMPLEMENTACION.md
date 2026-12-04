@@ -1,5 +1,28 @@
 # Plan incremental — Inventario
 
+## BOD-INV-03-F — entrega actual · 2026-12-04
+
+**IMPLEMENTADO: interfaz y lecturas heredadas. BLOQUEADO: integración del modelo nuevo por contrato backend.** Sin nueva auditoría ni planificación. La autorización del responsable amplía el alcance anterior únicamente según la solicitud BOD-INV-03-F.
+
+- Seis vistas, rojo local claro/oscuro, filtros locales declarados, detalle de filas reales, alertas de vencimientos y carga por pestaña/permiso con skeleton estructural. Productos/Existencias comparten datos; actualización fresca conserva filas. No se agregan escrituras ni endpoints.
+- Formularios preparados y deshabilitados; campos desconocidos identificados. Sin costos expuestos, edición de saldo, filas ficticias ni guardado local. Paginación remota de 20/exportación completa/indicadores globales pendientes, no simulados.
+- Mantenimiento se conserva al no existir reemplazo CRUD operativo. Kardex retirado de navegación, código preservado en `inventario/kardex.js`; Reportes no modificado.
+- Archivos: Inventario HTML/JS/CSS y Kardex; cambios acotados en sidebar, registro de paneles y manifiesto público. `skeletonContenido` adapta únicamente la ruta Inventario a tarjetas y columnas de la sección activa, sin cambiar la barrera de sesión. Contrato y límites actuales en [INTEGRACION_API.md](INTEGRACION_API.md).
+- Verificación mínima: sintaxis de los cuatro ES modules afectados y manifiesto, imports relativos, recursos HTML y correspondencia de enlaces/paneles. Sin navegador, API real, escrituras, suite general ni build. No certifica integración funcional.
+- Sin commit, push ni despliegue.
+
+### Checklist manual BOD-INV-03-F
+
+1. Reiniciar servidor estático; abrir seis secciones mediante pestaña y enlace directo, en ambos temas, escritorio/móvil, teclado y zoom 200 %. Confirmar scroll de tablas, acciones accesibles y rojo sin azul decorativo.
+2. Con usuarios autorizados `INV_STOCK`, `MAN_CATEGORIA`, `MAN_PRODUCTO` y `*`, comprobar accesos y precio; sin permisos, ninguna consulta/acción del panel. Costos no visibles. No enviar cambios reales.
+3. Revisar red: solo fuente activa, sin GET de Kardex ni marcas/unidades; Productos/Existencias reutilizan lectura; Actualizar solicita datos frescos y conserva filas. Error de red mantiene contenido; 403 lo retira; 401 vuelve a login.
+4. Probar respuesta vacía, incompatible, campos faltantes, `stock`/`stockActual` distintos, cero y textos hostiles en entorno controlado. No deben aparecer ceros fabricados, HTML ejecutado ni falsas vigencias.
+5. Comprobar búsqueda/filtros locales, inactivos ocultos y desconocidos identificados; selección de categoría conservada tras refresco. Indicadores globales, filtros sin contrato, paginación/exportación y Guardar permanecen pendientes.
+6. Consultar producto/lote real y vistas previas de alta/edición/catálogos/ajuste: sin persistencia ni solicitudes de escritura; no editar saldo. Revisar vencimientos hoy/7/30 días, vencidos y fechas inválidas; vacío de lotes informativo.
+7. Confirmar Mantenimiento conservado, sin Kardex en navegación de Inventario; Reportes mantiene sus pendientes conocidos (INV-F-07/09), no usar su CSV como evidencia.
+
+---
+
 BOD-INV-02-F · 2026-12-04. Solo fase 0 autorizada funcionalmente. Las demás fases son planificación, no autorización de código, contratos o despliegue.
 
 ## Fases y dependencias

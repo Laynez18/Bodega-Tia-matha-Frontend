@@ -1,8 +1,14 @@
 # Interfaz destino — Inventario
 
-BOD-INV-02-F · 2026-12-04 · **APROBADO como lineamiento; NO IMPLEMENTADO**.
+BOD-INV-03-F · 2026-12-04 · **IMPLEMENTADO en presentación y consultas heredadas; integración nueva BLOQUEADA por contrato**. Validación humana pendiente.
 
-No es un rediseño ejecutado. Stock/Lotes/Kardex y accesos de Mantenimiento se conservan; únicamente cambian renderizado seguro y protección de categorías. Reglas en [REGLAS_NEGOCIO.md](REGLAS_NEGOCIO.md); brechas originales en [AUDITORIA.md](AUDITORIA.md).
+Rediseño ejecutado en `inventario.html`, `inventario.js` e `inventario.css`. Seis secciones: Productos (conserva hash `pane-stock`), Categorías, Marcas, Unidades y presentaciones, Existencias, Lotes y vencimientos. Estilos rojos locales, superficies neutras, dos temas, tablas desplazables sin ocultación de acciones. No se modifica la paleta global.
+
+Consultas heredadas conectadas: productos, categorías y lotes, solo al activar una sección y con su permiso existente. Búsqueda/filtros explícitamente locales sobre la lista recibida, consulta de detalle y actualización fresca conservando contenido. Productos y Existencias reutilizan la misma lectura. Stock legado ambiguo se distingue de físico/disponible; datos ausentes no se convierten en cero. Costos no expuestos; precios requieren `MAN_PRODUCTO`. Alertas de fechas de lotes a 7/30 días, inclusivas y sobre registros recibidos; lote activo sigue sin indicador confirmado.
+
+Formularios de alta/edición, catálogos nuevos, variantes/multimedia y ajustes son **vistas previas no operativas**, con campos/guardado deshabilitados y aviso de integración pendiente. No hay escrituras ni persistencia local. Indicadores globales de productos, páginas remotas de 20 y exportación completa no se simulan: controles pendientes/deshabilitados. Skeleton de tabla con columnas reales e indicadores durante la primera carga; detalle/formulario sin solicitud no introducen skeleton ni retraso artificial.
+
+Mantenimiento conserva sus accesos porque todavía no existen reemplazos de escritura funcionales/validados. Kardex sale de navegación de Inventario y queda conservado en `inventario/kardex.js`, sin importación ni autoejecución. No se integra aún en Reportes ni se corrige su CSV ficticio. El resto del documento describe el destino aprobado, no capacidades backend actuales.
 
 ## Estructura preparada
 
@@ -17,7 +23,7 @@ Conservar marco de navegación, Bootstrap, temas, tipografía y tarjetas/tablas 
 | Existencias y ajustes | Físico/disponible, alertas y consulta por ámbito acordado | Stock no editable; formulario de ajuste con motivo obligatorio, confirmación y resultado servidor |
 | Lotes y vencimientos | Consulta de lotes, cantidades y alertas de fechas | Fechas ausentes/inválidas no deben aparentar vigencia; umbrales y reglas pendientes |
 
-Kardex completo será consultable en Reportes tras validar navegación, permisos y equivalencia de información. Conservar accesos actuales hasta ese momento; no copiar dos implementaciones nuevas.
+Kardex completo será consultable en Reportes tras validar navegación, permisos y equivalencia de información. BOD-INV-03-F autoriza retirar su acceso en Inventario conservando la implementación; no hay destino nuevo operativo certificado.
 
 ## Productos: jerarquía de consulta
 

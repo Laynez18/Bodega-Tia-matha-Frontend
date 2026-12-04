@@ -2,7 +2,7 @@
 
 Consolidación BOD-DOC-01-F · 2026-12-04. Documentación, no certificación del sistema.
 
-Actualización focalizada: BOD-INV-02-F · 2026-12-04 · correcciones INV-F-01/02 implementadas; nueva interfaz documentada, pendiente de contrato/implementación.
+Actualización focalizada: BOD-INV-03-F · 2026-12-04 · seis vistas de Inventario implementadas con lecturas heredadas; nuevo modelo/CRUD/paginación/exportación pendientes de contrato. Checklist manual en el plan existente.
 
 BOD-UI-07 · 2026-12-04: BOD-UI-05/06 aprobados e implementados en ocho etapas visuales. **IMPLEMENTADO, pendiente aceptación humana**; sin commit/push/despliegue. Consultar el checklist único antes de cerrar.
 

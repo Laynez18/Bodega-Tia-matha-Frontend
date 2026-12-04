@@ -12,7 +12,11 @@ export const rutas = {
     "pane-clientes": "MAN_CLIENTE", "pane-proveedores": "MAN_PROVEEDOR", "pane-categorias": "MAN_CATEGORIA",
   } },
   "/compras/compras.html": { paneles: { "pane-ordenes-compra": "COM_REGISTRAR", "pane-proveedores": "MAN_PROVEEDOR" } },
-  "/inventario/inventario.html": { paneles: { "pane-stock": "INV_STOCK", "pane-lotes": "INV_STOCK", "pane-kardex": "INV_KARDEX" } },
+  "/inventario/inventario.html": { paneles: {
+    "pane-stock": "INV_STOCK", "pane-categorias": "MAN_CATEGORIA",
+    "pane-marcas": "INV_STOCK", "pane-unidades": "INV_STOCK",
+    "pane-existencias": "INV_STOCK", "pane-lotes": "INV_STOCK",
+  } },
   "/ventas/ventas.html": { paneles: { "pane-ventas-dia": "VEN_REGISTRAR", "pane-comprobantes": "VEN_REGISTRAR" } },
   "/creditos/creditos.html": { paneles: { "pane-ctas": "CRE_REGISTRAR", "pane-cobros": "CRE_COBRAR" } },
   "/caja/caja.html": { paneles: {
