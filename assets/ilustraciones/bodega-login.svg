@@ -3,10 +3,10 @@
   <ellipse cx="400" cy="535" rx="307" ry="22" fill="#78828D" opacity=".14"/>
   <path d="M118 506V181a18 18 0 0 1 18-18h528a18 18 0 0 1 18 18v325" fill="#E8DCC9"/>
   <path d="M118 181a18 18 0 0 1 18-18h528a18 18 0 0 1 18 18v49H118z" fill="#D5C5AC"/>
-  <rect x="145" y="122" width="510" height="61" rx="10" fill="#B71C1C"/>
+   <rect x="145" y="122" width="510" height="61" rx="10" fill="#B91C32"/>
   <path d="M165 144h180M165 159h113" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity=".28"/>
   <path d="M114 213h572l29 63H85z" fill="#F8F5EF"/>
-  <path d="m114 213-29 63h90l20-63zm164 0-10 63h89l2-63zm164 0 4 63h90l-13-63zm163 0 21 63h89l-29-63z" fill="#B71C1C"/>
+   <path d="m114 213-29 63h90l20-63zm164 0-10 63h89l2-63zm164 0 4 63h90l-13-63zm163 0 21 63h89l-29-63z" fill="#B91C32"/>
   <path d="M85 276h90v17c0 12-20 22-45 22s-45-10-45-22zm183 0h89v17c0 12-20 22-45 22s-44-10-44-22zm178 0h90v17c0 12-20 22-45 22s-45-10-45-22zm180 0h89v17c0 12-20 22-45 22s-44-10-44-22z" fill="#941717"/>
   <path d="M175 276h93v17c0 12-20 22-46 22s-47-10-47-22zm182 0h89v17c0 12-20 22-45 22s-44-10-44-22zm179 0h90v17c0 12-20 22-45 22s-45-10-45-22z" fill="#E5E1D9"/>
   <rect x="153" y="327" width="316" height="172" rx="6" fill="#465A67"/>
@@ -23,7 +23,7 @@
     <path d="M177 405h20v36h-20zm30 0h20v36h-20zm30 0h20v36h-20z"/>
     <rect x="287" y="399" width="44" height="42" rx="4"/><rect x="341" y="399" width="44" height="42" rx="4"/>
   </g>
-  <g fill="#0D6EFD">
+   <g fill="#B91C32">
     <rect x="400" y="403" width="21" height="38" rx="5"/><rect x="430" y="403" width="21" height="38" rx="5"/>
   </g>
   <path d="M164 463h91v30h-91zm108 0h70v30h-70zm88 0h91v30h-91z" fill="#C2B49D"/>
@@ -40,7 +40,7 @@
   <path d="m309 414 5-23h29l5 23" fill="#495F70"/>
   <rect x="319" y="395" width="19" height="12" rx="2" fill="#A8C6A2"/>
   <path d="M78 513v-82m0 32c-28-2-43-18-42-41 24 2 41 18 42 41zm2-11c1-27 17-45 41-46 0 25-15 44-41 46z" fill="#6C8C65" stroke="#6C8C65" stroke-width="7" stroke-linecap="round"/>
-  <path d="M52 487h53l-9 39H61z" fill="#B71C1C"/>
+   <path d="M52 487h53l-9 39H61z" fill="#B91C32"/>
   <rect x="687" y="456" width="51" height="68" rx="5" fill="#DDBA90"/>
   <path d="M700 474h25m-25 14h25m-25 14h25" stroke="#B3A58F" stroke-width="4" stroke-linecap="round"/>
 </svg>

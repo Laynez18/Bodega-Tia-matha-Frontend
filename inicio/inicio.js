@@ -1,4 +1,5 @@
 import { api, obtenerSesion } from "../login/login.js";
+import { skeleton, cubrirConSkeleton, estadoDesdeError } from "../assets/componentes-ui.js";
 
 let graficoVentas = null;
 let chartRango = 7;
@@ -14,6 +15,8 @@ async function obtenerFechas() {
 }
 
 async function cargarKPIs() {
+  const indicadores = ["kpi-ventas-hoy", "kpi-productos-stock", "kpi-creditos"];
+  indicadores.forEach(id => document.getElementById(id)?.replaceChildren(skeleton("indicador")));
   try {
     const hoy = new Date().toISOString().split("T")[0];
     const [ventasHoyResp, productosResp, ventasResp] = await Promise.all([
@@ -47,11 +50,16 @@ async function cargarKPIs() {
     if (elCreditosCambio) elCreditosCambio.innerHTML =
       '<i class="bi bi-person-circle"></i> <span>' + creditosPendientes.length + " cliente(s)</span>";
   } catch (err) {
+    indicadores.forEach(id => { const el = document.getElementById(id); if (el) { el.textContent = "—"; el.title = "No se pudo consultar el indicador."; } });
     console.error("Error cargando KPIs:", err);
   }
 }
 
 async function cargarGrafico() {
+  const canvas = document.getElementById("graficoVentas");
+  const contenedor = canvas.parentElement;
+  contenedor.querySelector("[data-chart-estado]")?.remove();
+  const retirarCarga = graficoVentas ? () => {} : cubrirConSkeleton(contenedor, "grafico");
   try {
     const { inicio, fin } = await obtenerFechas();
     const ventasPorDia = (await api("GET", `/api/reportes/ventas/por-dia?fechaInicio=${inicio}&fechaFin=${fin}`)) || [];
@@ -79,6 +87,7 @@ async function cargarGrafico() {
     const ctx = document.getElementById("graficoVentas").getContext("2d");
     if (graficoVentas) {
       graficoVentas.destroy();
+      graficoVentas = null;
     }
 
     graficoVentas = new Chart(ctx, {
@@ -114,8 +123,22 @@ async function cargarGrafico() {
         }
       }
     });
+    if (!ventasPorDia.length) {
+      const mensaje = document.createElement("p");
+      mensaje.dataset.chartEstado = "";
+      mensaje.className = "ui-chart-aviso";
+      mensaje.textContent = "No hay ventas registradas en el rango consultado.";
+      contenedor.append(mensaje);
+    }
   } catch (err) {
+    const mensaje = document.createElement("p");
+    mensaje.dataset.chartEstado = "";
+    mensaje.className = "ui-chart-aviso";
+    mensaje.textContent = graficoVentas ? "No se pudo actualizar. Se conserva el gráfico anterior." : "No se pudo consultar el gráfico de ventas.";
+    contenedor.append(mensaje);
     console.error("Error cargando gráfico:", err);
+  } finally {
+    retirarCarga();
   }
 }
 
@@ -131,13 +154,17 @@ new MutationObserver(() => {
 }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 async function cargarProductosTop() {
+  const lista = document.getElementById("lista-productos-top");
+  const carga = document.createElement("li");
+  carga.className = "list-group-item";
+  carga.append(skeleton("lista"));
+  if (lista && !lista.children.length) lista.append(carga);
   try {
     const productos = (await api("GET", "/api/productos")) || [];
     const top = productos
       .sort((a, b) => (b.stock || 0) - (a.stock || 0))
       .slice(0, 5);
 
-    const lista = document.getElementById("lista-productos-top");
     if (!lista) return;
     lista.innerHTML = "";
 
@@ -149,16 +176,29 @@ async function cargarProductosTop() {
     top.forEach((p, i) => {
       const li = document.createElement("li");
       li.className = "list-group-item d-flex justify-content-between align-items-center py-2";
-      li.innerHTML =
-        "<div>" +
-        "<div>" + (p.nombre || "") + "</div>" +
-        "<small class='text-muted'>" + (p.codigo || "") + "</small>" +
-        "</div>" +
-        "<span class='badge " + (i === 0 ? "badge-rojo" : "badge-gris") + " rounded-pill'>" + (p.stock || 0) + "</span>";
+      const descripcion = document.createElement("div");
+      const nombre = document.createElement("div");
+      nombre.textContent = p.nombre || "";
+      const codigo = document.createElement("small");
+      codigo.className = "text-muted";
+      codigo.textContent = p.codigo || "";
+      descripcion.append(nombre, codigo);
+      const stock = document.createElement("span");
+      stock.className = "badge badge-gris rounded-pill";
+      stock.textContent = p.stock ?? "No informado";
+      li.append(descripcion, stock);
       lista.appendChild(li);
     });
   } catch (err) {
+    if (lista) {
+      const li = document.createElement("li");
+      li.className = "list-group-item";
+      li.append(estadoDesdeError(err));
+      lista.replaceChildren(li);
+    }
     console.error("Error cargando productos top:", err);
+  } finally {
+    carga.remove();
   }
 }
 

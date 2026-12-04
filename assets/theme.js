@@ -1,3 +1,23 @@
+// Identidad compartida: también en documentos heredados y en el marco.
+const uiMarcaURL = new URL("marca/isotipo.svg", document.currentScript.src).href;
+let uiFavicon = document.querySelector('link[rel="icon"]');
+if (!uiFavicon) {
+  uiFavicon = document.createElement("link");
+  uiFavicon.rel = "icon";
+  document.head.append(uiFavicon);
+}
+uiFavicon.type = "image/svg+xml";
+uiFavicon.href = uiMarcaURL;
+document.title = document.title.replace(/Mini Market/g, "Bodega Tía Martha");
+const uiMenuTitulo = document.getElementById("menuMovilLabel");
+if (uiMenuTitulo) {
+  const isotipo = document.createElement("img");
+  isotipo.src = uiMarcaURL;
+  isotipo.className = "ui-marca-icono me-2";
+  isotipo.alt = "";
+  uiMenuTitulo.replaceChildren(isotipo, document.createTextNode("Bodega Tía Martha"));
+}
+
 document.querySelectorAll("[data-theme-option]").forEach(function (b) {
   b.addEventListener("click", function () {
     setTema(b.getAttribute("data-theme-option"));

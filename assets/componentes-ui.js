@@ -54,7 +54,7 @@ export function toast(mensaje, { tipo = "informacion", duracion = 5000 } = {}) {
 }
 
 /** Devuelve un nodo; el llamador decide dónde montarlo y cuándo retirarlo. */
-export function skeleton(tipo = "informacion", { filas = 4, columnas = 4 } = {}) {
+export function skeleton(tipo = "informacion", { filas = 6, columnas = 4 } = {}) {
   const nodo = elemento("div", "ui-skeleton");
   nodo.setAttribute("role", "status");
   nodo.setAttribute("aria-busy", "true");
@@ -66,7 +66,12 @@ export function skeleton(tipo = "informacion", { filas = 4, columnas = 4 } = {})
   if (tipo === "navegacion") {
     nodo.classList.add("ui-skeleton-navegacion");
     const logo = elemento("div", "ui-skeleton-menu-fila ui-skeleton-logo");
-    logo.append(elemento("span", "ui-skeleton-linea ui-skeleton-icono"), linea());
+    const marca = elemento("img", "ui-marca-icono");
+    marca.src = "/assets/marca/isotipo.svg";
+    marca.alt = "";
+    marca.width = 32;
+    marca.height = 32;
+    logo.append(marca, linea());
     contenido.append(logo);
     for (let i = 0; i < 9; i++) {
       const opcion = elemento("div", "ui-skeleton-menu-fila");
@@ -80,6 +85,17 @@ export function skeleton(tipo = "informacion", { filas = 4, columnas = 4 } = {})
     for (let i = 0; i < 5; i++) {
       const fila = elemento("div", "ui-skeleton-menu-fila");
       fila.append(elemento("span", "ui-skeleton-linea ui-skeleton-icono"), linea());
+      contenido.append(fila);
+    }
+  } else if (tipo === "comparacion") {
+    nodo.classList.add("ui-skeleton-comparacion");
+    for (let i = 0; i < 2; i++) {
+      const fila = elemento("div", "ui-skeleton-menu-fila");
+      const etiqueta = linea(), barra = linea(), valor = linea();
+      etiqueta.style.width = "72px";
+      barra.style.flex = "1";
+      valor.style.width = "100px";
+      fila.append(etiqueta, barra, valor);
       contenido.append(fila);
     }
   } else if (tipo === "grafico") {
@@ -124,13 +140,23 @@ export function skeleton(tipo = "informacion", { filas = 4, columnas = 4 } = {})
       campo.append(etiqueta, entrada);
       contenido.append(campo);
     }
+  } else if (tipo === "indicador") {
+    nodo.classList.add("ui-skeleton-indicador");
+    const etiqueta = linea(), valor = linea();
+    etiqueta.style.width = "65%";
+    valor.style.width = "45%";
+    valor.style.height = "var(--ui-kpi-size)";
+    contenido.append(etiqueta, valor);
   } else {
-    const total = tipo === "indicador" ? 2 : cantidad(filas);
+    // Detalle: pares etiqueta/valor, no cuatro líneas genéricas.
+    nodo.classList.add("ui-skeleton-detalle");
+    const total = cantidad(filas);
     for (let i = 0; i < total; i++) {
-      const barra = linea();
-      barra.style.width = i % 2 ? "90%" : "60%";
-      if (tipo === "formulario" && i % 2) barra.style.height = "2.4rem";
-      contenido.append(barra);
+      const campo = elemento("div", "ui-skeleton-dato");
+      const etiqueta = linea(), valor = linea();
+      etiqueta.style.width = "60%";
+      campo.append(etiqueta, valor);
+      contenido.append(campo);
     }
   }
   nodo.append(contenido);
@@ -148,12 +174,22 @@ export function skeletonContenido(url = location.href) {
     };
     if (panel === "pane-stock" || panel === "pane-lotes") vista.append(skeleton("tarjetas", { columnas: 4 }));
     vista.append(skeleton("tabla", { filas: 6, columnas: columnas[panel] || 10 }));
-  } else if (destino.pathname.startsWith("/inicio/") || destino.pathname.startsWith("/reportes/") && destino.hash === "#pane-resumen") {
-    vista.append(skeleton("tarjetas"), skeleton("grafico"));
+  } else if (destino.pathname.startsWith("/inicio/")) {
+    vista.append(skeleton("tarjetas", { columnas: 4 }), skeleton("grafico"), skeleton("lista"));
+  } else if (destino.pathname.startsWith("/reportes/") && (!destino.hash || destino.hash === "#pane-resumen")) {
+    vista.append(skeleton("comparacion"), skeleton("tarjetas", { columnas: 4 }),
+      skeleton("tabla", { filas: 5, columnas: 5 }), skeleton("tabla", { filas: 5, columnas: 6 }));
+  } else if (destino.pathname === "/seguridad/roles.html") {
+    vista.append(skeleton("tabla", { filas: 6, columnas: 5 }));
   } else if (destino.pathname.startsWith("/caja/") && (!destino.hash || destino.hash === "#pane-apertura")) {
     vista.append(skeleton("tarjetas", { columnas: 3 }), skeleton("formulario", { filas: 4 }));
   } else {
-    vista.append(skeleton("tabla", { filas: 6, columnas: 6 }));
+    const panel = destino.pathname === location.pathname
+      ? document.getElementById(destino.hash.slice(1)) || document.querySelector("main .tab-pane.active") || document.querySelector("main")
+      : null;
+    const cabeceras = panel?.querySelector("table thead tr")?.cells;
+    const columnas = cabeceras ? [...cabeceras].reduce((total, celda) => total + celda.colSpan, 0) : 6;
+    vista.append(skeleton("tabla", { filas: 6, columnas }));
   }
   return vista;
 }
@@ -217,9 +253,20 @@ export function estadoInterfaz(tipo, { titulo, mensaje, reintentar } = {}) {
   }
   return nodo;
 }
+const tablasConsultadas = new WeakSet();
 /** Skeleton válido dentro de tbody; la limpieza solo retira su propia fila. */
 export function mostrarSkeletonTabla(tbody) {
   if (!tbody) return () => {};
+  // En actualizaciones con filas reales, conservar el contenido hasta la respuesta.
+  const tieneDatos = tablasConsultadas.has(tbody) && [...tbody.rows].some(fila => fila.cells.length > 1);
+  if (tieneDatos) {
+    const anterior = tbody.getAttribute("aria-busy");
+    tbody.setAttribute("aria-busy", "true");
+    return () => {
+      if (anterior === null) tbody.removeAttribute("aria-busy");
+      else tbody.setAttribute("aria-busy", anterior);
+    };
+  }
   const cabeceras = tbody.closest("table")?.tHead?.rows[0]?.cells || [];
   const columnas = Math.max(1, [...cabeceras].reduce((total, celda) => total + celda.colSpan, 0));
   const fila = document.createElement("tr");
@@ -228,7 +275,10 @@ export function mostrarSkeletonTabla(tbody) {
   celda.append(skeleton("tabla", { columnas }));
   fila.append(celda);
   tbody.replaceChildren(fila);
-  return () => fila.remove();
+  return () => {
+    fila.remove();
+    if ([...tbody.rows].some(fila => fila.cells.length > 1)) tablasConsultadas.add(tbody);
+  };
 }
 
 export function estadoDesdeError(error, opciones) {

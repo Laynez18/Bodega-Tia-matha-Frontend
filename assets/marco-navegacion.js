@@ -17,6 +17,14 @@ export function crearMarcoNavegacion(estadoSesion) {
   menu.setAttribute("data-bs-target", "#menuMovil");
   const marca = document.createElement("strong");
   marca.textContent = "Bodega Tía Martha";
+  marca.className = "ui-marca";
+  const isotipo = document.createElement("img");
+  isotipo.src = "/assets/marca/isotipo.svg";
+  isotipo.className = "ui-marca-icono";
+  isotipo.width = 32;
+  isotipo.height = 32;
+  isotipo.alt = "";
+  marca.prepend(isotipo);
   const usuario = document.createElement("span");
   usuario.setAttribute("data-usuario-nombre", "");
   encabezado.append(menu, marca, usuario);

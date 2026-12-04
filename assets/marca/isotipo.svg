@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="titulo">
+  <title id="titulo">Bodega Tía Martha</title>
+  <rect width="128" height="128" rx="24" fill="#B91C32"/>
+  <g fill="#fff">
+    <path d="M32 30h64l8 22H24z"/>
+    <path d="M24 56h16v4a8 8 0 0 1-16 0zm21 0h16v4a8 8 0 0 1-16 0zm22 0h16v4a8 8 0 0 1-16 0zm21 0h16v4a8 8 0 0 1-16 0z"/>
+    <path fill-rule="evenodd" d="M30 73h68v27H30zm9 6v14h25V79zm37 0v21h13V79z"/>
+    <rect x="26" y="100" width="76" height="5" rx="2"/>
+  </g>
+</svg>

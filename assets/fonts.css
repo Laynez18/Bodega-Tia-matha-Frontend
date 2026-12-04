@@ -6,9 +6,9 @@
    para que las variables estén disponibles.
    ============================================ */
 
-/* Descarga Poppins desde Google Fonts
+/* Descarga Inter desde Google Fonts
    (pesos: 400 normal, 500 medium, 600 semibold, 700 bold) */
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 
 /* ============================================
    VARIABLES DE TIPOGRAFÍA
@@ -16,5 +16,5 @@
    themes.css y global.css las consumen vía var().
    ============================================ */
 :root {
-  --font-primary: "Poppins", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  --font-primary: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }

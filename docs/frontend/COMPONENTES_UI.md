@@ -1,5 +1,15 @@
 # Componentes UI compartidos — BOD-UI-001
 
+## Contrato vigente BOD-UI-08
+
+- Construido sobre UI-07; tokens/temas y medidas permanentes en [ESTANDARES_UI.md](ESTANDARES_UI.md). Inter, primario carmín, secundario/edición neutros, destructivo semántico; hover/active/focus/disabled/loading conservados. Bootstrap Icons sin dependencia nueva.
+- Botón estándar 40, compacto 34, campos 42, filas 44, táctil >=44; ambos temas consumen el mismo componente. Sidebar neutral, selección suave y marca compartida `assets/marca/isotipo.svg`.
+- `skeleton("informacion")` representa pares etiqueta/valor; indicador representa etiqueta/valor numérico; `comparacion` dibuja dos barras horizontales; tabla usa columnas de la cabecera y seis filas predeterminadas. Contenido inicial: Roles 5 columnas, Inicio indicadores/gráfico/lista, Resumen Reportes comparación/indicadores/tablas, Inventario conserva su estructura nueva. En otros paneles del documento actual se deriva el número de columnas del encabezado existente.
+- `mostrarSkeletonTabla` conserva filas **ya consultadas** durante actualización mediante `aria-busy`; la primera carga reemplaza ejemplos HTML. No introduce temporizadores ni cambia requests. `cubrirConSkeleton` se utiliza en gráfico inicial, no sobre un gráfico válido al actualizar.
+- Inicio/Reportes muestran skeletons en sus indicadores consultados, sin cero ficticio durante carga/error; Caja del Dashboard se identifica como indicador no integrado. Comparación Reportes representa totales reales ya obtenidos, sin nuevas rutas.
+- Favicon declarativo en documentos y recurso único reutilizado en login/shell/menú/cargas. No integra PWA ni cambia autenticación/navegación.
+- Verificación de sintaxis/imports/recursos y contraste aritmético dirigido; **sin navegador ni backend real**. Checklist vigente en [PRUEBAS_VISUALES.md](PRUEBAS_VISUALES.md); resultados siguientes son históricos.
+
 > Alcance actualizado en BOD-DOC-01-F: el ciclo de navegación persistente descrito aquí aplica a la demostración pública y a sus componentes. La administración usa documentos completos desde BOD-SEG-001; véase [NAVEGACION.md](NAVEGACION.md). Las pruebas de este informe son históricas y no se repitieron en la consolidación. Caja documenta una adopción posterior en [su implementación](../modules/caja/IMPLEMENTACION_FRONTEND.md).
 
 > **Reserva BOD-UI-06:** el código actual añade un shell persistente (`assets/marco-navegacion.js`, invocado por el guard) con cada módulo en su propio documento iframe. La descripción anterior y NAVEGACION reflejan el antecedente, no toda la estructura actual. Persistencia del shell no conserva formularios al cambiar documento. No se modifica navegación aquí; conciliación requerida antes de intervenir el marco. [Plan maestro](PLAN_MEJORA_VISUAL.md).

@@ -1,4 +1,24 @@
-# BOD-UI-07 — Checklist único de validación visual
+# Checklist único de validación visual — BOD-UI-08
+
+## BOD-UI-08 · 2026-12-04
+
+**IMPLEMENTADO; EN VALIDACIÓN humana. No CERRADO.** Sin commit, push ni despliegue. No se repitió auditoría/suite de UI-07.
+
+Comprobaciones mínimas: sintaxis JS/imports, recursos e IDs de HTML afectados, manifiesto público y revisión de diferencias; contraste aritmético dirigido de primario/hover/activo/selección y semánticos de ambos temas. El secundario oficial sobre crema/superficie queda por debajo de 4.5:1; se aplica tinta accesible #706963 a ayudas pequeñas/pestañas/cabeceras. No hay pruebas de navegador, API real ni certificación integral.
+
+### Checklist manual vigente
+
+- [ ] Reiniciar servidor estático. Ver isotipo/favicons en login, shell, menú móvil y carga; aceptar arte y nombre Bodega Tía Martha. Comprobar Inter y fallback sin conexión a Google Fonts.
+- [ ] Roles piloto: ambos temas, tabla, alta/edición, modal, foco, validación y estado de acciones, sin escrituras reales no autorizadas. Edición neutral, acción principal carmín, eliminación semántica.
+- [ ] Recorrer los módulos existentes (Caja solo compatibilidad e Inventario con sus seis vistas preservadas). Revisar tabla, filtros, paginación, mensajes y datos largos en 375/768/1440, zoom 200 % y táctil físico; sin acciones ocultas ni overflow general.
+- [ ] Revisar hover/active/focus/disabled/loading y contraste real sobre cada superficie; targets táctiles >=44. Revisar especialmente ayudas, formularios y botones dentro de filas.
+- [ ] Navegar entre módulos y hashes/Atrás/Adelante: shell permanece visible, tema sincroniza padre/iframe y selección lateral es suave. Confirmar sesión/permisos sin cambiar el flujo existente.
+- [ ] Inicio: carga inicial con indicadores/gráfico/lista, errores sin ceros ficticios, Caja marcada no integrada y ranking rotulado según stock. Ver rango y cambio de tema sin nueva consulta por cambio cromático.
+- [ ] Reportes: comparación Ventas/Compras coincide con totales de consulta real, con etiquetas/importes legibles en ambos temas. Vacío/error no genera series ficticias; al actualizar tablas se conservan filas consultadas hasta recibir respuesta.
+- [ ] No usar exportaciones heredadas basadas en `MOCK_DATA` como evidencia real. Bloqueos de CSV y navegación Kardex, Permisos y contrato de Inventario continúan fuera del alcance visual.
+- [ ] Responsable registra aceptación/observaciones; commit y despliegue requieren autorización separada.
+
+## Evidencia histórica BOD-UI-07 (no repetida ni aplicable como aprobación de UI-08)
 
 Fecha: 2026-12-04 · **IMPLEMENTADO; aceptación humana pendiente. No CERRADO.**
 Despliegue: no realizado. Este documento distingue comprobación dirigida local de validación integral con datos/usuarios reales.

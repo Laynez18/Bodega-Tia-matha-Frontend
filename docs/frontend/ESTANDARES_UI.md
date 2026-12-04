@@ -1,8 +1,14 @@
 # Estándares UI
 
-Reglas permanentes y sistema visual implementado en **BOD-UI-07 · 2026-12-04**. Aceptación humana y validación integral pendientes; no CERRADO.
+**Contrato visual permanente BOD-UI-08 · 2026-12-04**, consolidado sobre BOD-UI-07. IMPLEMENTADO; aceptación visual humana pendiente, no CERRADO. No modifica contratos ni reglas de negocio.
 
-La aprobación BOD-UI-07 sustituye los valores provisionales BOD-UI-06. Compacta predeterminada sin selector ni nueva preferencia. Tokens: `themes.css`; geometría/base: `global.css`; helpers/shell: `componentes-ui.css`; aliases y clases legacy: `style-modular.css`. Las vistas usan `html.ui-visual`. [Ejecución y límites](PLAN_MEJORA_VISUAL.md#ejecución-bod-ui-07).
+BOD-UI-08 sustituye paleta, tipografía y medidas de BOD-UI-07 sin reconstruir archivos. Tokens/temas: `assets/themes.css`; familia: `fonts.css`; base: `global.css`; helpers/shell: `componentes-ui.css`; aliases legacy: `style-modular.css`. Las vistas usan `html.ui-visual`. No crear paletas locales, preferencias de densidad nuevas ni otro framework.
+
+## Identidad permanente
+
+Nombre **Bodega Tía Martha**. Isotipo original `assets/marca/isotipo.svg`: tienda con toldo, silueta blanca sobre carmín, vector cuadrado escalable sin scripts, fuentes ni referencias externas. Se reutiliza en login, sidebar, encabezado persistente, menú móvil, favicon y cargas; incluido en manifiesto público. Es recurso reutilizable para documentos y futuras aplicaciones/PWA, **no una PWA instalada ni un service worker**.
+
+Distribución orientativa 70-20-10: predominio de superficies neutras, estructura discreta y acentos de marca. Sidebar neutral, selección suave con texto de marca e indicador lateral; no grandes superficies rojas. Mantener Bootstrap Icons: migrar a Lucide no aporta beneficio compatible sin tocar consumidores existentes.
 
 ## Presentación y estilos compartidos
 
@@ -45,57 +51,61 @@ Separar pruebas simuladas, integración real, aprobación humana y despliegue. L
 
 <a id="sistema-visual-propuesto--bod-ui-06"></a>
 
-## Sistema visual implementado — BOD-UI-07
+## Sistema visual vigente — BOD-UI-08
 
 ### Densidad y métricas
 
-Interpretar “80 % de la interfaz actual” como **huella espacial aproximada del bloque operativo**, no escala de texto ni promesa de 20 % menos en cada dimensión. Comparar la misma tarea, datos, viewport, tema y zoom 100 %. Meta orientativa: altura ocupada por encabezado/herramientas/filas cercana al 80 % del registro de referencia, con tolerancia de 5 puntos porcentuales; si accesibilidad lo impide, prevalece accesibilidad.
+La antigua meta espacial ≈80 % de UI-07 queda como antecedente, no criterio de reducción adicional en UI-08. Priorizar legibilidad, ejecución compacta y tamaños táctiles; no perseguir porcentajes mediante texto pequeño ni recortar contenido.
 
 Sin `zoom`, `transform: scale()` ni reducción de raíz como atajo. Raíz 16 px y cuerpo 14 px; el usuario conserva zoom propio. Tokens con sufijos `normal`/`compact`, aliases efectivos y muestra normal estática en galería mediante `data-ui-density="normal"`:
 
 | Magnitud / token efectivo | Normal | Compacta predeterminada | Táctil / excepción |
 |---|---:|---:|---|
-| `--ui-control-h` (input/select/botón) | 40 px | 34 px | mínimo 44 px; login 48 px |
-| `--ui-row-h` (fila simple de referencia) | 48 px | 38 px | mínimo 44 px; crecer por contenido |
+| `--ui-control-h` (botón estándar) | 40 px | 40 px | mínimo 44 px |
+| `--ui-button-compact` (`btn-sm`) | 34 px | 34 px | mínimo 44 px |
+| `--ui-field-h` (input/select) | 42 px | 42 px | mínimo 44 px; login 44 px |
+| `--ui-row-h` (fila simple de referencia) | 48 px | 44 px | mínimo 44 px; crecer por contenido |
 | `--ui-header-h` (encabezado común mínimo) | 64 px | 52 px | crecer si envuelve |
 | `--ui-page-pad` (contenido escritorio) | 24 px | 16 px | 16 px |
 | `--ui-card-pad` | 16 px | 16 px | 16 px |
 | `--ui-group-gap` | 16 px | 12 px | 12–16 px |
 | Separación de grid por `--ui-group-gap` | 16 px | 12 px | 12 px |
 | `--ui-sidebar-w` | 240 px | 224 px | offcanvas 280 px, máximo `100vw - 32px` |
-| Pestaña / acción mínima (`--ui-control-h`) | 40 px | 34 px | mínimo 44 px |
-| Título de módulo (`--ui-title-size`) | 24 px | 22 px | crecimiento natural |
-| Indicador/total (`--ui-kpi-size`) | 28 px | 26 px | crecimiento natural |
+| Pestaña / acción mínima (`--ui-control-h`) | 40 px | 40 px | mínimo 44 px |
+| Título de módulo (`--ui-title-size`) | 24 px | 24 px | crecimiento natural |
+| Indicador/total (`--ui-kpi-size`) | 32 px | 28 px | crecimiento natural |
 
-Perfil compacto aprobado como predeterminado. Normal solo como muestra explícita, sin selector. `pointer: coarse` y anchos menores de 576 px elevan controles/acciones a 44 px; fila crece con botones o texto multilínea, no se recorta para alcanzar 38 px.
+Perfil compacto operativo predeterminado. Normal solo como muestra explícita, sin selector. `pointer: coarse` y anchos menores de 576 px elevan controles/acciones a 44 px; fila crece con botones o texto multilínea.
 
 ### Tipografía y espaciado
 
-Conservar **Poppins** y fallback actual, sin otra descarga. Cuerpo/tablas/labels/botones de escritorio 14 px; ayuda/badge/metadatos 13 px; controles móviles 16 px; sección/modal 16 px/600; módulo 22 px/600 compacto (24 normal); total monetario/KPI 26 px/600 (28 normal). Peso 400 cuerpo, 500 label/acción, 600 encabezado.
+**Inter**, con `system-ui`, `-apple-system`, Segoe UI y sans-serif como alternativas; sustituye la descarga previa de Poppins, no añade una segunda familia. Cuerpo/botones/formularios 14 px; tablas 13–14 px; ayuda 13 px; etiquetas/badges 12 px; sección/modal 18 px; tarjeta 14–16 px; módulo 24 px; KPI 28–32 px. Iconos 20 px y secundarios 16 px. Controles móviles 16 px para evitar zoom automático. Pesos 400/500/600, sin jerarquía basada únicamente en tamaño.
 
 Interlineado de cuerpo 1.5 y título 1.25; números con cifras tabulares y alineación derecha. No usar mayúsculas sostenidas, color rojo ni gran tamaño como única jerarquía. La escala no obliga a hacer diminutas etiquetas o abreviar datos financieros.
 
-Espaciado **4 / 8 / 12 / 16 / 20 / 24 / 32 px** mediante `--ui-space-*`; labels 4 px, separación compacta/grid 12 px, paneles 16 px. No cambiar rem para simular densidad.
+Espaciado **4 / 8 / 12 / 16 / 24 / 32 / 48 px** mediante `--ui-space-*`; el alias legado `--ui-space-5` apunta a 24 px. Labels 4 px, separación compacta/grid 12 px, paneles 16 px. No cambiar rem para simular densidad.
 
-Excepciones justificadas: [login BOD-UI-05](PROPUESTA_LOGIN.md) conserva propuesta de controles 48 px, formulario 400 px y composición 55/45; mensaje de marca puede llegar a 32–40 px. No trasladar esa escala promocional a módulos operativos.
+Login conserva formulario 400 px y composición 55/45; controles ahora 44 px, título de acceso 24 px. Mensaje comercial puede llegar a 40 px sin trasladar esa escala a los módulos operativos.
 
 ### Paleta y semántica implementadas
 
-Identidad aprobada: **rojo comercial #B71C1C** y **azul operativo #0D6EFD**. Referencias semánticas: éxito #198754, advertencia #B45309, error #B91C1C, información #0369A1. Variantes de tinta más oscuras sobre fondos suaves, y más claras en oscuro, para contraste; no se cambian significados de negocio. Un origen en `themes.css`, un mapeo Bootstrap y aliases legacy, sin colisiones de raíz en `style-modular.css`.
+**Carmín único #B91C32**, hover #991B2E, activo #88172A y texto blanco, en ambos temas. Azul solo para información semántica o series analíticas diferenciadas, nunca primario operativo. Un origen en `themes.css`, mapeo Bootstrap y aliases legacy; Inventario ya consume los mismos tokens sin paleta paralela.
 
 | Rol | Claro: texto/acento y fondo | Oscuro: texto/acento y fondo |
 |---|---|---|
-| Primario / hover | `#0d6efd` / `#0a58ca` | `#6ea8fe` / `#9ec5fe` |
-| Texto sobre botón primario | `#ffffff` | `#0f1216` (no blanco sobre azul claro) |
-| Marca/nav (`--color-brand`) | fondo `#B71C1C`, texto `#ffffff` | mismo rojo comercial; activo azul #0a58ca y blanco |
-| Secundario neutro | texto `#495057`, superficie `#f1f3f5` | texto `#c2c9d1`, superficie `#242b35` |
-| Fondo/panel | `#ffffff` / `#ffffff` | `#0f1216` / `#1a1f27` |
-| Texto principal / ayuda | `#212529` / `#59636e` | `#e9ecef` / `#abb5c1` |
-| Divisor / borde de control | `#d8dee5` / `#78828d` | `#394350` / `#7c8795` |
-| Éxito: texto/fondo suave | `#146c43` / `#d1e7dd` | `#75b798` / `#102d21` |
-| Advertencia: texto/fondo suave | `#92400e` / `#fff3cd` | `#ffda6a` / `#332701` |
-| Error: texto/fondo suave | `#991b1b` / `#fce8e8` | `#f3a6ad` / `#321419` |
-| Información: texto/fondo suave | `#075985` / `#e0f2fe` | `#7dd3fc` / `#082c34` |
+| Primario / hover / activo | `#B91C32` / `#991B2E` / `#88172A` | iguales; texto `#FFFFFF` |
+| Selección suave / texto seleccionado | `#FCE8EB` / `#B91C32` | `#49232B` / `#FDA4AF` |
+| Acento | `#B91C32` | `#FB7185` |
+| Secundario neutral / superficie | `#57534E` / `#F5F5F4` | `#D6D3D1` / `#2C2C30` |
+| Fondo / panel | `#FAF7F2` / `#FFFFFF` | `#18181B` / `#242426` |
+| Texto principal / secundario oficial | `#292524` / `#78716C` | `#F5F5F4` / `#A8A29E` |
+| Divisor / borde identificador de control | `#E7E5E4` / `#8C8580` | `#3B3B3E` / `#85817E` |
+| Éxito: texto/fondo suave | `#166534` / `#DCFCE7` | `#86EFAC` / `#173524` |
+| Advertencia: texto/fondo suave | `#92400E` / `#FEF3C7` | `#FCD34D` / `#3D2E16` |
+| Error: texto/fondo suave | `#991B1B` / `#FEE2E2` | `#FCA5A5` / `#432323` |
+| Información: texto/fondo suave | `#1D4ED8` / `#DBEAFE` | `#93C5FD` / `#1E304B` |
+
+Contraste dirigido: el secundario oficial #78716C queda en 4.40–4.49:1 sobre superficie secundaria/crema; conservarlo como referencia, pero usar `--color-text-muted: #706963` en ayudas pequeñas, placeholders, cabeceras de tabla y pestañas sobre esas superficies (5.05:1 sobre crema). No usar bordes decorativos débiles como único identificador de controles. Cálculo de colores planos, no certificación de la cascada renderizada.
 
 No asignar “verde = activo” a todos los dominios: estado administrativo, disponibilidad, financiero y vencimiento son conceptos distintos; acompañar color con texto preciso e icono cuando ayude. Inactivo neutral no significa error; pendiente/advertencia no significa fallo.
 
@@ -123,6 +133,6 @@ Separar borde decorativo de borde identificador del control. Objetivos de verifi
 
 ## Aceptación pendiente
 
-Principios/medidas aprobados e implementados. Revisión dirigida de Chrome con datos locales simulados; no certifica transacciones, usuarios reales o todos los formularios. Checklist único: [PRUEBAS_VISUALES.md](PRUEBAS_VISUALES.md). Medición comparativa real de la meta 80 %, zoom 200 % y aceptación humana integral pendientes.
+UI-08: comprobaciones técnicas mínimas, sin navegador ni backend real. Las pruebas Chrome de UI-07 son históricas y no certifican esta revisión. Checklist único actualizado: [PRUEBAS_VISUALES.md](PRUEBAS_VISUALES.md). Aceptación visual, zoom 200 %, táctil y flujo real pendientes.
 
 El cumplimiento del 80 % no justifica reducir áreas táctiles, descartar información, ocultar errores ni eliminar confirmaciones financieras. Medición de contraste en colores planos no sustituye revisión de la cascada real. Plan y prioridades en [PLAN_MEJORA_VISUAL.md](PLAN_MEJORA_VISUAL.md).

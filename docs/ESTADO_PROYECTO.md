@@ -1,6 +1,20 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
-Actualización: **2026-12-04 · BOD-INV-03-F**. Nuevo Inventario implementado en presentación/lecturas heredadas; nuevo modelo bloqueado por contrato backend, validación humana pendiente.
+Actualización: **2026-12-04 · BOD-UI-08**. Design System consolidado sobre UI-07: **IMPLEMENTADO**, pendiente validación humana; no CERRADO.
+
+## Última intervención vigente — BOD-UI-08
+
+- Identidad permanente Bodega Tía Martha y nuevo isotipo SVG local: login, sidebar, encabezado/menú móvil, favicon y cargas. Recurso escalable reutilizable para documentos/futura PWA; no se implementó PWA.
+- Paleta oficial carmín única, neutros crema/blanco y oscuro, semánticos por tema; sidebar predominantemente neutral con selección suave. Inter y medidas 24/18/14/13/12, KPI28–32, botón40/compacto34/campo42/fila44/táctil44. Tokens centralizados sin nueva estructura/framework.
+- Roles piloto visual; extensión mediante CSS compartido y favicon en vistas existentes. Caja solo compatibilidad, sin reconstrucción ni cambios a su JS. Inventario conserva seis secciones BOD-INV-03-F, ahora sin paleta local paralela.
+- Skeletons estructurales de indicadores/tablas/gráfico/formulario/detalle; actualizaciones de tablas conservan filas previamente consultadas. Shell persistente, API, sesión, permisos y reglas intactos; sin retrasos artificiales.
+- Inicio conserva fuentes/cálculos heredados: carga/error explícitos, ranking rotulado por stock y Caja marcada no integrada en vez de saldo ficticio. Reportes añade comparación visual de Ventas/Compras desde totales reales existentes, sin endpoints/datos nuevos.
+- Archivos: tokens, fuentes, CSS/helpers/identidad compartidos, marca SVG y manifiesto; login/Roles, favicons de HTML, presentación Inicio/Reportes y CSS de Inventario. Contrato en `docs/frontend/ESTANDARES_UI.md`; decisiones/componentes y checklist existente actualizados.
+- Bloqueos funcionales conservados: Permisos Guardar/helper; matrices Créditos; contrato backend Inventario; CSV heredados de Reportes basados en `MOCK_DATA` y navegación de Kardex. No se corrigen funcionalmente ni se certifican totales/operaciones en esta intervención visual.
+- Validaciones mínimas: sintaxis/imports, recursos/IDs/manifiesto y diferencias; contraste aritmético dirigido (ajuste de tinta pequeña para crema). **Sin navegador, API real, auditoría general, suite masiva, build, commit, push ni despliegue.**
+- **Siguiente acción:** checklist humano BOD-UI-08 en `docs/frontend/PRUEBAS_VISUALES.md`, empezando por Roles y ambos temas; registrar aprobación/observaciones. No repetir UI-07 ni reconstruir Inventario.
+
+Los apartados siguientes conservan antecedentes; sus referencias a última intervención, métricas UI-07 o estado Git no representan esta entrega.
 
 ## Última intervención vigente — BOD-INV-03-F
 

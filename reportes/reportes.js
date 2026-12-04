@@ -1,9 +1,10 @@
 import { api, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { fresco } from "../assets/caja-api.js";
-import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
+import { mostrarSkeletonTabla, skeleton } from "../assets/componentes-ui.js";
 
 const badgeRegistros = document.getElementById("badgeRegistros");
 let totalRegistros = 0;
+let resumenRecibido = false;
 let permisosSesion = [];
 
 // Filtros de fecha globales
@@ -321,7 +322,37 @@ function inicializarFiltros() {
 }
 
 /* ============ RESUMEN GENERAL ============ */
+// BOD-UI-08: proyección visual de los mismos totales reales; sin otra consulta.
+function mostrarComparacionResumen(ventas, compras) {
+  const destino = document.getElementById("reporte-comparacion-datos");
+  if (!destino) return;
+  destino.replaceChildren();
+  const maximo = Math.max(ventas, compras);
+  if (!Number.isFinite(maximo) || maximo <= 0) {
+    destino.textContent = "Sin importes positivos en el conjunto consultado.";
+    return;
+  }
+  [["Ventas", ventas], ["Compras", compras]].forEach(([nombre, importe], indice) => {
+    const fila = document.createElement("div");
+    fila.className = "ui-serie";
+    const etiqueta = document.createElement("span");
+    etiqueta.textContent = nombre;
+    const pista = document.createElement("span");
+    pista.className = "ui-serie-pista";
+    pista.setAttribute("aria-hidden", "true");
+    const barra = document.createElement("span");
+    barra.className = `ui-serie-barra ui-serie-${indice + 1}`;
+    barra.style.width = `${Math.max(0, importe) / maximo * 100}%`;
+    pista.append(barra);
+    const valor = document.createElement("strong");
+    valor.textContent = fm(importe);
+    fila.append(etiqueta, pista, valor);
+    destino.append(fila);
+  });
+}
 async function cargarResumen() {
+  const indicadores = ["resumen-total-ventas", "resumen-cantidad-ventas", "resumen-total-compras", "resumen-total-creditos"];
+  if (!resumenRecibido) indicadores.forEach(id => document.getElementById(id)?.replaceChildren(skeleton("indicador")));
   const retirarVentas = mostrarSkeletonTabla(document.getElementById("tbody-resumen-ventas"));
   const retirarCaja = mostrarSkeletonTabla(document.getElementById("tbody-resumen-caja"));
   try {
@@ -337,6 +368,7 @@ async function cargarResumen() {
 
     const totalVentas = listaVentas.reduce((s, v) => s + Number(v.total || 0), 0);
     const totalCompras = listaCompras.reduce((s, c) => s + Number(c.total || 0), 0);
+    mostrarComparacionResumen(totalVentas, totalCompras);
 
     document.getElementById("resumen-total-ventas").textContent = fm(totalVentas);
     document.getElementById("resumen-cantidad-ventas").textContent = listaVentas.length;
@@ -374,7 +406,13 @@ async function cargarResumen() {
     });
 
     actualizarBadge(listaVentas.length + listaCompras.length);
+    resumenRecibido = true;
   } catch (err) {
+    if (!resumenRecibido) {
+      indicadores.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = "—"; });
+      const grafico = document.getElementById("reporte-comparacion-datos");
+      if (grafico) grafico.textContent = "No se pudo consultar la comparación. No se muestran valores de ejemplo.";
+    }
     if (!irALoginLocal(err)) console.error("Error cargando resumen:", err);
   } finally {
     retirarVentas();

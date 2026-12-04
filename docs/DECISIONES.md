@@ -6,6 +6,7 @@ Registro consolidado BOD-DOC-01-F · 2026-12-04. No convierte observaciones téc
 
 | ID | Decisión y justificación | Estado de aprobación / origen |
 |---|---|---|
+| UI-08-01 | Contrato permanente: Bodega Tía Martha, isotipo SVG local de tienda blanca sobre #B91C32; primario carmín único, sidebar neutro, selección suave y azul solo informativo/analítico. Inter y escala 24/18/14/13/12, KPI28–32; botón40/compacto34, campo42, fila44 y táctil44 | APROBADO por solicitud BOD-UI-08 e IMPLEMENTADO sobre UI-07. Sustituye paleta/tipografía/medidas previas, incluida paleta local de Inventario; aceptación humana pendiente. Fuente única: `frontend/ESTANDARES_UI.md` y `assets/themes.css` |
 | DOC-01 | Intervenciones delimitadas y documentación persistente con responsabilidades separadas; reduce pérdida de contexto y duplicación | APROBADO por el responsable en BOD-DOC-01-F; implementación documental pendiente de aceptación |
 | DOC-02 | Frontend presenta e integra; backend autoriza y determina negocio/finanzas. No contratos inventados ni persistencia financiera ficticia | APROBADO por el responsable en BOD-DOC-01-F |
 | DOC-03 | Interfaces operativas compactas; análisis detallados en Dashboard/Reportes; validación manual prioritaria | APROBADO por el responsable en BOD-DOC-01-F |

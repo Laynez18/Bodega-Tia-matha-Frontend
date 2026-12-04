@@ -1,5 +1,7 @@
 # Índice documental — Frontend
 
+BOD-UI-08 · 2026-12-04: identidad carmín/Inter/isotipo y componentes consolidados sobre UI-07; contrato permanente en [ESTANDARES_UI.md](frontend/ESTANDARES_UI.md), temas en `assets/themes.css` y checklist único en [PRUEBAS_VISUALES.md](frontend/PRUEBAS_VISUALES.md). IMPLEMENTADO, aceptación humana pendiente.
+
 Consolidación BOD-DOC-01-F · 2026-12-04. Documentación, no certificación del sistema.
 
 Actualización focalizada: BOD-INV-03-F · 2026-12-04 · seis vistas de Inventario implementadas con lecturas heredadas; nuevo modelo/CRUD/paginación/exportación pendientes de contrato. Checklist manual en el plan existente.

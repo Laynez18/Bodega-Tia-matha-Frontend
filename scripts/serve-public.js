@@ -9,6 +9,7 @@ const files = [
   "index.html",
   "serve.json",
   "assets/ilustraciones/bodega-login.svg",
+  "assets/marca/isotipo.svg",
   ...[
     "btn-loading.js", "componentes-ui.js", "componentes-ui.css", "ui-demo.js", "exportar-tabla.js",
     "caja-notificacion-global.js", "caja-api.js", "operacion-financiera.js", "config.js",

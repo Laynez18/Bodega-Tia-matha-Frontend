@@ -10,21 +10,21 @@ html.ui-visual main.login-layout {
 }
 .login-marca { color: var(--color-brand); font-size: 24px; font-weight: 600; line-height: 1.3; margin: 0; }
 :is([data-theme="oscuro"], [data-theme="dark"]) .login-marca { color: var(--color-text-primary); }
-.login-marca::before { content: ""; display: inline-block; width: 8px; height: 24px; margin-inline-end: 12px; background: var(--color-brand); vertical-align: middle; border-radius: 4px; }
+.login-marca .ui-marca-icono { width: 40px; height: 40px; }
 .login-ilustracion { display: block; align-self: center; width: min(100%, 480px); height: auto; margin: 24px 0; }
 .login-mensaje { max-width: 560px; }
 .ui-visual .login-mensaje h1 { font-size: clamp(28px, 2.6vw, 40px); line-height: 1.2; margin: 0 0 12px; }
-.login-mensaje p { color: var(--color-text-secondary); font-size: 16px; margin: 0; }
+.login-mensaje p { color: var(--color-text-muted); font-size: 16px; margin: 0; }
 .login-acceso { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 40px clamp(24px, 3vw, 48px); background: var(--color-bg-card); }
 .login-formulario { width: 100%; max-width: 400px; min-width: 0; }
-.ui-visual .login-formulario h2 { font-size: 28px; margin: 0 0 8px; }
-.login-ayuda { margin: 0 0 28px; color: var(--color-text-secondary); }
-.login-formulario .mb-3 { margin-bottom: 20px !important; }
-.ui-visual .login-formulario :is(.form-control, .btn) { min-height: 48px; font-size: 16px; padding: 10px 12px; }
+.ui-visual .login-formulario h2 { font-size: var(--ui-title-size); margin: 0 0 8px; }
+.login-ayuda { margin: 0 0 24px; color: var(--color-text-muted); }
+.login-formulario .mb-3 { margin-bottom: var(--ui-space-4) !important; }
+.ui-visual .login-formulario :is(.form-control, .btn) { min-height: 44px; font-size: var(--ui-text-body); padding: 8px 12px; }
 .login-formulario .form-label { margin-bottom: 8px; }
-.login-formulario .form-check-label { color: var(--color-text-secondary); font-size: 13px; }
+.login-formulario .form-check-label { color: var(--color-text-muted); font-size: 13px; }
 .login-formulario .form-check { min-height: 44px; }
-.login-formulario .alert { margin-bottom: 20px; }
+.login-formulario .alert { margin-bottom: var(--ui-space-4); }
 @media (max-width: 991.98px) {
   html.ui-visual main.login-layout { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; }
   .login-identidad { width: min(100%, 448px); justify-self: center; padding: 24px 24px 0; background: transparent; border: 0; }
@@ -38,4 +38,7 @@ html.ui-visual main.login-layout {
 @media (max-width: 359.98px) {
   .login-identidad { padding-inline: 16px; }
   .login-acceso { padding: 24px 16px; }
+}
+@media (pointer: coarse), (max-width: 575.98px) {
+  .ui-visual .login-formulario .form-control { font-size: 16px; }
 }

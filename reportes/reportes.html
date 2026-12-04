@@ -1,6 +1,7 @@
 ﻿<!doctype html>
 <html lang="es" class="ui-visual ui-analitica">
   <head>
+    <link rel="icon" type="image/svg+xml" href="../assets/marca/isotipo.svg" />
     <link rel="stylesheet" href="../assets/proteccion-inicial.css" />
     <script type="module" src="../assets/verificar-sesion.js"></script>
     <meta charset="UTF-8" />
@@ -304,6 +305,10 @@
         <div class="tab-content border rounded shadow-sm bg-white p-3 flex-grow-1 overflow-auto" id="tabReportesContenido">
           <!-- Resumen General -->
           <div class="tab-pane fade show active" id="pane-resumen" role="tabpanel">
+            <figure class="ui-comparacion mb-3" aria-labelledby="reporte-comparacion-titulo">
+              <figcaption id="reporte-comparacion-titulo" class="fw-semibold mb-2">Ventas y compras del conjunto consultado</figcaption>
+              <div id="reporte-comparacion-datos" aria-live="polite"><p class="text-muted mb-0">Esperando datos reales de la consulta.</p></div>
+            </figure>
             <div class="row g-3 mb-4">
               <div class="col-md-3">
                 <div class="card text-bg-primary shadow-sm">
@@ -311,7 +316,7 @@
                     <div class="d-flex justify-content-between">
                       <div>
                         <h6 class="mb-1">Total Ventas</h6>
-                        <p class="mb-0 fw-bold fs-4" id="resumen-total-ventas">S/ 0.00</p>
+                        <p class="mb-0 fw-bold fs-4" id="resumen-total-ventas">—</p>
                       </div>
                       <div class="align-self-center">
                         <i class="bi bi-currency-dollar fs-1 opacity-25"></i>
@@ -326,7 +331,7 @@
                     <div class="d-flex justify-content-between">
                       <div>
                         <h6 class="mb-1">Ventas Realizadas</h6>
-                        <p class="mb-0 fw-bold fs-4" id="resumen-cantidad-ventas">0</p>
+                        <p class="mb-0 fw-bold fs-4" id="resumen-cantidad-ventas">—</p>
                       </div>
                       <div class="align-self-center">
                         <i class="bi bi-bag-check fs-1 opacity-25"></i>
@@ -341,7 +346,7 @@
                     <div class="d-flex justify-content-between">
                       <div>
                         <h6 class="mb-1">Total Compras</h6>
-                        <p class="mb-0 fw-bold fs-4" id="resumen-total-compras">S/ 0.00</p>
+                        <p class="mb-0 fw-bold fs-4" id="resumen-total-compras">—</p>
                       </div>
                       <div class="align-self-center">
                         <i class="bi bi-truck fs-1 opacity-25"></i>
@@ -356,7 +361,7 @@
                     <div class="d-flex justify-content-between">
                       <div>
                         <h6 class="mb-1">Créditos Pendientes</h6>
-                        <p class="mb-0 fw-bold fs-4" id="resumen-total-creditos">S/ 0.00</p>
+                        <p class="mb-0 fw-bold fs-4" id="resumen-total-creditos">—</p>
                       </div>
                       <div class="align-self-center">
                         <i class="bi bi-credit-card fs-1 opacity-25"></i>
