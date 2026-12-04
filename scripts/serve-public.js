@@ -8,6 +8,7 @@ const { spawn } = require("node:child_process");
 const files = [
   "index.html",
   "serve.json",
+  "assets/ilustraciones/bodega-login.svg",
   ...[
     "btn-loading.js", "componentes-ui.js", "componentes-ui.css", "ui-demo.js", "exportar-tabla.js",
     "caja-notificacion-global.js", "caja-api.js", "operacion-financiera.js", "config.js",
@@ -17,7 +18,7 @@ const files = [
     "style-modular.css", "theme.js", "themes.css", "verificar-sesion.js",
   ].map(file => `assets/${file}`),
   ...[
-    ["login", "login.html", "login.js", "loginForm.js"],
+    ["login", "login.html", "login.css", "login.js", "loginForm.js"],
     ["inicio", "inicio.html", "inicio.js"],
     ["ui", "componentes.html"],
     ["caja", "caja.html", "caja.js", "cajas-fisicas.js"],

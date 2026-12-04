@@ -1,4 +1,32 @@
-# Bodeguita Frontend
+# Bodeguita Frontend — instrucciones permanentes
+
+## Orden de lectura obligatorio
+
+1. `AGENTS.md`.
+2. `docs/ESTADO_PROYECTO.md`.
+3. `docs/README.md`.
+4. Documentación del módulo correspondiente.
+5. Código fuente estrictamente relacionado.
+
+Consultar documentación técnica adicional solo cuando sea relevante. Excluir de lecturas rutinarias `node_modules/`, `.git/`, archivos generados y `docs/archive/`.
+
+## Metodología permanente
+
+- Trabajar exclusivamente en la raíz real de `bodeguita-main`; no modificar la carpeta contenedora.
+- Desarrollar mediante intervenciones identificadas y delimitadas. Consultar primero la documentación; no repetir auditorías existentes.
+- Reutilizar componentes, estilos y servicios. No ampliar alcance ni refactorizar fuera de él sin autorización; presentar un plan antes de cambios extensos.
+- Frontend: presentación, interacción, navegación e integración API. Backend: autoridad sobre reglas de negocio, autorización y operaciones financieras.
+- No inventar endpoints, campos, permisos ni respuestas; confirmar origen y sincronización de contratos. No sustituir operaciones del backend por persistencia ficticia en el navegador.
+- Priorizar interfaces operativas compactas y consistentes; reservar Dashboard/Reportes para análisis detallados.
+- Priorizar validación manual de interfaces. Distinguir implementación, pruebas históricas, aprobación humana y despliegue; no afirmar comprobaciones no realizadas.
+- No sobrescribir cambios preexistentes ni eliminar documentación histórica. No almacenar credenciales o secretos en documentación, HTML o JS público.
+- No realizar commits, push ni despliegues sin autorización.
+- Actualizar la documentación afectada tras cada intervención; responder brevemente.
+- Estados: **PENDIENTE**, **DIAGNOSTICADO**, **APROBADO**, **EN IMPLEMENTACIÓN**, **IMPLEMENTADO**, **EN VALIDACIÓN**, **CERRADO**, **BLOQUEADO**. Registrar despliegue por separado.
+
+## Referencia técnica
+
+La arquitectura vigente y la ejecución se detallan en `docs/ARQUITECTURA.md`; integración en `docs/frontend/INTEGRACION_API.md`. Las notas siguientes son recordatorios operativos, no contratos del backend.
 
 Static frontend (vanilla HTML/ES-module JS/CSS, Bootstrap 5 via CDN) for "Bodega Tía Martha". **No build step, no framework, no test runner dependencies, no lint, no CI.**
 
@@ -47,8 +75,8 @@ Configuration is server-only; it is never compiled or injected in HTML/JS:
 ## Deploy
 
 - Railway, Dockerfile build. `railway.json` healthcheck: `/login/login.html` (100s timeout), restart `ON_FAILURE`.
-- `CMD ["/app/entrypoint.sh"]` replaces placeholders then runs `scripts/serve-public.js`, which starts `serve` on `${PORT:-3000}` using the public directory.
-- Do not edit the three placeholder files expecting local changes to survive deploys; config comes from Railway variables at container start.
+- `Dockerfile` generates `/app/entrypoint.sh` inside the image; it defaults `APP_ENV` to `production` and starts `scripts/dev-proxy.js`. The proxy starts `scripts/serve-public.js` on an internal port.
+- There is no placeholder replacement in the current startup. Configuration stays in the proxy environment, never in public files. The opening comment in `scripts/dev-proxy.js` describing a local-only server is outdated.
 
 ## What does NOT exist (do not invent)
 

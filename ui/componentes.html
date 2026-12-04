@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="ui-visual">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,24 @@
     <div><h1 class="h3">Componentes visuales compartidos</h1><p>Demostración local: no modifica datos ni consume API.</p></div>
     <button type="button" class="btn btn-outline-primary align-self-start" data-demo-tema>Cambiar tema</button>
   </header>
+  <section class="row g-3 mb-4" aria-label="Densidades de referencia">
+    <div class="col-md-6">
+      <div class="card"><div class="card-body">
+        <h2 class="h5">Compacta · predeterminada</h2>
+        <label for="densidad-compacta" class="form-label">Control de referencia</label>
+        <input id="densidad-compacta" class="form-control" value="34 px; 44 px en táctil">
+        <button type="button" class="btn btn-primary mt-2">Acción principal</button>
+      </div></div>
+    </div>
+    <div class="col-md-6" data-ui-density="normal">
+      <div class="card"><div class="card-body">
+        <h2 class="h5">Normal · muestra sin selector</h2>
+        <label for="densidad-normal" class="form-label">Control de referencia</label>
+        <input id="densidad-normal" class="form-control" value="40 px; 44 px en táctil">
+        <button type="button" class="btn btn-outline-secondary mt-2">Acción secundaria</button>
+      </div></div>
+    </div>
+  </section>
   <section class="mb-4" aria-labelledby="titulo-toast">
     <h2 id="titulo-toast" class="h5">1. Notificaciones</h2>
     <div class="d-flex flex-wrap gap-2">

@@ -13,6 +13,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function fm(n) { return "S/ " + (n || 0).toFixed(2); }
 
+  function celdaTexto(texto) {
+    const td = document.createElement("td");
+    td.textContent = texto === null || texto === undefined ? "" : texto;
+    return td;
+  }
+
+  function celdaEstado(texto, clase) {
+    const td = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = "badge " + clase;
+    badge.textContent = texto;
+    td.appendChild(badge);
+    return td;
+  }
+
+  function celdaAccion(icono, visible = true) {
+    const td = document.createElement("td");
+    if (visible) {
+      const boton = document.createElement("button");
+      boton.className = "btn btn-outline-primary btn-sm";
+      const imagen = document.createElement("i");
+      imagen.className = "bi " + icono;
+      boton.appendChild(imagen);
+      td.appendChild(boton);
+    }
+    return td;
+  }
+
+  function mensajeTabla(tbody, texto, clase) {
+    const tr = document.createElement("tr");
+    const td = celdaTexto(texto);
+    td.colSpan = 8;
+    td.className = "text-center " + clase;
+    tr.appendChild(td);
+    tbody.replaceChildren(tr);
+  }
+
   function irALoginLocal(err) {
     if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
     return false;
@@ -33,32 +70,29 @@ document.addEventListener("DOMContentLoaded", () => {
     const retirarSkeleton = mostrarSkeletonTabla(tbodyStock);
     try {
       productos = (await api("GET", "/api/productos")) || [];
-      tbodyStock.innerHTML = "";
+      tbodyStock.replaceChildren();
       if (!productos.length) {
-        tbodyStock.innerHTML = "<tr><td colspan='8' class='text-center text-muted'>No hay productos.</td></tr>";
+        mensajeTabla(tbodyStock, "No hay productos.", "text-muted");
         return;
       }
       productos.forEach((p, i) => {
         const bajoStock = (p.stock || 0) <= (p.stockMinimo || 0);
         const tr = document.createElement("tr");
-        tr.innerHTML =
-          "<td>" + (i + 1) + "</td>" +
-          "<td>" + (p.codigoBarras || "") + "</td>" +
-          "<td>" + (p.nombre || "") + "</td>" +
-          "<td>" + (p.stock || 0) + "</td>" +
-          "<td>" + (p.stockMinimo || 0) + "</td>" +
-          "<td>-</td>" +
-          "<td>" +
-          (bajoStock
-            ? '<span class="badge text-bg-danger">Bajo stock</span>'
-            : '<span class="badge text-bg-success">Óptimo</span>') +
-          "</td>" +
-          "<td><button class='btn btn-outline-primary btn-sm'><i class='bi bi-pencil'></i></button></td>";
+        tr.append(
+          celdaTexto(i + 1),
+          celdaTexto(p.codigoBarras || ""),
+          celdaTexto(p.nombre || ""),
+          celdaTexto(p.stock || 0),
+          celdaTexto(p.stockMinimo || 0),
+          celdaTexto("-"),
+          celdaEstado(bajoStock ? "Bajo stock" : "Óptimo", bajoStock ? "text-bg-danger" : "text-bg-success"),
+          celdaAccion("bi-pencil"),
+        );
         tbodyStock.appendChild(tr);
       });
     } catch (err) {
       if (!irALoginLocal(err)) {
-        tbodyStock.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+        mensajeTabla(tbodyStock, "Error: " + (err.mensaje || "No se pudo cargar."), "text-danger");
       }
     } finally {
       retirarSkeleton();
@@ -70,9 +104,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const retirarSkeleton = mostrarSkeletonTabla(tbodyLotes);
     try {
       lotes = (await api("GET", "/api/lotes")) || [];
-      tbodyLotes.innerHTML = "";
+      tbodyLotes.replaceChildren();
       if (!lotes.length) {
-        tbodyLotes.innerHTML = "<tr><td colspan='8' class='text-center text-muted'>No hay lotes.</td></tr>";
+        mensajeTabla(tbodyLotes, "No hay lotes.", "text-muted");
         return;
       }
       lotes.forEach((l, i) => {
@@ -85,19 +119,20 @@ document.addEventListener("DOMContentLoaded", () => {
         let clase = "text-bg-success";
         if (dias < 0) { estado = "Vencido"; clase = "text-bg-danger"; }
         else if (dias <= 30) { estado = "Próximo a vencer"; clase = "text-bg-warning"; }
-        tr.innerHTML =
-          "<td>" + (i + 1) + "</td>" +
-          "<td>" + (l.nLote || "") + "</td>" +
-          "<td>" + (l.nombreProducto || "") + "</td>" +
-          "<td>" + (l.cantidadActual || 0) + "</td>" +
-          "<td>" + (l.fVencimiento || "") + "</td>" +
-          "<td><span class='badge " + clase + "'>" + estado + "</span></td>" +
-          (puede("INV_STOCK") ? "<td><button class='btn btn-outline-primary btn-sm'><i class='bi bi-eye'></i></button></td>" : "<td></td>");
+        tr.append(
+          celdaTexto(i + 1),
+          celdaTexto(l.nLote || ""),
+          celdaTexto(l.nombreProducto || ""),
+          celdaTexto(l.cantidadActual || 0),
+          celdaTexto(l.fVencimiento || ""),
+          celdaEstado(estado, clase),
+          celdaAccion("bi-eye", puede("INV_STOCK")),
+        );
         tbodyLotes.appendChild(tr);
       });
     } catch (err) {
       if (!irALoginLocal(err)) {
-        tbodyLotes.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+        mensajeTabla(tbodyLotes, "Error: " + (err.mensaje || "No se pudo cargar."), "text-danger");
       }
     } finally {
       retirarSkeleton();
@@ -109,27 +144,28 @@ document.addEventListener("DOMContentLoaded", () => {
     const retirarSkeleton = mostrarSkeletonTabla(tbodyKardex);
     try {
       movimientos = (await api("GET", "/api/movimientos-inventario")) || [];
-      tbodyKardex.innerHTML = "";
+      tbodyKardex.replaceChildren();
       if (!movimientos.length) {
-        tbodyKardex.innerHTML = "<tr><td colspan='8' class='text-center text-muted'>No hay movimientos.</td></tr>";
+        mensajeTabla(tbodyKardex, "No hay movimientos.", "text-muted");
         return;
       }
       movimientos.forEach((m, i) => {
         const tr = document.createElement("tr");
-        tr.innerHTML =
-          "<td>" + (i + 1) + "</td>" +
-          "<td>" + (m.fMovimiento || "") + "</td>" +
-          "<td>" + (m.nombreProducto || "") + "</td>" +
-          "<td>" + (m.nombreTipoMovimientoInv || "") + "</td>" +
-          "<td>" + (m.cantidad > 0 ? m.cantidad : "-") + "</td>" +
-          "<td>" + (m.cantidad < 0 ? Math.abs(m.cantidad) : "-") + "</td>" +
-          "<td>" + (m.stockNuevo || 0) + "</td>" +
-          (puede("INV_KARDEX") ? "<td><button class='btn btn-outline-primary btn-sm'><i class='bi bi-eye'></i></button></td>" : "<td></td>");
+        tr.append(
+          celdaTexto(i + 1),
+          celdaTexto(m.fMovimiento || ""),
+          celdaTexto(m.nombreProducto || ""),
+          celdaTexto(m.nombreTipoMovimientoInv || ""),
+          celdaTexto(m.cantidad > 0 ? m.cantidad : "-"),
+          celdaTexto(m.cantidad < 0 ? Math.abs(m.cantidad) : "-"),
+          celdaTexto(m.stockNuevo || 0),
+          celdaAccion("bi-eye", puede("INV_KARDEX")),
+        );
         tbodyKardex.appendChild(tr);
       });
     } catch (err) {
       if (!irALoginLocal(err)) {
-        tbodyKardex.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+        mensajeTabla(tbodyKardex, "Error: " + (err.mensaje || "No se pudo cargar."), "text-danger");
       }
     } finally {
       retirarSkeleton();

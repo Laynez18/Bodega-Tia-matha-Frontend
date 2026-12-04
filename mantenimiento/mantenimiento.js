@@ -175,18 +175,35 @@ async function cargarCategorias() {
       tr.appendChild(celdaTexto(c.estado !== "0" ? "Activo" : "Inactivo"));
       const tdAcciones = document.createElement("td");
       tdAcciones.className = "d-flex gap-1";
-      tdAcciones.innerHTML =
-        (puede("MAN_CATEGORIA")
-          ? '<button class="btn btn-outline-primary btn-sm" data-accion="editar" data-id="' + (c.idCategoriaProducto || c.id) + '"><i class="bi bi-pencil"></i></button>'
-          : "") +
-        (puede("MAN_CATEGORIA")
-          ? '<button class="btn btn-outline-danger btn-sm" data-accion="desactivar" data-id="' + (c.idCategoriaProducto || c.id) + '"><i class="bi bi-trash"></i></button>'
-          : "");
+      if (puede("MAN_CATEGORIA")) {
+        const editar = document.createElement("button");
+        editar.className = "btn btn-outline-primary btn-sm";
+        editar.dataset.accion = "editar";
+        editar.dataset.id = c.idCategoriaProducto || c.id;
+        const iconoEditar = document.createElement("i");
+        iconoEditar.className = "bi bi-pencil";
+        editar.appendChild(iconoEditar);
+
+        const desactivar = document.createElement("button");
+        desactivar.className = "btn btn-outline-danger btn-sm";
+        desactivar.disabled = true;
+        desactivar.title = "Desactivación no disponible: contrato de categorías pendiente.";
+        desactivar.setAttribute("aria-label", desactivar.title);
+        const iconoDesactivar = document.createElement("i");
+        iconoDesactivar.className = "bi bi-trash";
+        desactivar.appendChild(iconoDesactivar);
+        tdAcciones.append(editar, desactivar);
+      }
       tr.appendChild(tdAcciones);
       tbody.appendChild(tr);
     });
   } catch (err) {
-    tbody.innerHTML = "<tr><td colspan='4' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
+    const tr = document.createElement("tr");
+    const td = celdaTexto("Error: " + (err.mensaje || "No se pudo cargar."));
+    td.colSpan = 4;
+    td.className = "text-center text-danger";
+    tr.appendChild(td);
+    tbody.replaceChildren(tr);
   } finally {
     retirarSkeleton();
   }
@@ -241,15 +258,24 @@ document.addEventListener("click", async (e) => {
   const id = boton.dataset.id;
 
   if (boton.dataset.accion === "desactivar") {
-    if (!puede("MAN_PRODUCTO") && !puede("MAN_CLIENTE") && !puede("MAN_PROVEEDOR") && !puede("MAN_CATEGORIA")) {
+    // Nunca deducir un recurso por defecto desde una tabla sin id.
+    // Categorías queda excluida hasta disponer de su contrato de escritura.
+    const recursos = {
+      "tbody-productos": { ruta: "/api/productos", permiso: "MAN_PRODUCTO" },
+      "tbody-clientes": { ruta: "/api/clientes", permiso: "MAN_CLIENTE" },
+      "tbody-proveedores": { ruta: "/api/proveedores", permiso: "MAN_PROVEEDOR" },
+    };
+    const origen = boton.closest("tbody")?.id;
+    const recurso = Object.hasOwn(recursos, origen) ? recursos[origen] : null;
+    if (boton.disabled || !recurso) return;
+    if (!puede(recurso.permiso)) {
       alert("No tiene permiso para desactivar.");
       return;
     }
     if (!window.confirm("¿Desactivar el registro #" + id + "?")) return;
     try {
       if (!tieneCsrf()) await obtenerSesionRemota();
-      const entidad = boton.closest("tr").querySelector("td:nth-child(2)").textContent.trim();
-      await api("DELETE", "/api/" + (boton.closest("table").id || "productos") + "/" + id);
+      await api("DELETE", recurso.ruta + "/" + encodeURIComponent(id));
       location.reload();
     } catch (err) {
       alert(err.mensaje || "No se pudo desactivar.");

@@ -1,0 +1,56 @@
+# Índice documental — Frontend
+
+Consolidación BOD-DOC-01-F · 2026-12-04. Documentación, no certificación del sistema.
+
+Actualización focalizada: BOD-INV-02-F · 2026-12-04 · correcciones INV-F-01/02 implementadas; nueva interfaz documentada, pendiente de contrato/implementación.
+
+BOD-UI-07 · 2026-12-04: BOD-UI-05/06 aprobados e implementados en ocho etapas visuales. **IMPLEMENTADO, pendiente aceptación humana**; sin commit/push/despliegue. Consultar el checklist único antes de cerrar.
+
+## Recuperar el contexto
+
+Seguir el orden de [AGENTS.md](../AGENTS.md). Leer primero [ESTADO_PROYECTO.md](ESTADO_PROYECTO.md); después elegir solo la documentación pertinente de este índice.
+
+| Documento | Responsabilidad |
+|---|---|
+| [CONTEXTO_PROYECTO.md](CONTEXTO_PROYECTO.md) | Propósito, alcance y límites entre repositorios |
+| [ARQUITECTURA.md](ARQUITECTURA.md) | Estructura técnica y ejecución reales |
+| [ESTADO_PROYECTO.md](ESTADO_PROYECTO.md) | Situación recuperable, intervención actual, bloqueos y siguiente tarea |
+| [ROADMAP.md](ROADMAP.md) | Orden provisional de trabajo |
+| [DECISIONES.md](DECISIONES.md) | Decisiones, justificación y aprobación |
+
+## Técnica compartida
+
+| Documento vigente | Contenido / procedencia |
+|---|---|
+| [COMPONENTES_UI.md](frontend/COMPONENTES_UI.md) | BOD-UI-001: helpers, skeletons, botones, errores, confirmación y validación |
+| [NAVEGACION.md](frontend/NAVEGACION.md) | Marco persistente con iframe, ciclo documental y cambios visuales sin alterar seguridad |
+| [INTEGRACION_API.md](frontend/INTEGRACION_API.md) | Cliente HTTP, sesión, CSRF, permisos, cachés y fuentes contractuales |
+| [ESTANDARES_UI.md](frontend/ESTANDARES_UI.md) | Tokens/dimensiones definitivos BOD-UI-07, compacto, temas y accesibilidad |
+| [SEGURIDAD_Y_NAVEGACION.md](frontend/SEGURIDAD_Y_NAVEGACION.md) | Evidencia BOD-SEG-001, implementación y pruebas históricas; no certifica producción |
+| [PROPUESTA_LOGIN.md](frontend/PROPUESTA_LOGIN.md) | Propuesta BOD-UI-05 e implementación BOD-UI-07: login 55/45 y SVG original |
+| [PLAN_MEJORA_VISUAL.md](frontend/PLAN_MEJORA_VISUAL.md) | Antecedente BOD-UI-06 y ejecución BOD-UI-07: ocho etapas, archivos, compatibilidad y bloqueos |
+| [PRUEBAS_VISUALES.md](frontend/PRUEBAS_VISUALES.md) | Checklist único, resultados dirigidos, pendientes humanos y preparación de commit |
+
+Reserva histórica: BOD-SEG-001 describe el antecedente; NAVEGACION ya está conciliado con el marco iframe vigente. Los informes previos no certifican esta versión ni sustituyen el checklist humano.
+
+## Módulos documentados
+
+- **Caja:** [README](modules/caja/README.md), [implementación frontend](modules/caja/IMPLEMENTACION_FRONTEND.md), [exportación y administración](modules/caja/EXPORTACION_Y_ADMINISTRACION.md). Se conservan los dos documentos originales.
+- **Seguridad:** [README](modules/seguridad/README.md), [inventario de permisos BOD-PER-02](modules/seguridad/INVENTARIO_PERMISOS_FRONTEND.md). Trasladado desde `docs/seguridad/`, sin descartar hallazgos.
+- **Inventario:** [AUDITORIA.md](modules/inventario/AUDITORIA.md) (22 hallazgos y recomendaciones), [INVENTARIO_COMPONENTES.md](modules/inventario/INVENTARIO_COMPONENTES.md) (capacidades y reutilización), [INTEGRACION_API.md](modules/inventario/INTEGRACION_API.md) (solicitudes/campos observados, no contrato backend). Incluye conexiones focalizadas con módulos vecinos, sin auditarlos por completo.
+  - BOD-INV-02-F: [REGLAS_NEGOCIO.md](modules/inventario/REGLAS_NEGOCIO.md) (aprobaciones y límites), [INTERFAZ.md](modules/inventario/INTERFAZ.md) (diseño destino, sin rediseño ejecutado), [PLAN_IMPLEMENTACION.md](modules/inventario/PLAN_IMPLEMENTACION.md) (correcciones, fases, verificaciones y checklist). Auditoría/componentes conservan el diagnóstico histórico BOD-INV-01-F; consultar el plan para estado actual de INV-F-01/02.
+- Inicio, Créditos, Compras, Mantenimiento, Ventas y Reportes tienen código, pero no expedientes modulares completos en `docs/`. No se crean carpetas vacías ni contratos supuestos. Las integraciones comerciales documentadas con Caja siguen en su expediente.
+
+Cuando exista evidencia suficiente, usar `README.md`, `INTERFAZ.md`, `CONTRATO_API.md`, `IMPLEMENTACION.md` y `PRUEBAS.md`. No renombrar informes vigentes solo por uniformidad ni generar expedientes de módulos no revisados.
+
+## Inventario y clasificación
+
+El inventario previo comprendía siete documentos: estado, dos guías compartidas, dos informes de Caja, inventario de permisos y plan backend archivado. Todos se conservan (con actualización o traslado cuando corresponde). Solo se encontró `AGENTS.md` en la raíz como archivo de instrucciones.
+
+- **Vigentes con evidencia histórica:** informes UI, seguridad/navegación, Caja y permisos. Sus resultados pertenecen a las intervenciones indicadas, no necesariamente a la versión actual.
+- **Histórico:** [PLAN_BACKEND_SPRINGBOOT.md](archive/PLAN_BACKEND_SPRINGBOOT.md). Plan de una fase inicial, con rutas/reglas propuestas ya superadas; no es contrato vigente ni instrucción para intervenir el backend.
+- **Duplicación detectada:** sesión/permisos en AGENTS y guía de seguridad; caché en UI/Caja; estado de Caja repetido en sus informes. Las nuevas guías enlazan los detalles, sin copiar informes completos. AGENTS conserva recordatorios técnicos por seguridad.
+- **Contradicciones y límites:** centralizados en [DECISIONES.md](DECISIONES.md#contradicciones-y-tratamiento).
+- **Contratos disponibles:** extractos de Caja y referencias indirectas del inventario de permisos; origen y sincronización en [INTEGRACION_API.md](frontend/INTEGRACION_API.md#fuentes-contractuales).
+
+En la consolidación no se repitieron las auditorías ni se trasladaron documentos adicionales a `archive/`: los informes de intervención aún aportan contexto operativo. BOD-INV-01-F añade el primer diagnóstico frontend focalizado de Inventario; no reejecuta auditorías históricas ni certifica contratos externos.

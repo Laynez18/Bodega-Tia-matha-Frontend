@@ -1,35 +1,124 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
-Actualización: 2026-11-28. Registro limitado a las intervenciones de Caja;
-no constituye una auditoría general del repositorio.
+Actualización: **2026-12-04 · BOD-UI-07**. Implementación visual finalizada; pendiente aceptación humana integral.
 
-## Confirmado por el usuario en Railway
+## Última intervención
 
-- Migraciones BOD-CAJA-01 y BOD-CAJA-03 aplicadas.
-- Ocho permisos de Caja asignados al administrador.
-- Error 403 de GET `/api/cajas` resuelto; acceso correcto confirmado.
-- Se consiguió cerrar un turno desde la aplicación.
-- Nueva función de cálculo de saldo de PostgreSQL verificada.
+**BOD-UI-07 — Sistema visual integral: IMPLEMENTADO, no CERRADO.** Sin commit, push ni despliegue.
 
-Estas confirmaciones no proceden de una nueva ejecución del agente contra Railway.
+- **Completadas en código las ocho etapas:** fundamentos → login → shell → componentes → piloto Roles → módulos operativos → Inicio/Reportes → responsive. Parcial únicamente la validación integral, no una etapa de rediseño por implementar.
+- Compacta predeterminada (sidebar224/header52/control34/fila38/cuerpo14/padding16/gap12/título22/KPI26), táctil >=44, temas claro/oscuro y aliases `dark`/`oscuro`; sin selector, preferencias nuevas ni zoom global.
+- Login 55/45 desde992, formulario400, controles48 y **SVG local original terminado**; `login.js`/`loginForm.js` intactos. Recursos nuevos incluidos en manifiesto.
+- Seguridad (seis páginas), Mantenimiento, Compras, Ventas, Créditos, Inicio y Reportes adaptados. Caja solo compatibilidad; Inventario solo estilos/cabeceras, **sin arquitectura/contratos/traslados nuevos**.
+- Archivos principales: `assets/themes.css`, `global.css`, `componentes-ui.css`, `style-modular.css`, `theme.js`, `sidebar.html`; cambios visuales mínimos en `inject-sidebar.js`, `marco-navegacion.js`, `proteccion-inicial.css`; HTML de vistas; `inicio.js` solo presentación del gráfico; login HTML/CSS/SVG y manifiesto.
+- Verificado: **158 observaciones dirigidas en Chrome** con fixtures locales, 14 páginas administrativas/5 anchos/2 temas; galería/Roles, modal/foco, matriz visual, menú768 y login de baja altura. 20 pares computados >=4.5:1. Sin API real ni escrituras. Sintaxis de JS modificado comprobada.
+- Integridad: 62 archivos públicos, 18 HTML, 211 recursos locales y 422 IDs conservados. Hash de 15 archivos de lógica idéntico al inicio UI-07, incluidas correcciones INV-F-01/02 y lógica financiera/seguridad. Cuatro HTML normalizados solo CRLF→LF para evitar diff de formato.
+- Reanudación completada: checklist único, decisiones, índice y estado actualizados; 74 referencias documentales locales válidas y `git diff --check` sin observaciones. No se repitieron pruebas de navegador ni implementaciones ya terminadas.
+- No se ejecutaron builds, suites generales, dependencias, backend, migraciones o producción. Ninguna certificación financiera/funcional se deduce de la validación visual.
 
-## Implementado en frontend — pendiente de revisión manual de esta versión
+### Recuperar después de /clean — siguiente acción exacta
 
-- Consolidación de Estado/Apertura/Cierre y resultado del último cierre.
-- Ciclo BOD-UI-03: carga por pestaña en Caja, respuestas antiguas protegidas,
-  separación global/local y deduplicación de GET en la API central.
-- BOD-CAJA-04 (exportación y administración): CSV de la página visible en
-  Movimientos/Historial; cajas físicas separadas de turnos, con alta, edición,
-  habilitación/deshabilitación e historial por ID y permisos reales.
-- No se ofrece eliminación física ni se simulan saldos, habilitaciones o cierres.
+1. Leer [PRUEBAS_VISUALES.md](frontend/PRUEBAS_VISUALES.md): resultados ya realizados y **único checklist manual pendiente**. No reauditar ni repetir la implementación/158 observaciones salvo que se modifique código o aparezca una regresión.
+2. Responsable revisa visualmente datos/formularios reales en entorno autorizado, ambos temas, teclado, zoom real200 y táctil físico. Falta medir comparativamente meta≈80 % y aceptar arte/presentación. No quedan funcionalidades futuras de Inventario autorizadas aquí.
+3. Si hay observaciones, corregir solo regresiones visuales delimitadas; no resolver bloqueos funcionales preexistentes sin autorización específica.
+4. **Preparado técnicamente para revisión de commit**, no autorizado a ejecutarlo. El árbol contiene trabajo previo BOD-DOC/INV, archivos sin seguimiento y traslado de documentación de seguridad: conservarlo. No usar checkout/reset/limpieza para “aislar” UI-07.
+5. Commit y despliegue requieren autorización posterior explícita; aceptación visual no equivale a despliegue.
 
-## Documentación y pendientes
+Detalle de ejecución en [PLAN_MEJORA_VISUAL.md](frontend/PLAN_MEJORA_VISUAL.md#ejecución-bod-ui-07), valores definitivos en [ESTANDARES_UI.md](frontend/ESTANDARES_UI.md). Evidencia temporal y limitaciones guardadas en el checklist para no depender de esta sesión.
 
-- [Implementación de Caja](modules/caja/IMPLEMENTACION_FRONTEND.md).
-- [Exportación, componente reutilizable y administración](modules/caja/EXPORTACION_Y_ADMINISTRACION.md).
-- Pendiente comprobar en Railway esta ampliación: permisos, modales, CSV/Excel,
-  filtros/paginación, conflictos y actualización después de operaciones.
-- **BOD-PER-02 — Inventario de permisos del frontend**: Identificado que el módulo Créditos usa claves legacy `CRE_REGISTRAR`/`CRE_COBRAR` en el frontend, mientras el backend exige cuatro claves literales exactas: `cuenta-cobrar:generar`, `cuenta-cobrar:ver`, `pago-cuenta:registrar`, `pago-cuenta:ver`. Brecha de autorización no resuelta sin migración de catálogo. Pendiente de alinear frontend con claves reales del backend.
-- Las pruebas automatizadas históricas de BOD-CAJA-02 no certifican esta versión.
-- No se ejecutaron suites, compilaciones, cambios de backend/PostgreSQL, commits
-  ni despliegues en esta intervención.
+### Bloqueos reales separados de BOD-UI-07
+
+- **Permisos independiente:** selector de Guardar incompatible y helper de sesión no importado en `seguridad/permisos.js`; no se cambió esa lógica ni se validó escritura de asignaciones.
+- **Reportes:** CSV ficticio INV-F-07 y subpestañas/Kardex INV-F-09 siguen abiertos; no usar CSV como evidencia real.
+- **Backend Inventario/permisos de Créditos:** siguen su intervención/contrato. No afirmar que el sistema visual resuelve esos bloqueos.
+- No se detectaron regresiones visuales nuevas en las comprobaciones dirigidas; ausencia de regresiones en todas las operaciones aún no certificada.
+
+## Antecedente de planificación visual
+
+**BOD-UI-06 — Plan maestro de mejora visual: DIAGNOSTICADO.** Propuestas técnicas pendientes de aprobación humana; despliegue no realizado.
+
+- [Plan maestro](frontend/PLAN_MEJORA_VISUAL.md): diagnóstico visual focalizado, matriz de componentes/módulos, UX y seis fases independientes.
+- [Estándares](frontend/ESTANDARES_UI.md): medidas concretas normal/compacta, tokens/contraste, tipografía, responsive y meta espacial ≈80 %, sin zoom. [Componentes](frontend/COMPONENTES_UI.md): APIs conservadas y adopción propuesta.
+- Reservas confirmadas en código: paletas/tokens duplicados, `dark` frente `oscuro`, ocultación móvil de columnas 8+, medidas de shell duplicadas y guía anterior incompleta respecto al marco persistente con iframe. Efecto renderizado/flujo real pendiente de navegador.
+- BOD-UI-05 permanece como propuesta de login 55/45, sin implementación. Caja conserva sus avances aprobados. Inventario no se interviene ni redefine; depende del contrato backend y de sus reglas vigentes.
+- Solo cambios en cinco documentos; sin HTML/CSS/JS/configuración, dependencias, autenticación, contratos o reglas; sin builds, suites generales, producción, commits, push ni despliegues. Cambios preexistentes conservados.
+- Contraste de pares planos calculado aritméticamente; no certificación de accesibilidad ni revisión visual real. Verificación documental: 57 referencias locales sin destinos inexistentes y `git diff --check` sin observaciones. Aceptación humana pendiente.
+
+## Antecedente de seguridad inmediato
+
+**BOD-INV-02-F — Seguridad inmediata y preparación: IMPLEMENTADO en el alcance INV-F-01/02; validación manual pendiente.** No se declara CERRADO.
+
+- `inventario/inventario.js`: datos y errores mediante nodos/texto seguro; conserva consultas, skeleton y comportamiento actual.
+- `mantenimiento/mantenimiento.js`: categorías con desactivación deshabilitada, controles/error seguros y exclusión del dispatcher de escrituras. Despacho por recurso/permiso explícitos sin fallback a productos.
+- [Reglas aprobadas](modules/inventario/REGLAS_NEGOCIO.md), [interfaz destino](modules/inventario/INTERFAZ.md), [integración pendiente](modules/inventario/INTEGRACION_API.md) y [plan/checklist](modules/inventario/PLAN_IMPLEMENTACION.md). Nueva interfaz solo documentada, no implementada.
+- Gestión exclusiva futura de productos/categorías en Inventario y Kardex en Reportes: no retirar accesos hasta sustitución operativa validada. Páginas de 20 y exportación de todos los filtrados requieren contrato. Cloudinary firmado aprobado como destino, sin integración aún; no mayorista, fotos ni lector remoto/QR.
+- Pendiente contrato definitivo backend: DTO/permisos, variantes/catálogos, filtros/páginas/totales, stock físico/disponible/ajustes/historial, exportación completa y autorización multimedia. No se inventaron contratos.
+- Sin cambios a HTML/CSS, cliente central, configuración, exportación compartida, Caja, Compras, Ventas o Reportes. Sin dependencias nuevas, builds, suites generales, producción, commits, push o despliegues. Cambios documentales preexistentes conservados.
+- Verificaciones: sintaxis de ambos ES modules, cuatro imports relativos, renderizado/despacho con DOM/API simulados, 48 referencias locales y revisión de diferencias. Detalle y límites en el plan; sin navegador ni backend real.
+- **Despliegue:** no realizado. Validación humana/backend real no realizada.
+
+## Antecedente diagnóstico
+
+**BOD-INV-01-F — Auditoría funcional y técnica de Inventario: DIAGNOSTICADO.**
+
+- [Auditoría y hallazgos INV-F-01 a 22](modules/inventario/AUDITORIA.md), [inventario funcional/componentes](modules/inventario/INVENTARIO_COMPONENTES.md) e [integración observada](modules/inventario/INTEGRACION_API.md).
+- Inventario tiene lecturas de Stock/Lotes/Kardex, skeleton y protección compartidos; acciones de ingreso/edición/detalle/filtro sin implementación conectada. No hay paginación ni escritura directa de existencias/lotes/saldos/precios desde Inventario.
+- Riesgos prioritarios: concatenación de datos API en HTML; desactivar categoría en Mantenimiento construye DELETE de productos; exportación Inventario de Reportes usa datos ficticios. Efectos backend/explotación no comprobados; no ejecutar acciones sensibles en datos reales.
+- Orientaciones recibidas: 20 registros por página, Kardex en Reportes conservando datos/lógica, categorías en Inventario, precios visibles y reutilización compacta. **No aplicadas**; políticas de stock/reservas/costos/lotes/presentaciones/códigos pendientes.
+- Auditoría backend y contraste PostgreSQL en curso según responsable; contratos no cotejados aquí. Ninguna corrección autorizada o implementada.
+- Inspección estática, sin navegador, solicitudes HTTP, builds, pruebas automatizadas, instalaciones, commits, push o despliegues. Solo se crean tres documentos del módulo y se actualizan estado/índice; se preservan cambios previos.
+- **Despliegue:** no realizado; intervención diagnóstica exclusivamente.
+
+## Antecedente documental inmediato
+
+**BOD-DOC-01-F — Consolidación documental: IMPLEMENTADO.** Pendiente aceptación documental humana; no se declara CERRADO.
+
+- Instrucciones permanentes, índice, contexto, arquitectura, planificación y decisiones consolidados.
+- Guías compartidas creadas reutilizando informes; inventario de permisos trasladado a `docs/modules/seguridad/`.
+- Caja y documentación histórica conservadas. No se generaron contratos ni expedientes completos de módulos no revisados.
+- Verificación documental: 63 referencias Markdown locales sin destinos inexistentes; `git diff --check` sin observaciones; estado Git limitado a `AGENTS.md` y `docs/`. El árbol estaba limpio al comenzar. Sin cambios funcionales/configuraciones, instalaciones, builds, pruebas automatizadas, acceso a producción, commits, push ni despliegues. No se probó en navegador por ser una intervención exclusivamente documental.
+- **Despliegue de esta intervención:** no realizado; no autorizado.
+
+## Intervenciones recuperadas
+
+Estados normalizados a partir de evidencia disponible, no cierres retroactivos.
+
+| ID / alcance | Estado recuperado | Evidencia / límite |
+|---|---|---|
+| BOD-UI-001 — componentes compartidos | IMPLEMENTADO | Guía UI; 27 comprobaciones históricas con entorno simulado, sin aceptación humana integral registrada |
+| BOD-SEG-001 — barrera de sesión y navegación | IMPLEMENTADO | Informe compartido; 20 grupos históricos, integración real pendiente |
+| BOD-CAJA-02 — flujo Caja e integración comercial | IMPLEMENTADO | Informe Caja; 20 grupos históricos con API simulada, no certificación de transacciones reales |
+| BOD-CAJA-01 / BOD-CAJA-03 — antecedentes backend | IMPLEMENTADO (según usuario) | Migraciones reportadas como aplicadas; no inspeccionadas en esta intervención |
+| BOD-UI-03 — ciclo de carga de Caja y GET compartidos | IMPLEMENTADO (según estado anterior) | Carga por pestaña, protección de respuestas antiguas, separación global/local y deduplicación; sin informe independiente disponible |
+| BOD-CAJA-04 — exportación y cajas físicas | IMPLEMENTADO | Informe específico; revisión manual detallada de ampliación no acreditada |
+| BOD-PER-02 — inventario frontend de permisos | DIAGNOSTICADO | Discrepancia Créditos; fuentes backend citadas no disponibles aquí |
+| BOD-INV-01-F — auditoría frontend Inventario | DIAGNOSTICADO | 22 hallazgos estáticos; sin implementación ni validación real |
+| BOD-INV-02-F — seguridad y preparación | IMPLEMENTADO (solo INV-F-01/02) | Contrato/nueva interfaz pendientes; aceptación manual pendiente |
+| BOD-UI-05 — propuesta visual del login | DIAGNOSTICADO | Composición, arte y copy pendientes de aprobación; sin implementación |
+| BOD-UI-06 — plan maestro visual | DIAGNOSTICADO | Fundamentos/componentes/fases propuestos; sin cambios funcionales |
+| BOD-UI-07 — sistema visual integral | IMPLEMENTADO | Ocho etapas de código completadas; checklist humano pendiente, no CERRADO |
+
+**Caja fue aprobada funcional y visualmente por el responsable en una intervención anterior**, según la instrucción actual. No equivale a certificación exhaustiva. No se conoce qué versión/operaciones de BOD-CAJA-04 cubrió esa aprobación; por ello no se eliminan sus pendientes específicos.
+
+## Confirmaciones históricas del usuario sobre Railway
+
+Del estado de 2026-11-28: migraciones BOD-CAJA-01/BOD-CAJA-03 aplicadas, ocho permisos asignados al administrador, 403 de GET `/api/cajas` resuelto, cierre de un turno conseguido y nueva función de saldo PostgreSQL verificada.
+
+Son confirmaciones del usuario, no comprobaciones actuales del agente. **Versión y despliegue actual del frontend: no confirmados.**
+
+## Bloqueos y pendientes
+
+- **Permisos/Créditos:** frontend usa `CRE_REGISTRAR`/`CRE_COBRAR`; el inventario atribuye al backend `cuenta-cobrar:generar`, `cuenta-cobrar:ver`, `pago-cuenta:registrar`, `pago-cuenta:ver`. Falta contrastar matrices vigentes y sesión real en entorno autorizado. No se aprueba equivalencia ni migración unilateral.
+- **Contrato disponible parcialmente:** fuentes de Caja consultadas históricamente, pero sin revisión/commit backend fijado; matrices de permisos externas ausentes. [Origen y sincronización](frontend/INTEGRACION_API.md#fuentes-contractuales).
+- **Caja:** pendientes de permisos, modales, CSV/Excel, filtros/paginación, conflictos y refresco de administración se conservan en [su expediente](modules/caja/README.md). La indisponibilidad local del backend fue un antecedente de BOD-CAJA-02, no un diagnóstico actual.
+- **Seguridad:** confirmar asociaciones de Reportes y `SEG_USUARIO`/`MAN_EMPLEADO`; integración real de cookies, logout, revocación, pestañas y navegadores según [informe](frontend/SEGURIDAD_Y_NAVEGACION.md#dependencias-y-pendientes).
+- **Inventario:** validar manualmente INV-F-01/02 corregidas; recibir contrato y aprobar siguiente intervención. INV-F-03 a 22 permanecen pendientes, incluido CSV ficticio INV-F-07 (no usar como evidencia real). Reglas de interfaz BOD-INV-02-F aprobadas; políticas detalladas backend aún pendientes.
+- Resto de módulos: existen interfaces, pero no se conoce una certificación integral. Las lecturas vecinas de BOD-INV-01-F no son auditorías completas.
+
+## Siguiente tarea
+
+Para el frente visual: ejecutar el checklist humano BOD-UI-07 y registrar aceptación/observaciones. Diseño aprobado e implementación realizada; no repetir UI06-F1 ni cambiar navegación/autenticación.
+
+Para Inventario: validar las dos correcciones críticas según checklist, recibir contrato definitivo backend/PostgreSQL y delimitar siguiente fase del plan. No implementar la nueva interfaz, Cloudinary, escáneres, exportación completa ni migraciones de pantallas automáticamente.
+
+Se conserva la prioridad general de **sincronización de permisos frontend/backend** (BOD-PER-02), antes de Créditos, y la aceptación documental pendiente de BOD-DOC-01-F. Este diagnóstico no modifica el [ROADMAP.md](ROADMAP.md) ni autoriza producción o cambios de autenticación.

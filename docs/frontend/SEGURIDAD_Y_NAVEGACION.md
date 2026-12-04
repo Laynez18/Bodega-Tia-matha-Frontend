@@ -1,5 +1,7 @@
 # BOD-SEG-001 — Seguridad, sesiones y navegación protegida
 
+> Informe de implementación y pruebas históricas conservado. BOD-DOC-01-F no repitió su auditoría ni sus pruebas. Guías de consulta actual: [NAVEGACION.md](NAVEGACION.md), [INTEGRACION_API.md](INTEGRACION_API.md) e [inventario de permisos](../modules/seguridad/INVENTARIO_PERMISOS_FRONTEND.md). Las asociaciones de permisos descritas no se consideran sincronizadas con backend por esta consolidación.
+
 ## Resultado y alcance
 
 Implementada una barrera previa al contenido y a los scripts de las **14 páginas administrativas**. Se conservan cookies de sesión, API relativa, `credentials: "include"`, permisos existentes y renovación CSRF con un solo reintento. No se añaden credenciales, tokens persistidos, JWT, dependencias ni contratos API.

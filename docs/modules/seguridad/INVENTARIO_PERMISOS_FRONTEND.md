@@ -2,6 +2,8 @@
 
 Fecha: **28/11/2026**. Inspección estática del código frontend, sin modificar código funcional, compilar, ejecutar pruebas ni desplegar.
 
+> **Nota BOD-DOC-01-F (2026-12-04):** informe previo conservado y trasladado desde `docs/seguridad/`. No se repitió la inspección. Es un inventario diagnóstico, no exhaustivo ni contrato backend certificado: incluye inferencias y variantes genéricas. Las matrices backend citadas no están disponibles en este repositorio; revisión y sincronización actual pendientes. Las afirmaciones sobre backend y sesión en los apartados siguientes pertenecen al diagnóstico original, no a una comprobación real actual. El mapeo de claves sugerido no está aprobado.
+
 ## Alcance
 
 Este inventario identifica todas las claves de permisos utilizadas por el frontend (HTML/ES-module JS/CSS, Bootstrap 5 vía CDN) para controlar:
@@ -27,7 +29,7 @@ El objeto `rutas` mapea rutas (y fragmentos de hash) a requisitos de permiso. Ca
 
 | Ruta | Tipo | Permisos / Paneles | Comentario |
 |---|---|---|---|
-| `/inicio/inicio.html` | Pública | `{}` | Sin requisitos de permiso |
+| `/inicio/inicio.html` | Sesión | `{}` | Requiere sesión, sin permiso adicional; aclarado según BOD-SEG-001 |
 | `/seguridad/seguridad.html` | Admin | `["SEG_USUARIO", "SEG_ROL", "SEG_AUDITORIA"]` | |
 | `/seguridad/usuarios.html` | Admin | `["SEG_USUARIO"]` | |
 | `/seguridad/empleados.html` | Admin | `["SEG_USUARIO"]` | |
@@ -65,9 +67,9 @@ La función `puede(permiso)` verifica `permisosSesion.includes(permiso) || permi
 
 **Notable**: El módulo solo verifica `CRE_COBRAR` y `CRE_REGISTRAR` (a través de `puede`). No verifica `cuenta-cobrar:ver` ni `pago-cuenta:ver`, que son las claves literales que exige el backend (según `MATRIZ_ENDPOINTS_PERMISOS.md` y `INVENTARIO_PERMISOS_BACKEND.md`).
 
-### Módulo: `venta/ventas.js` (patrón típico)
+### Módulo: `ventas/ventas.js` (patrón típico)
 
-Uso típico de `puede(permiso)` para botones CRUD, aunque el archivo completo no fue leído en esta inspección, el patrón `data-permiso` en enlaces y la documentación `SEGURIDAD_Y_NAVEGACION.md` confirma que los permisos `VEN_*` y `MAN_*` se usan de manera análoga.
+Uso típico de `puede(permiso)` para botones CRUD, aunque el archivo completo no fue leído en esta inspección, el patrón `data-permiso` en enlaces y la documentación [SEGURIDAD_Y_NAVEGACION.md](../../frontend/SEGURIDAD_Y_NAVEGACION.md) confirma que los permisos `VEN_*` y `MAN_*` se usan de manera análoga.
 
 ---
 
@@ -143,8 +145,6 @@ Se adiciona la siguiente entrada a `docs/ESTADO_PROYECTO.md` bajo la sección co
 
 ## Entrega
 
-- **Documentación generada**: `docs/seguridad/INVENTARIO_PERMISOS_FRONTEND.md`
-- **Estado actualizado**: `docs/ESTADO_PROYECTO.md` (se adicionó registro BOD-PER-02)
-- **Rutas de entrega**:
-  - `C:\Users\Laynez\Desktop\UTP\Marco de desarrollo web\Bodega Tia matha Frontend\bodeguita-main\docs\seguridad\INVENTARIO_PERMISOS_FRONTEND.md`
-  - `C:\Users\Laynez\Desktop\UTP\Marco de desarrollo web\Bodega Tia matha Frontend\bodeguita-main\docs\ESTADO_PROYECTO.md`
+- **Entrega original BOD-PER-02:** inventario en `docs/seguridad/INVENTARIO_PERMISOS_FRONTEND.md` y actualización de `docs/ESTADO_PROYECTO.md`.
+- **Ubicación vigente tras BOD-DOC-01-F:** [INVENTARIO_PERMISOS_FRONTEND.md](INVENTARIO_PERMISOS_FRONTEND.md).
+- **Estado vigente:** [ESTADO_PROYECTO.md](../../ESTADO_PROYECTO.md); el bloque de la sección 6 es registro histórico de la actualización original, no instrucción para duplicarlo.

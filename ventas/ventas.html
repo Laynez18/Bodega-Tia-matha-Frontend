@@ -1,5 +1,5 @@
 ﻿<!doctype html>
-<html lang="es">
+<html lang="es" class="ui-visual">
   <head>
     <link rel="stylesheet" href="../assets/proteccion-inicial.css" />
     <script type="module" src="../assets/verificar-sesion.js"></script>
@@ -329,7 +329,7 @@
                   <option value="" selected disabled>Seleccione</option>
                 </select>
               </div>
-              <div class="col-md-3 form-check align-self-end ms-3">
+              <div class="col-md-5 form-check align-self-end ui-check-columna">
                 <input type="checkbox" id="venta-es-credito" class="form-check-input" />
                 <label for="venta-es-credito" class="form-check-label">Venta a crédito</label>
               </div>
@@ -343,7 +343,7 @@
 
             <!-- Agregar producto -->
             <div class="row g-3 mb-3">
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label for="venta-modal-producto" class="form-label">Producto</label>
                 <input
                   type="text"
@@ -367,7 +367,7 @@
                   required
                 />
               </div>
-              <div class="col-md-4 d-flex align-items-end">
+              <div class="col-md-2 d-flex align-items-end">
                 <button
                   class="btn btn-primary w-100"
                   id="venta-modal-agregar-producto"
@@ -403,7 +403,7 @@
             </div>
 
             <!-- Totales -->
-            <div class="d-flex justify-content-between mb-3">
+            <div class="d-flex justify-content-end mb-3 ui-totales">
               <div>
                 <div class="d-flex justify-content-between">
                   <span>Subtotal</span>

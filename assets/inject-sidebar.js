@@ -11,8 +11,8 @@ import { skeleton, estadoDesdeError } from './componentes-ui.js';
     }
 
     // Ancho fijo para evitar colapso y desplazamiento a la derecha
-    contenedor.style.width = '250px';
-    contenedor.style.minWidth = '250px';
+    contenedor.style.width = 'var(--ui-sidebar-w)';
+    contenedor.style.minWidth = 'var(--ui-sidebar-w)';
     contenedor.style.flexShrink = '0';
 
     contenedor.hidden = false;

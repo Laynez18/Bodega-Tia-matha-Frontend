@@ -88,8 +88,8 @@ async function cargarGrafico() {
         datasets: [{
           label: "Ventas (S/)",
           data: montos,
-          backgroundColor: "rgba(229, 57, 53, 0.7)",
-          borderColor: "rgba(229, 57, 53, 1)",
+          backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--color-chart-1").trim(),
+          borderColor: getComputedStyle(document.documentElement).getPropertyValue("--color-chart-1").trim(),
           borderWidth: 1,
           borderRadius: 4
         }]
@@ -100,10 +100,12 @@ async function cargarGrafico() {
         scales: {
           y: {
             beginAtZero: true,
-            ticks: { callback: v => "S/ " + v }
+            ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--color-text-secondary").trim(), callback: v => "S/ " + v },
+            grid: { color: getComputedStyle(document.documentElement).getPropertyValue("--color-chart-grid").trim() }
           },
           x: {
-            ticks: { maxRotation: 45, minRotation: 45 }
+            ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--color-text-secondary").trim(), maxRotation: 45, minRotation: 45 },
+            grid: { display: false }
           }
         },
         plugins: {
@@ -116,6 +118,17 @@ async function cargarGrafico() {
     console.error("Error cargando gráfico:", err);
   }
 }
+
+// Solo presentación: al sincronizar tema desde el marco no se consulta la API.
+new MutationObserver(() => {
+  if (!graficoVentas) return;
+  const css = getComputedStyle(document.documentElement);
+  graficoVentas.data.datasets[0].backgroundColor = css.getPropertyValue("--color-chart-1").trim();
+  graficoVentas.data.datasets[0].borderColor = css.getPropertyValue("--color-chart-1").trim();
+  for (const eje of ["x", "y"]) graficoVentas.options.scales[eje].ticks.color = css.getPropertyValue("--color-text-secondary").trim();
+  graficoVentas.options.scales.y.grid.color = css.getPropertyValue("--color-chart-grid").trim();
+  graficoVentas.update("none");
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 async function cargarProductosTop() {
   try {

@@ -1,5 +1,11 @@
 # Componentes UI compartidos — BOD-UI-001
 
+> Alcance actualizado en BOD-DOC-01-F: el ciclo de navegación persistente descrito aquí aplica a la demostración pública y a sus componentes. La administración usa documentos completos desde BOD-SEG-001; véase [NAVEGACION.md](NAVEGACION.md). Las pruebas de este informe son históricas y no se repitieron en la consolidación. Caja documenta una adopción posterior en [su implementación](../modules/caja/IMPLEMENTACION_FRONTEND.md).
+
+> **Reserva BOD-UI-06:** el código actual añade un shell persistente (`assets/marco-navegacion.js`, invocado por el guard) con cada módulo en su propio documento iframe. La descripción anterior y NAVEGACION reflejan el antecedente, no toda la estructura actual. Persistencia del shell no conserva formularios al cambiar documento. No se modifica navegación aquí; conciliación requerida antes de intervenir el marco. [Plan maestro](PLAN_MEJORA_VISUAL.md).
+
+> **BOD-UI-07 implementado:** [NAVEGACION.md](NAVEGACION.md) ya describe el marco vigente. Compacta por defecto, tokens definitivos y contraste en [ESTANDARES_UI.md](ESTANDARES_UI.md). APIs JS siguientes conservadas; nuevas medidas, tintas y skeletons viven en CSS. Galería muestra normal/compacta sin selector. Validación dirigida local y aceptación pendiente en [PRUEBAS_VISUALES.md](PRUEBAS_VISUALES.md).
+
 ## Demostración y ejecución
 
 1. Ejecutar `npm start` desde la raíz del frontend.
@@ -154,6 +160,26 @@ if (error.errores) {
 ```
 
 La API central conserva de forma aditiva `datos.errores` o `datos.errors` en `error.errores`. No cambia peticiones, rutas, sesión, CSRF ni respuestas HTTP. Este helper no inventa reglas de validación: las proporciona cada módulo. Se conserva el mensaje general existente como fallback cuando el servidor no devuelve detalles estructurados.
+
+## Catálogo y evolución visual — BOD-UI-06
+
+Se mantienen todas las APIs anteriores. Este apartado distingue capacidades **existentes** de propuestas; no declara una biblioteca nueva implementada.
+
+| Recurso actual | Reutilización / adaptación posterior |
+|---|---|
+| `mostrarSkeletonTabla(tbody)` | Skeleton válido dentro de tabla con limpieza propia; ya usado por módulos. Densidad visual deberá coincidir con filas reales |
+| `skeletonContenido(url)` / `cubrirConSkeleton(contenedor, tipo)` | Carga de vista y región existente; mantener huella/contenido localizado, sin usar shell completo para cada filtro |
+| `skeleton`, estados, toast | Estética y semántica de color comunes; conservar roles, texto seguro y movimiento reducido |
+| Confirmación y validación | Foco, cancelación y campos desconocidos existentes se preservan al compactar; no quitar guardas financieras |
+| Botones de carga (`btn-loading.js`) | Conservar exclusión de doble envío y restauración; unificar solo medidas/estados visuales después de aprobación |
+| Bootstrap modal/select/dropdown/tabs | Base existente, no reemplazar por framework. Paginador, toolbar y menú por dominio aún requieren patrón/adaptación, no son exports de `componentes-ui.js` |
+| `assets/exportar-tabla.js` | Helper externo de página renderizada, no export de este módulo UI ni exportación completa. Caja conserva su alcance; Inventario futuro necesita adaptador/datos backend propios |
+
+Medidas, tipografía, paleta, áreas táctiles y perfiles normal/compacto se centralizan en [ESTANDARES_UI.md](ESTANDARES_UI.md#sistema-visual-propuesto--bod-ui-06); problemas, cobertura por componente y secuencia en [PLAN_MEJORA_VISUAL.md](PLAN_MEJORA_VISUAL.md).
+
+Adopción propuesta: galería y tokens opt-in → shell → piloto Roles → un módulo por intervención. Caja es referencia funcional, no objetivo de reconstrucción. La galería no dispone aún de selector ni muestras de ambas densidades; no se implementó ningún cambio visual en BOD-UI-06.
+
+**Actualización de adopción BOD-UI-07:** secuencia realizada dentro de la misma intervención: galería/Roles inicial → login → shell/componentes → páginas operativas → Inicio/Reportes. `ui-visual` activa geometría común. `theme.js` complementa nombres accesibles de botones/switches y alineación de números de las filas dinámicas, sin modificar eventos de negocio ni consultar API. Los helpers de carga/validación/confirmación conservan firmas, limpieza y bloqueo. Caja/exportar-tabla y lógica financiera permanecen sin cambios; no se añade exportación completa ni paginación funcional.
 
 ## Navegación persistente y adopción
 

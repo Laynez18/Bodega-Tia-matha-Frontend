@@ -21,3 +21,55 @@ document.addEventListener("DOMContentLoaded", function () {
 
   setTema(tema);
 });
+
+/* BOD-UI-07: mejoras de presentación sin listeners de negocio ni requests.
+   También cubre las filas creadas después de consultar la API. */
+(function mejorarPresentacion() {
+  if (window.uiPresentacionRegistrada || !document.documentElement.classList.contains("ui-visual")) return;
+  window.uiPresentacionRegistrada = true;
+  const nombres = {
+    "bi-pencil": "Editar", "bi-pencil-square": "Editar",
+    "bi-trash": "Desactivar o quitar registro", "bi-trash3": "Quitar registro",
+    "bi-eye": "Ver detalle", "bi-cash-coin": "Cobrar",
+    "bi-toggle-on": "Desactivar", "bi-toggle-off": "Activar",
+    "bi-x-lg": "Quitar", "bi-x-circle": "Limpiar", "bi-search": "Buscar",
+    "bi-arrow-clockwise": "Actualizar",
+  };
+  function actualizar() {
+    document.querySelectorAll("button").forEach(boton => {
+      if (boton.textContent.trim() || boton.hasAttribute("aria-label") || boton.hasAttribute("aria-labelledby")) return;
+      const icono = boton.querySelector(".bi");
+      const nombre = boton.title || (icono && Object.keys(nombres).find(clase => icono.classList.contains(clase)));
+      if (nombre) boton.setAttribute("aria-label", nombres[nombre] || nombre);
+    });
+    document.querySelectorAll("table").forEach(tabla => {
+      const cabeceras = [...(tabla.tHead?.rows[0]?.cells || [])];
+      if (tabla.id === "tablaPermisos") {
+        [...tabla.tBodies].forEach(cuerpo => [...cuerpo.rows].forEach(fila => {
+          [...fila.cells].forEach((td, indice) => {
+            const input = td.querySelector('input[type="checkbox"]');
+            if (input && !input.hasAttribute("aria-label")) {
+              input.setAttribute("aria-label", (cabeceras[indice]?.textContent.trim() || "Rol") + ": " + fila.cells[0].textContent.trim());
+            }
+          });
+        }));
+      }
+      cabeceras.forEach((th, indice) => {
+        if (!/^(stock|stock mínimo|cantidad|entrada|salida|saldo|stock nuevo|monto|total|subtotal|precio|precio unit\.|costo unit\.)$/i.test(th.textContent.trim())) return;
+        th.classList.add("text-end");
+        [...tabla.tBodies].forEach(cuerpo => [...cuerpo.rows].forEach(fila => {
+          const td = fila.cells[indice];
+          if (td && td.colSpan === 1) td.classList.add("text-end");
+        }));
+      });
+    });
+  }
+  let pendiente = false;
+  const observar = new MutationObserver(() => {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; actualizar(); });
+  });
+  observar.observe(document.body, { childList: true, subtree: true });
+  actualizar();
+})();

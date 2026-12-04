@@ -1,99 +1,187 @@
-/* ============================================
-   THEMES - SOLO VARIABLES
-   Este archivo define únicamente las variables de tema.
-   Los valores los define cada theme; el mapeo a las
-   variables de Bootstrap se declara UNA sola vez abajo.
-   ============================================ */
-
-/* ============================================
-   TEMA CLARO (BASE)
-   ============================================ */
+/* BOD-UI-07: fuente única de tokens. Compacta predeterminada, sin selector. */
 :root {
-  /* Tipografía: --font-primary se define en fonts.css */
-  --font-size-base: 14px;
-  --font-weight-normal: 400;
-  --font-weight-bold: 700;
-
-  /* Colores principales */
+  color-scheme: light;
+  --color-brand: #b71c1c;
+  --color-on-brand: #ffffff;
+  --color-nav-active: #0a58ca;
+  --color-on-nav-active: #ffffff;
   --color-primary: #0d6efd;
-  --color-secondary: #6c757d;
+  --color-primary-rgb: 13, 110, 253;
+  --color-primary-dark: #0a58ca;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #e7f0ff;
+  --color-link: #0a58ca;
+  --color-secondary: #495057;
   --color-success: #198754;
-  --color-danger: #dc3545;
-  --color-warning: #ffc107;
-  --color-info: #0dcaf0;
-
-  /* Colores de fondo y texto */
-  --color-bg-body: #f8f9fa;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #0369a1;
+  --color-success-ink: #146c43;
+  --color-warning-ink: #92400e;
+  --color-danger-ink: #991b1b;
+  --color-info-ink: #075985;
+  --color-on-semantic: #ffffff;
+  --color-success-soft: #d1e7dd;
+  --color-warning-soft: #fff3cd;
+  --color-danger-soft: #fce8e8;
+  --color-info-soft: #e0f2fe;
+  --color-bg-body: #ffffff;
   --color-bg-card: #ffffff;
   --color-surface: #f1f3f5;
   --color-text-primary: #212529;
-  --color-text-secondary: #6c757d;
-  --color-border: #dee2e6;
-
-  /* Colores por componente */
-  --color-primary-dark: #0a58ca;
-
-  /* Componentes: tarjetas */
-  --card-border-radius: 0.5rem;
-  --card-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-
-  /* Espaciados y tamaños */
-  --spacing-xs: 0.25rem;
-  --spacing-sm: 0.5rem;
-  --spacing-md: 1rem;
-  --spacing-lg: 1.5rem;
-  --spacing-xl: 2rem;
-
-  /* Transiciones */
-  --transition-speed: 0.3s;
+  --color-text-secondary: #59636e;
+  --color-border: #d8dee5;
+  --color-control-border: #78828d;
+  --color-focus: #0a58ca;
+  --color-overlay: #212529;
+  --color-chart-1: #0d6efd;
+  --color-chart-2: #198754;
+  --color-chart-3: #b45309;
+  --color-chart-grid: #d8dee5;
+  --color-chart-fill: rgb(13 110 253 / .16);
+  --font-size-base: 14px;
+  --font-weight-normal: 400;
+  --font-weight-bold: 600;
+  --ui-text-sm: 13px;
+  --ui-text-body: 14px;
+  --ui-text-section: 16px;
+  --ui-title-normal: 24px;
+  --ui-title-compact: 22px;
+  --ui-kpi-normal: 28px;
+  --ui-kpi-compact: 26px;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 20px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-sidebar-normal: 240px;
+  --ui-sidebar-compact: 224px;
+  --ui-header-normal: 64px;
+  --ui-header-compact: 52px;
+  --ui-control-normal: 40px;
+  --ui-control-compact: 34px;
+  --ui-row-normal: 48px;
+  --ui-row-compact: 38px;
+  --ui-pad-normal: 24px;
+  --ui-pad-compact: 16px;
+  --ui-gap-normal: 16px;
+  --ui-gap-compact: 12px;
+  --ui-sidebar-w: var(--ui-sidebar-compact);
+  --ui-header-h: var(--ui-header-compact);
+  --ui-control-h: var(--ui-control-compact);
+  --ui-row-h: var(--ui-row-compact);
+  --ui-page-pad: var(--ui-pad-compact);
+  --ui-group-gap: var(--ui-gap-compact);
+  --ui-title-size: var(--ui-title-compact);
+  --ui-kpi-size: var(--ui-kpi-compact);
+  --ui-card-pad: 16px;
+  --ui-radius-control: 6px;
+  --card-border-radius: 8px;
+  --card-shadow: 0 1px 3px rgb(33 37 41 / .06);
+  --ui-shadow-raised: 0 8px 28px rgb(33 37 41 / .16);
+  --ui-modal-sm: 480px;
+  --ui-modal-md: 720px;
+  --ui-modal-lg: 1120px;
+  --ui-offcanvas-w: 280px;
+  --spacing-xs: var(--ui-space-1);
+  --spacing-sm: var(--ui-space-2);
+  --spacing-md: var(--ui-space-4);
+  --spacing-lg: var(--ui-space-6);
+  --spacing-xl: var(--ui-space-8);
+  --transition-speed: 150ms;
   --transition-ease: ease-in-out;
+  /* Aliases legacy: no paleta paralela en style-modular.css. */
+  --color-rojo-oscuro: var(--color-brand);
+  --color-rojo-principal: var(--color-brand);
+  --color-rojo-claro: var(--color-danger-soft);
+  --color-rojo-suave: var(--color-danger-soft);
+  --color-blanco: var(--color-bg-card);
+  --color-gris-claro: var(--color-surface);
+  --color-gris-oscuro: var(--color-text-primary);
+  --color-gris-medio: var(--color-text-secondary);
+  --color-shadow: var(--card-shadow);
+  --color-shadow-hover: var(--ui-shadow-raised);
+  --radius-md: var(--ui-radius-control);
+  --radius-lg: var(--card-border-radius);
+  --transition-fast: var(--transition-speed) var(--transition-ease);
+  --transition-base: var(--transition-fast);
 }
 
-/* ============================================
-   TEMA OSCURO
-   Solo define valores. El mapeo --bs-* de abajo
-   los recoge automáticamente vía var().
-   ============================================ */
-[data-theme="oscuro"] {
-  --color-primary: #3d8bfd;
-  --color-secondary: #6c757d;
-  --color-primary-dark: #2f6ee0;
+/* Compatibilidad con ambas grafías, sin reescribir mm-theme. */
+:is([data-theme="oscuro"], [data-theme="dark"]) {
+  color-scheme: dark;
+  --color-primary: #6ea8fe;
+  --color-primary-rgb: 110, 168, 254;
+  --color-primary-dark: #9ec5fe;
+  --color-on-primary: #0f1216;
+  --color-primary-soft: #152b4b;
+  --color-link: #9ec5fe;
+  --color-secondary: #c2c9d1;
+  --color-success: #75b798;
+  --color-warning: #ffda6a;
+  --color-danger: #f3a6ad;
+  --color-info: #7dd3fc;
+  --color-success-ink: #75b798;
+  --color-warning-ink: #ffda6a;
+  --color-danger-ink: #f3a6ad;
+  --color-info-ink: #7dd3fc;
+  --color-on-semantic: #0f1216;
+  --color-success-soft: #102d21;
+  --color-warning-soft: #332701;
+  --color-danger-soft: #321419;
+  --color-info-soft: #082c34;
   --color-bg-body: #0f1216;
   --color-bg-card: #1a1f27;
   --color-surface: #242b35;
   --color-text-primary: #e9ecef;
-  --color-text-secondary: #9aa3ad;
-  --color-border: #2c333d;
-
-  /* Componentes: tarjetas (sombra más intensa en oscuro) */
-  --card-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.4);
+  --color-text-secondary: #abb5c1;
+  --color-border: #394350;
+  --color-control-border: #7c8795;
+  --color-focus: #9ec5fe;
+  --color-chart-1: #6ea8fe;
+  --color-chart-2: #75b798;
+  --color-chart-3: #ffda6a;
+  --color-chart-grid: #394350;
+  --color-chart-fill: rgb(110 168 254 / .18);
+  --card-shadow: 0 1px 4px rgb(0 0 0 / .24);
+  --ui-shadow-raised: 0 8px 28px rgb(0 0 0 / .4);
 }
 
-/* ============================================
-   MAPEO A VARIABLES DE BOOTSTRAP
-   Se declara UNA sola vez, fuera de los themes,
-   y se ubica al final para quedar explícito que
-   precede/sigue a los valores de cada tema.
-   Como apunta a var(--color-*), se resuelve en el
-   punto de uso y toma automáticamente el valor del
-   tema activo (claro u oscuro). No se debe duplicar.
-   ============================================ */
+/* Muestra normal opt-in para la galería; no selector ni preferencia nueva. */
+[data-ui-density="normal"] {
+  --ui-sidebar-w: var(--ui-sidebar-normal);
+  --ui-header-h: var(--ui-header-normal);
+  --ui-control-h: var(--ui-control-normal);
+  --ui-row-h: var(--ui-row-normal);
+  --ui-page-pad: var(--ui-pad-normal);
+  --ui-group-gap: var(--ui-gap-normal);
+  --ui-title-size: var(--ui-title-normal);
+  --ui-kpi-size: var(--ui-kpi-normal);
+}
+@media (pointer: coarse), (max-width: 575.98px) {
+  :root, [data-ui-density="normal"] {
+    --ui-control-h: 44px;
+    --ui-row-h: 44px;
+  }
+}
+
 :root {
   --bs-primary: var(--color-primary);
+  --bs-primary-rgb: var(--color-primary-rgb);
   --bs-secondary: var(--color-secondary);
   --bs-success: var(--color-success);
   --bs-danger: var(--color-danger);
   --bs-warning: var(--color-warning);
   --bs-info: var(--color-info);
-
   --bs-body-bg: var(--color-bg-body);
   --bs-body-color: var(--color-text-primary);
   --bs-body-font-family: var(--font-primary);
   --bs-body-font-size: var(--font-size-base);
   --bs-border-color: var(--color-border);
-
   --bs-secondary-color: var(--color-text-secondary);
   --bs-emphasis-color: var(--color-text-primary);
-  --bs-link-color: var(--color-primary);
-  --bs-link-hover-color: var(--color-primary-dark);
+  --bs-link-color: var(--color-link);
+  --bs-link-hover-color: var(--color-link);
 }

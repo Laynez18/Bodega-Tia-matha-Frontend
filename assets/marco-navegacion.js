@@ -11,7 +11,7 @@ export function crearMarcoNavegacion(estadoSesion) {
   encabezado.className = "ui-encabezado-navegacion";
   const menu = document.createElement("button");
   menu.type = "button";
-  menu.className = "btn btn-outline-secondary d-md-none";
+  menu.className = "btn btn-outline-secondary d-lg-none";
   menu.textContent = "Menú";
   menu.setAttribute("data-bs-toggle", "offcanvas");
   menu.setAttribute("data-bs-target", "#menuMovil");
