@@ -1,5 +1,16 @@
 # BOD-PER-02 — Inventario de permisos del frontend
 
+## Actualización BOD-SEG-03 — 04/12/2026
+
+- Cotejo dirigido con backend e inventarios previos: **36 claves frontend**, unión con backend **109** (95 backend). Se excluyen `*`, códigos de estado/error y selectores CSS; no se generan permisos ficticios por variantes genéricas.
+- Inventario de seis vistas usa ahora lectura común `inv:producto:ver` y acciones `inv:producto:crear`, `inv:producto:editar`, `inv:producto:estado`, `inv:precio:modificar`, `inv:inicial:registrar`, `inv:ajuste:registrar`, `inv:clasificacion:gestionar`, `inv:unidad:gestionar`, `inv:presentacion:gestionar`, `inv:costo:ver`, `inv:exportar`. Las referencias inferiores a solo INV_STOCK son históricas.
+- Claves frontend sin equivalente literal en el conjunto backend: `COM_REGISTRAR`, `CRE_COBRAR`, `CRE_REGISTRAR`, `INV_KARDEX`, `INV_STOCK`, `MAN_CATEGORIA`, `MAN_CLIENTE`, `MAN_EMPLEADO`, `MAN_PRODUCTO`, `MAN_PROVEEDOR`, `REP_CAJA`, `REP_INVENTARIO`, `REP_VENTAS`, `VEN_REGISTRAR`. Conservar mientras haya consumidores; no son alias de permisos con dos puntos.
+- Responsable confirma producción con IDs 1–28, sin ninguna `inv:`: filtro de menú oculta Inventario incluso a un administrador sin clave literal/`*`. No se cambia ese comportamiento ni se añade bypass por nombre.
+- Preparación SQL en backend `Bodega Tia matha Backend/bodeguita-backend-main/docs/database/`: `BOD_SEG_03_00_revision.sql` → `BOD_SEG_03_01_catalogo.sql` → `BOD_SEG_03_02_administrador.sql` → `BOD_SEG_03_03_roles.sql` → `BOD_SEG_03_04_verificacion.sql`, misma conexión. **NO EJECUTADOS**. Políticas/IDs/aprobaciones detallados en `docs/modules/seguridad/DIAGNOSTICO_PERMISOS.md` del backend.
+- Admin completo actual preparado; RN-07 Almacenero/Cajero únicamente donde existe aprobación explícita. Otros módulos/roles pendientes; no se infieren equivalencias CRE_* ni privilegios administrativos.
+- `/api/auth/me` refleja fotografía de login: tras concesiones se requiere logout/login; refrescar caché frontend no recalcula permisos backend. Superadministrador futuro exige capacidad confiable servidor y protección de elevación/revocación, no almacenar `*` desde matriz.
+- Sin código frontend, autenticación, menú o visibilidad modificados en BOD-SEG-03; sin SQL, producción o despliegue. Guardar/helper de sesión de la matriz siguen pendientes; este seed no los corrige.
+
 Fecha: **28/11/2026**. Inspección estática del código frontend, sin modificar código funcional, compilar, ejecutar pruebas ni desplegar.
 
 > **Nota BOD-DOC-01-F (2026-12-04):** informe previo conservado y trasladado desde `docs/seguridad/`. No se repitió la inspección. Es un inventario diagnóstico, no exhaustivo ni contrato backend certificado: incluye inferencias y variantes genéricas. Las matrices backend citadas no están disponibles en este repositorio; revisión y sincronización actual pendientes. Las afirmaciones sobre backend y sesión en los apartados siguientes pertenecen al diagnóstico original, no a una comprobación real actual. El mapeo de claves sugerido no está aprobado.

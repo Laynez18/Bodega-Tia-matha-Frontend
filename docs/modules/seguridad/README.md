@@ -1,5 +1,7 @@
 # Seguridad — entrada documental
 
+BOD-SEG-03 · 04/12/2026: catálogo unionado de 109 claves y SQL de sincronización/concesiones **preparados, NO EJECUTADOS** en `Bodega Tia matha Backend/bodeguita-backend-main/docs/database/BOD_SEG_03_00_revision.sql` a `BOD_SEG_03_04_verificacion.sql`. Orden, IDs/actas, asignaciones aprobadas RN-07 y propuesta de superadministrador en `docs/modules/seguridad/DIAGNOSTICO_PERMISOS.md` del backend; claves frontend actuales en el inventario enlazado abajo. Política del resto de roles/módulos pendiente, no inferida. Sin cambios de código ni bypass del menú.
+
 ## Fuentes disponibles
 
 - [INVENTARIO_PERMISOS_FRONTEND.md](INVENTARIO_PERMISOS_FRONTEND.md): BOD-PER-02, inspección previa de claves y discrepancias de Créditos; no catálogo exhaustivo certificado.

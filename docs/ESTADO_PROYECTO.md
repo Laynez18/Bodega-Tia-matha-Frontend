@@ -1,5 +1,14 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## Coordinación vigente BOD-SEG-03 — 04/12/2026
+
+- **Preparación SQL/documental, no aplicada.** Responsable confirma producción con permisos ID 1–28, sin prefijo `inv:`; explica ocultamiento por permisos literales, sin habilitar bypass para administrador.
+- Inventarios cotejados: 36 claves frontend, 95 backend, unión 109. Catálogo completo/cruce exacto y concesiones en backend `docs/database/BOD_SEG_03_00_revision.sql` → `01_catalogo` → `02_administrador` → `03_roles` → `04_verificacion` (prefijo `BOD_SEG_03_`, misma carpeta/conexión). Backend Seguridad documenta IDs/actas/dependencias/orden.
+- Admin completo actual y asignaciones explícitas RN-07 Almacenero/Cajero preparados; resto de políticas no documentadas permanece pendiente. No se conceden claves inventadas para capacidades futuras.
+- Menú sigue ocultando módulos no autorizados. Superadministrador real requiere cambio posterior de capacidad privilegiada/verificación backend y revocación efectiva, no nombre de rol ni inserción de `*`. Tras aplicar concesiones autorizadas se necesita login nuevo.
+- Actualizados inventario/entrada de Seguridad y este estado. Cotejo estático, sin Java/JS/HTML, SQL ejecutado, builds, servicios, commits, push o despliegue. Riesgo de guardias de usuarios/roles y fallo Guardar de Permisos no corregidos por catálogo.
+- Pendiente: revisión humana del mapeo y política, validación SQL aislada autorizada y posterior eventual aplicación con respaldo; versión desplegada y concesiones efectivas no verificadas. Inventario conserva bloqueos SQL/motor independientes.
+
 Actualización: **2026-12-04 · BOD-INV-04-F implementado en código, EN VALIDACIÓN integrada/manual**. Contrato V2 cotejado directamente con backend; operación real condicionada a SQL/permisos/corte. Sin activación ni despliegue.
 
 ## Punto de recuperación vigente — BOD-INV-04-F
