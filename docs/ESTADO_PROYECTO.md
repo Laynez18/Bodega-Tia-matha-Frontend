@@ -1,6 +1,58 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
-Actualización: **2026-12-04 · BOD-UI-08**. Design System consolidado sobre UI-07: **IMPLEMENTADO**, pendiente validación humana; no CERRADO.
+Actualización: **2026-12-04 · cierre de sesión frontend**. Preparación exclusivamente documental para continuar en workspace coordinado con backend. UI-08 e INV-03-F implementados con límites; **BOD-INV-04-F BLOQUEADO por contrato API no disponible en esta sesión**.
+
+## Punto de recuperación vigente — cierre de sesión
+
+Este apartado prevalece sobre los puntos de recuperación históricos inferiores. No repetir auditorías ni rediseños ni reconstruir las pestañas antiguas de Inventario.
+
+### Estado de las intervenciones
+
+| Intervención | Estado al cierre | Límite |
+|---|---|---|
+| BOD-UI-08 — Design System | **IMPLEMENTADO**, aceptación humana pendiente; no CERRADO | Contrato visual permanente en `docs/frontend/ESTANDARES_UI.md`; componentes y temas compartidos, carmín #B91C32, Inter, isotipo SVG y sidebar neutro. Comprobaciones técnicas históricas mínimas, sin navegador/API real para esta versión |
+| BOD-INV-03-F — interfaces de Inventario | **IMPLEMENTADO** en presentación y lecturas heredadas; integración nueva **BLOQUEADA** | Seis vistas conservadas: Productos, Categorías, Marcas, Unidades y presentaciones, Existencias, Lotes y vencimientos. Usa UI-08, no paleta local ni persistencia simulada |
+| BOD-INV-04-F — integración funcional | **BLOQUEADO**, sin implementación iniciada | Usuario solicita consumir BOD-INV-04-B, pero no entregó ruta/archivo del contrato. La búsqueda documental focalizada no encontró referencia a BOD-INV-04-B; `docs/modules/inventario/INTEGRACION_API.md` sigue documentando legado y contrato definitivo pendiente. No se inspeccionó backend ni se infiere que sus endpoints no existan |
+
+### Funcionalidad conectada y límites reales
+
+**Conectado en código no equivale a operación validada con backend real.** No se certificaron CRUD, transacciones ni despliegue.
+
+- Inventario consulta únicamente `GET /api/productos`, `GET /api/categorias` y `GET /api/lotes`, esperando arrays, mediante cliente central y sesión existente. Productos/Existencias/Lotes requieren `INV_STOCK`; Categorías, `MAN_CATEGORIA`. Precio de venta visible con `MAN_PRODUCTO` o `*`; costos no expuestos sin matriz/DTO confirmados.
+- Disponible: navegación por seis secciones, lectura al activar pestaña autorizada, búsqueda/filtros **locales de la lista recibida**, consulta de detalle de fila, actualización explícita fresca y estados de carga/error/vacío. Productos y Existencias comparten la fuente; 401/403 conservan tratamiento existente. No hay operaciones de escritura propias de Inventario.
+- Productos: alta/edición son vistas previas con campos/Guardar deshabilitados. Activación/desactivación no conectadas; variantes, imágenes, códigos, relaciones completas y permisos definitivos pendientes.
+- Categorías: listado legado y detalle; sin CRUD, jerarquía/subcategorías ni cambios de estado operativos. Marcas, unidades y presentaciones son interfaces preparadas, sin solicitudes ni guardado. Mantenimiento se conserva porque no hay reemplazos de gestión funcionales/validados; no duplicar escrituras ni retirarlo prematuramente.
+- Existencias: solo stock reportado legado; `stock`/`stockActual` discrepantes se muestran desconocidos. No acredita stock físico ni disponible. Máximo, almacén, historial por producto y ajustes con motivo pendientes de contrato/motor. No hay edición directa del saldo.
+- Lotes: consulta real heredada de producto, código, cantidad actual y vencimiento, con detalle de fila y filtros locales. Alertas de calendario a 7/30 días y vencidos se calculan sobre la lista recibida; no son indicadores globales de lotes activos ni de productos distintos. Ingreso, cantidad inicial, costos, actividad y corrección/baja pendientes. No usar desactivación legacy como baja de mercancía ni simular movimientos.
+- Kardex fuera de navegación de Inventario; código conservado en `inventario/kardex.js`, sin carga automática. Integración en Reportes pendiente, no eliminar ni duplicar su implementación.
+
+### Paginación, contadores y rendimiento
+
+- Productos/Existencias/Lotes **no tienen paginación remota operativa de 20**. Las lecturas heredadas pueden descargar listas completas; no se simula paginación local. Filtros/ordenamiento de servidor, respuesta paginada, total real de resultados y exportación completa siguen sin contrato.
+- Contador actual = coincidencias/registros recibidos, no total global certificado. Indicadores globales de Productos y actividad de Lotes pendientes; no inferirlos desde una página ni sumar unidades incompatibles.
+- Ya implementado: carga por pestaña, deduplicación de fuente productos/existencias, caché central y conservación de filas previamente consultadas durante actualizaciones. Pendiente: sustituir descargas completas por páginas reales, invalidar/refrescar datos afectados después de las futuras escrituras y validar concurrencia/cambios de filtros en entorno autorizado. No atribuir estas mejoras al backend hasta integrarlas.
+
+### Pendientes visuales y bloqueos separados
+
+- UI-08 carece de aceptación visual humana integral: revisar Roles piloto, ambos temas, móvil/táctil, zoom 200 %, teclado/foco, modales, iconos, tablas largas, estados y navegación padre/iframe. Verificar también menú móvil entrando directamente a Inventario. No se declara regresión visual nueva comprobada ni consistencia responsive certificada.
+- Contraste aritmético dirigido realizado históricamente; secundario oficial #78716C sobre crema/superficie necesitó tinta accesible #706963 en ayudas pequeñas. Revisar cascada/renderizado real, no repetir masivamente las pruebas históricas UI-07.
+- Dashboard conserva cálculos/fuentes heredados sin certificación: indicador Caja no integrado y señalado; ranking corresponde a stock reportado, no ventas. Comparación Ventas/Compras de Reportes usa totales ya consultados, no una nueva fuente analítica.
+- Siguen abiertos: Guardar/helper de sesión de Permisos; sincronización de permisos de Créditos; exportaciones heredadas de Reportes basadas en `MOCK_DATA` (no evidencia real) y navegación de subpestañas/Kardex INV-F-09. El Design System no resuelve esos problemas funcionales.
+
+### Próxima acción exacta en el workspace general
+
+1. Localizar con el responsable **el repositorio/revisión y contrato BOD-INV-04-B** sin asumir que están en esta raíz. Confirmar métodos/rutas, permisos, DTO de request/response, filtros/orden, paginación de 20/totales/indicadores/exportación, relaciones de catálogos y semántica de existencias/lotes; registrar origen y sincronización en `docs/modules/inventario/INTEGRACION_API.md`.
+2. Confirmar migraciones/activaciones y endpoints realmente habilitados: ajustes, correcciones y bajas solo si están operativos/autorizados. No probar escrituras sensibles en datos reales ni recurrir al CRUD legacy para suplir el motor nuevo.
+3. Reanudar BOD-INV-04-F directamente sobre las seis vistas existentes, sin auditoría/rediseño; conectar primero operaciones confirmadas y mantener claramente pendientes las demás. Si cambiar acceso/permisos u otro módulo resulta necesario, delimitarlo y solicitar autorización: la solicitud actual no autoriza alterar autenticación, arquitectura ni otros repositorios.
+4. Validación manual: checklist funcional en `docs/modules/inventario/PLAN_IMPLEMENTACION.md` y visual único en `docs/frontend/PRUEBAS_VISUALES.md`; registrar resultados y aceptación por separado del despliegue.
+
+### Git y alcance de este cierre
+
+- `git status --short --branch` al iniciar el cierre: **árbol limpio**, rama `master...origin/master`, sin divergencia indicada respecto a referencias locales. No se consultó la red; no certifica remoto ni despliegue actual. No atribuir commits existentes al agente.
+- Este cierre modifica únicamente `docs/ESTADO_PROYECTO.md`; conserva código, documentación histórica y cualquier cambio existente. `AGENTS.md` se mantiene: sus instrucciones de raíz, contratos, alcance, conservación y entrega ya cubren la continuación.
+- **Sin nuevas funcionalidades, rediseño, pruebas, builds, reversiones, commits, push ni despliegues.** El estado histórico de pruebas de UI/Inventario se conserva, no se repitió en este cierre.
+
+---
 
 ## Última intervención vigente — BOD-UI-08
 
