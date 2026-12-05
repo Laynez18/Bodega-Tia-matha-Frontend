@@ -1,5 +1,24 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## Continuidad al cierre de sesión · 05/12/2026
+
+Leer `AGENTS.md` → este resumen → [integración y aceptación](modules/ventas/INTEGRACION_VENTAS_CREDITOS.md); Compras en [implementación](modules/compras/IMPLEMENTACION.md). Las secciones inferiores son antecedentes, no órdenes para repetir diagnósticos, pruebas o SQL.
+
+- **Actual: BOD-COR-01, IMPLEMENTADO / EN VALIDACIÓN**, no CERRADO. Correcciones terminadas en código; no hay una nueva intervención en curso. VEN-CRE-01 y su SQL en Railway fueron confirmados por el usuario, no verificados independientemente por el agente. Despliegue/aceptación de COR-01 aún no confirmados.
+- **Incidencias implementadas, pendientes de aceptación manual:**
+  - COM-F01: solo asociados activos, selección bloqueada sin proveedor y confirmación de cambio.
+  - VEN-F04/F11 (**prioridad crítica**): identificación/alta por DNI, espera del registro, ID conservado y cotejado por backend; no general silencioso ante identidad incompleta ni reasignación de históricos.
+  - VEN-F05/06/07/10: punto de venta con presentación por línea, ±/cantidad entera, escaneo Enter en buscador, consolidación y stock acumulado.
+  - VEN-F08: A cuenta únicamente elegible por servidor; conservar efectivo/vuelto y Yape con QR propio/confirmación.
+  - VEN-F01/02/03/09/12: identidad compartida/sidebar, encabezado/filtros, etapas visibles y documento interno con PDF/impresión.
+- **Conservar lo aprobado:** búsqueda manual, cantidades/subtotales/total, cobro/vuelto, confirmación en efectivo y emisión/listado ya observados por el usuario en VEN-CRE-01. No reconstruirlos ni ampliar otros módulos. Reglas técnicas/financieras y migraciones son autoridad del backend; cantidades enteras/Unidad, conversiones, sesión/CSRF, atomicidad/idempotencia, V2 desactivado y `ddl-auto=validate` permanecen.
+- **Archivos clave:** `compras/compras.js`, `ventas/{operaciones.js,comprobante.js,ventas.css,ventas.html}` y `scripts/serve-public.js` (incluye los recursos nuevos). `operaciones.js` se comparte con Créditos: mantener aisladas las correcciones de Ventas. Reutilizar `assets/componentes-ui.js`, `operacion-financiera.js` y el sidebar/estilos globales, sin identidad visual alternativa.
+- **Evidencia existente:** 13 casos focalizados backend y compilación/sintaxis correctos, descritos abajo; ninguna prueba de interfaz ni de lector/PDF real. Este cierre no ejecuta pruebas/servicios/SQL.
+- **SQL:** sin migración de COR-01. Consultar en el repositorio backend `docs/database/REGISTRO_MIGRACIONES.md`: distingue aplicación confirmada por usuario de aplicación no confirmada. No inferir ejecución de INV-09/DB-01 u otras expansiones, ni reejecutar VEN-CRE-01 o limpiezas para continuar.
+- **Git:** ambos árboles limpios al comenzar este cierre; solo se actualiza documentación. No se verificaron hashes/remoto ni se realizaron commits/push/despliegues; el usuario los gestionará. Recuperar instrucciones y estado antes de tocar código tras `/clean`.
+- **Próxima tarea:** confirmar versión de COR-01 desplegada por el usuario y validar manualmente primero VEN-F11 (DNI/ID, venta, comprobante, historial/contador), después COM-F01, escáner/repetidos/cantidades, crédito y PDF/impresión/temas/móvil. Registrar resultados sobre estos documentos; corregir solo fallos reproducidos antes de ampliar.
+- **Bloqueos:** no hay bloqueo técnico de implementación identificado; quedan aceptación y despliegue de COR-01 y disponibilidad real de configuración/permisos/QR no comprobadas. No declarar cerrada la intervención por superar comprobaciones locales.
+
 ## BOD-COR-01 — corrección funcional y visual Compras/Ventas · 05/12/2026
 
 - **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Usuario confirma VEN-CRE-01 desplegado y SQL aplicado, con aceptación manual parcial de búsqueda, cantidades, subtotales/total, efectivo/vuelto y emisión/listado. Se conserva el flujo; estas correcciones no están desplegadas.
