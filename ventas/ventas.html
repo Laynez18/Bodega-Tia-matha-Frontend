@@ -10,11 +10,12 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet" />
   <link href="../assets/fonts.css" rel="stylesheet" /><link href="../assets/themes.css" rel="stylesheet" />
   <link href="../assets/global.css" rel="stylesheet" /><link href="../assets/style-modular.css" rel="stylesheet" />
+  <link href="./ventas.css" rel="stylesheet" />
   <script>try{if(localStorage.getItem("mm-theme")==="oscuro")document.documentElement.setAttribute("data-theme","oscuro");}catch(e){}</script>
 </head>
-<body><div class="d-flex"><div id="sidebar-contenedor"></div>
+<body class="ventas"><div class="d-flex"><div id="sidebar-contenedor"></div>
   <main class="flex-grow-1 min-width-0 p-3 p-md-4">
-    <h1>Ventas</h1><p class="text-muted">Cliente, productos y cobro. Importes finales con IGV incluido cuando corresponda.</p>
+    <header class="ven-heading"><div><h1>Ventas</h1><p class="text-muted">Cliente, productos y pago. Importes finales con IGV incluido.</p></div><div id="ven-acciones-encabezado"></div></header>
     <nav aria-label="Secciones de Ventas"><ul class="nav nav-tabs flex-nowrap overflow-auto mb-3" role="tablist">
       <li class="nav-item" role="presentation"><button class="nav-link active" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#pane-ventas-dia" aria-selected="true">Ventas del día</button></li>
       <li class="nav-item" role="presentation"><button class="nav-link" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#pane-clientes" aria-selected="false">Clientes</button></li>

@@ -1,0 +1,51 @@
+/* COR-01: solo composición; identidad, tipografía y controles proceden del DS compartido. */
+.ventas .ven-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--ui-group-gap); margin-bottom:var(--ui-group-gap); }
+.ventas .ven-heading h1,.ventas .ven-heading p { margin-bottom:4px; }
+.ventas .ven-filtros { display:flex; flex-wrap:wrap; align-items:end; gap:var(--ui-group-gap); margin-bottom:var(--ui-group-gap); }
+.ventas .ven-filtros>label { flex:1 1 160px; }
+.ventas .ven-filtros>label:first-child { flex:2 1 240px; }
+.ventas .table th,.ventas .table td { display:table-cell!important; padding:8px; }
+.ven-venta .modal-title,.ven-comprobante .modal-title { font-size:var(--ui-text-section)!important; }
+.ven-flujo { min-width:0; padding:0; margin:0; border:0; }
+.ven-etapas { position:sticky; top:0; z-index:2; background:var(--color-bg-card); display:flex; list-style:none; padding:0; margin:0 0 var(--ui-group-gap); gap:8px; }
+.ven-etapas li { flex:1; display:flex; align-items:center; gap:8px; padding:10px; border-bottom:2px solid var(--color-border); color:var(--color-text-muted); font-weight:500; }
+.ven-etapas li.actual { color:var(--color-link); border-color:var(--color-primary); font-weight:600; }
+.ven-etapas li.completada { color:var(--color-success); border-color:var(--color-success); }
+.ven-etapa-numero { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; flex-shrink:0; border:1px solid currentColor; border-radius:50%; }
+.ven-cliente-campos { display:flex; flex-wrap:wrap; align-items:end; gap:var(--ui-group-gap); }
+.ven-cliente-campos>label { flex:1 1 160px; }
+.ven-cliente-campos>label:nth-child(2) { flex:2 1 240px; }
+.ven-cliente-campos>.btn { margin-bottom:4px; }
+.ven-alta-cliente { padding:var(--ui-group-gap); margin-block:var(--ui-group-gap); border:1px solid var(--color-border); border-radius:var(--ui-radius-control); }
+.ven-alta-cliente legend { float:none; width:auto; font-size:var(--ui-text-body); font-weight:600; }
+.ven-venta section>button,.ven-venta section>p { margin-block:8px; }
+.ven-venta .table { font-size:var(--ui-text-body); }
+.ven-venta .table th,.ven-venta .table td { display:table-cell!important; padding:8px; }
+.ven-venta .table .form-select { min-width:150px; }
+.ven-cantidad { display:flex; align-items:center; gap:4px; min-width:164px; }
+.ven-cantidad input { width:80px; }
+.ven-total { text-align:right; font-size:var(--ui-kpi-size); font-weight:600; font-variant-numeric:tabular-nums; }
+.ven-documento { max-width:148mm; margin:auto; padding:8mm; font:12px/1.4 var(--font-primary,Arial,sans-serif); color:var(--color-text-primary,#111); background:var(--color-bg-card,#fff); }
+.ven-documento-marca { display:flex; gap:12px; align-items:center; padding-bottom:12px; border-bottom:2px solid var(--color-primary,#333); }
+.ven-documento-marca strong { font-size:16px; font-weight:600; }
+.ven-documento p { margin:0 0 5px; }
+.ven-documento-datos { margin-block:14px; }
+.ven-documento table { width:100%; border-collapse:collapse; font:inherit; }
+.ven-documento th { text-align:left; font-weight:600; border-block:1px solid var(--color-border,#aaa); }
+.ven-documento td,.ven-documento th { padding:7px 4px; vertical-align:top; }
+.ven-documento td:not(:first-child),.ven-documento th:not(:first-child) { text-align:right; white-space:nowrap; }
+.ven-documento td:first-child { overflow-wrap:anywhere; }
+.ven-documento-totales { display:grid; grid-template-columns:1fr auto; gap:4px 16px; margin:14px 0 14px auto; width:max-content; max-width:100%; }
+.ven-documento-totales dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+.ven-documento-totales dt:last-of-type,.ven-documento-totales dd:last-child { font-size:16px; font-weight:700; }
+.ven-documento footer { margin-top:16px; border-top:1px solid var(--color-border,#aaa); padding-top:8px; font-size:10px; text-align:center; }
+@media(max-width:600px) { .ven-etapas li { flex-direction:column; gap:4px; padding:8px 4px; } .ven-documento { padding:4mm; } }
+@page { size:A5; margin:8mm; }
+@media print {
+  .ven-impresion { margin:0; background:white; }
+  .ven-documento { max-width:none; width:100%; padding:0; color:black; background:white; font-family:Arial,sans-serif; box-sizing:border-box; }
+  .ven-documento-marca { border-color:black; }
+  .ven-documento th,.ven-documento footer { border-color:#777; }
+  .ven-documento thead { display:table-header-group; }
+  .ven-documento tr,.ven-documento-totales,.ven-documento-pago { break-inside:avoid; }
+}

@@ -1,5 +1,15 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-COR-01 — corrección funcional y visual Compras/Ventas · 05/12/2026
+
+- **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Usuario confirma VEN-CRE-01 desplegado y SQL aplicado, con aceptación manual parcial de búsqueda, cantidades, subtotales/total, efectivo/vuelto y emisión/listado. Se conserva el flujo; estas correcciones no están desplegadas.
+- COM-F01: solo asociados activos del proveedor, controles bloqueados sin selección, mensaje de vacío y confirmación inline para retirar líneas al cambiarlo; backend valida asociación. Administración de asociaciones/recepción intactas.
+- VEN-F01/02/03/09: encabezado con Nueva venta, filtro de fecha/método real, estilos/tokens/controles y mismo sidebar compartidos; tres etapas siempre visibles con estado y datos preservados. Sin identidad visual separada ni cambios de otros módulos.
+- VEN-F04/11: DNI/nombre/Nuevo cliente, búsqueda local exacta antes de Factiliza, espera/validación del registro e ID confirmado; cliente conservado entre etapas y enviado con DNI para cotejo. Se corrige el camino de registro asíncrono + ID ausente → general silencioso; no se afirma una traza HTTP productiva no aportada ni se reasignan históricos.
+- VEN-F05/06/07/10: producto base/cantidad 1, presentación dentro de línea, ±/cantidad entera/precio/subtotal/retirar; consolidación por producto/presentación y consumo acumulado de bases. Escaneo Enter solo en buscador, exacto, agregado automático/cola/aviso si falta; sin simular detección USB. Búsqueda manual conservada.
+- VEN-F08/12: A cuenta solo con elegibilidad del servidor para el total, sin afectar efectivo/vuelto/Yape aprobados. Documento comercial interno con logo/cliente/DNI/snapshots, PDF descargable e impresión aislada compacta A5; sin usar precios actuales ni validez SUNAT.
+- Sintaxis JS/imports/manifiesto y diff correctos; **13 pruebas backend focalizadas correctas** sin datasource, sin suite general ni pruebas UI automáticas. Sin SQL adicional, V2/Caja/CSRF/idempotencia intactos. Validación visual/funcional, escáner, PDF/impresión manuales pendientes; sin commits/push/despliegue. Detalle breve en documentación existente de Compras/Ventas.
+
 ## BOD-VEN-CRE-01 — Ventas y Créditos · 05/12/2026
 
 - **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Ventas: Ventas del día/Clientes/Comprobantes; venta en tres etapas (general/DNI sin teléfono, productos/presentaciones, efectivo/Yape/a cuenta). Créditos: cuentas/autorizados/historial de abonos. Consultas SQL paginadas y filtros, historial/candidato desde cinco compras, autorización manual con límite/plazo/versiones y abonos parciales/totales en efectivo.

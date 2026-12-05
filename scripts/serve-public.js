@@ -31,7 +31,7 @@ const files = [
     ["seguridad", "seguridad.html", "auditoria.html", "auditoria.js",
       "empleados.html", "empleados.js", "permisos.html", "permisos.js",
       "roles.html", "roles.js", "usuarios.html", "usuarios.js"],
-    ["ventas", "ventas.html", "ventas.js", "operaciones.js"],
+    ["ventas", "ventas.html", "ventas.js", "operaciones.js", "comprobante.js", "ventas.css"],
   ].flatMap(([directory, ...names]) => names.map(name => `${directory}/${name}`)),
 ];
 

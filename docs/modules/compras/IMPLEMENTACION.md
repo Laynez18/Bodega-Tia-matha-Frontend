@@ -45,3 +45,6 @@ No se ejecutaron navegador, DDL ni PostgreSQL/Cloudinary/Factiliza reales. Sinta
 # BOD-INV-09 — complemento de cantidades · 05/12/2026
 
 Cantidades de orden/recepción/reparto por lotes enteras, mínimo/paso 1. Suma de repartos exacta, sin tolerancia fraccionaria ni redondeo. Mantiene asociaciones, recepción completa, clientes HTTP y diseño. Backend revalida Unidad/factor 1/paso 1 y cantidades; los documentos anteriores no se alteran. SQL INV-09 preparado en backend, no ejecutado; validación integrada manual pendiente.
+# BOD-COR-01 — COM-F01
+
+Orden nueva/editada: solo activos asociados al proveedor; búsqueda/agregado deshabilitados sin selección confirmada o mientras se comprueban asociaciones. Mensaje explícito si no hay productos aptos. Cambiar proveedor con líneas exige confirmación inline dentro del mismo modal (sin modales superpuestos); cancelar conserva proveedor/líneas, confirmar retira líneas y consulta nuevas asociaciones. Respuestas tardías se invalidan y backend revalida asociación al guardar. Recepción/documentos/pagos no intervenidos; sin SQL nuevo. Aceptación manual pendiente.

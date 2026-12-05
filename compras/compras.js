@@ -222,13 +222,14 @@ function guardarFormulario(m, enviar, titulo = "Guardar") {
   });
 }
 /** Autocomplete remoto, 20 por página, sin seleccionar por coincidencias ambiguas. */
-function autocomplete(label, hidden, ruta, destino, seleccionado, inicial) {
+function autocomplete(label, hidden, ruta, destino, seleccionado, inicial, opciones = {}) {
   hidden.type = "hidden"; const q = n("input", undefined, "form-control"), lista = n("div", undefined, "com-opciones");
   q.type = "search"; q.placeholder = "Buscar y seleccionar…"; q.value = inicial?.nombre || ""; hidden.value = inicial?.id ?? "";
   q.setAttribute("role", "combobox"); q.setAttribute("aria-expanded", "false"); q.setAttribute("aria-label", label.firstChild?.textContent || "Buscar");
   lista.setAttribute("role", "listbox"); lista.hidden = true; label.append(q, lista); label.classList.add("com-autocomplete");
   let turno = 0, timer, pagina = 0;
   async function buscar(append = false) {
+    if (q.disabled) return;
     const actual = ++turno, params = new URLSearchParams({ q: q.value, pagina });
     try {
       const data = await get(ruta(params));
@@ -237,9 +238,11 @@ function autocomplete(label, hidden, ruta, destino, seleccionado, inicial) {
       lista.hidden = false; q.setAttribute("aria-expanded", "true");
       if (!data.items.length) lista.append(n("p", "Sin coincidencias", "small text-muted"));
       data.items.forEach(item => {
-        const b = boton(item.nombre, null, () => {
+        const b = boton(item.nombre, null, async () => {
+          if (opciones.antesSeleccionar && !await opciones.antesSeleccionar(item)) return;
           turno++; clearTimeout(timer); hidden.value = item.id; q.value = item.nombre; lista.hidden = true; q.setAttribute("aria-expanded", "false");
-          hidden.dispatchEvent(new Event("change", { bubbles: true })); seleccionado?.(item);
+          q.setCustomValidity("");
+          hidden.dispatchEvent(new Event("change", { bubbles: true })); await seleccionado?.(item);
         });
         b.setAttribute("role", "option"); lista.append(b);
       });
@@ -248,8 +251,12 @@ function autocomplete(label, hidden, ruta, destino, seleccionado, inicial) {
   }
   q.addEventListener("focus", () => { pagina = 0; buscar(); });
   q.addEventListener("input", () => {
-    clearTimeout(timer); turno++; const habia = hidden.value; hidden.value = ""; seleccionado?.(null);
-    if (habia) hidden.dispatchEvent(new Event("change", { bubbles: true }));
+    clearTimeout(timer); turno++;
+    if (opciones.conservarSeleccion) { q.setCustomValidity("Selecciona un proveedor de los resultados."); opciones.alEscribir?.(); }
+    else {
+      const habia = hidden.value; hidden.value = ""; seleccionado?.(null);
+      if (habia) hidden.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     timer = setTimeout(() => { pagina = 0; buscar(); }, 300);
   });
   q.addEventListener("keydown", e => {
@@ -257,7 +264,13 @@ function autocomplete(label, hidden, ruta, destino, seleccionado, inicial) {
     if (e.key === "Escape") { lista.hidden = true; q.setAttribute("aria-expanded", "false"); }
   });
   label.addEventListener("focusout", () => setTimeout(() => { if (!label.contains(document.activeElement)) { lista.hidden = true; q.setAttribute("aria-expanded", "false"); } }, 150));
-  return () => { clearTimeout(timer); turno++; };
+  const limpiar = () => { clearTimeout(timer); turno++; };
+  limpiar.habilitar = habilitado => { limpiar(); q.disabled = !habilitado; lista.hidden = true; q.setAttribute("aria-expanded","false"); };
+  limpiar.establecer = item => {
+    limpiar(); hidden.value=item?.id??"";q.value=item?.nombre??"";q.setCustomValidity("");
+    lista.replaceChildren();lista.hidden=true;q.setAttribute("aria-expanded","false");
+  };
+  return limpiar;
 }
 function documentoCampos(m) {
   const g = grupo(m.body, "Comprobante opcional"), tipo = campo(g, "Tipo", "select", "FACTURA", [["BOLETA", "Boleta"], ["FACTURA", "Factura"], ["GUIA_REMISION", "Guía de remisión"], ["DOCUMENTO_ENTREGA", "Documento de entrega"], ["OTRO", "Otro"]]);
@@ -290,7 +303,29 @@ async function editarOrden(v, id) {
   const item = id ? await get(`/ordenes/${id}`) : null, m = abrir(item ? `Editar ${item.numero}` : "Nueva orden de compra");
   const g = grupo(m.body, "Información general");
   const proveedor = campo(g, "Proveedor", "hidden"); proveedor.required = true;
-  m.limpiar.push(autocomplete(proveedor.parentElement, proveedor, q => `/ordenes/proveedores?${q}`, m.error, null, item ? { id: item.idProveedor, nombre: item.proveedor } : null));
+  let proveedorActual=item?{id:item.idProveedor,nombre:item.proveedor}:null, buscandoProveedor=false;
+  let productosProveedor, proveedorBuscador;
+  const confirmarCambio = nuevo => {
+    if(!detalles.length || String(nuevo.id)===String(proveedorActual?.id))return Promise.resolve(true);
+    buscandoProveedor=true;proveedorBuscador.habilitar(false);habilitarProductos(false);m.guardar.disabled=true;
+    return new Promise(resolve=>{
+      const aviso=n("div",undefined,"alert alert-warning");aviso.setAttribute("role","alert");
+      aviso.append(n("p","Cambiar de proveedor retirará los productos agregados. ¿Deseas continuar?"));
+      const resolver=aceptar=>{
+        aviso.remove();buscandoProveedor=false;proveedorBuscador.habilitar(true);m.guardar.disabled=false;
+        if(!aceptar){proveedorBuscador.establecer(proveedorActual);habilitarProductos(!!proveedorActual);}
+        resolve(aceptar);
+      };
+      aviso.append(boton("Conservar proveedor",null,()=>resolver(false)),
+        boton("Cambiar proveedor y retirar productos",null,()=>resolver(true),"btn-outline-danger"));
+      g.append(aviso);m.limpiar.push(()=>{aviso.remove();resolve(false);});
+    });
+  };
+  proveedorBuscador=autocomplete(proveedor.parentElement,proveedor,q=>`/ordenes/proveedores?${q}`,m.error,async nuevo=>{
+    if(String(nuevo.id)!==String(proveedorActual?.id)){detalles=[];renderDetalle();}
+    proveedorActual=nuevo;await cargarAsociados();
+  },proveedorActual,{conservarSeleccion:true,antesSeleccionar:confirmarCambio,alEscribir:()=>{consultaProveedor++;habilitarProductos(false);}});
+  m.limpiar.push(proveedorBuscador);
   const emision = campo(g, "Fecha de emisión", "date", item?.fechaEmision || hoy()); emision.required = true; emision.max = hoy();
   const entrega = campo(g, "Entrega estimada (opcional)", "date", item?.fechaEntregaEstimada);
   campo(g, "Responsable", "text", sesion.logeo || sesion.usuario || "Sesión autenticada").disabled = true;
@@ -298,17 +333,38 @@ async function editarOrden(v, id) {
   const observaciones = campo(g, "Observaciones", "text", item?.observaciones); observaciones.maxLength = 200;
   const productos = grupo(m.body, "Productos de la orden"), selector = campo(productos, "Buscar producto base", "hidden");
   let elegido, detalles = (item?.detalles || []).map(d => ({ ...d, id: d.idProducto }));
-  m.limpiar.push(autocomplete(selector.parentElement, selector, q => `/productos?${q}&idProveedor=${encodeURIComponent(proveedor.value)}`, m.error, p => {
+  productosProveedor=autocomplete(selector.parentElement, selector, q => `/productos?${q}&asociados=true&idProveedor=${encodeURIComponent(proveedor.value)}`, m.error, p => {
     elegido = p; if (p) { costo.value = p.costo ?? ""; cantidad.step = "1"; cantidad.value = 1; }
-  }));
-  productos.append(n("p", "Se muestran primero los productos asociados al proveedor; también puedes seleccionar otros activos. Costos de adquisición finales, sin recargo automático de IGV.", "small text-muted"));
+  });
+  m.limpiar.push(productosProveedor);
+  const ayudaProveedor=n("p","Selecciona primero un proveedor.","small text-muted");productos.append(ayudaProveedor);
   const cantidad = campo(productos, "Cantidad (unidades)", "number", 1); cantidad.min = "1"; cantidad.step = "1";
   const costo = campo(productos, "Costo unitario de adquisición", "number"); costo.min = 0; costo.step = "0.01"; costo.max = "99999999.99";
-  const lista = n("div"); productos.append(boton("Agregar producto", null, () => {
+  const agregarProducto=boton("Agregar producto", null, () => {
+    if(!proveedorActual || buscandoProveedor)throw new Error("Selecciona un proveedor confirmado.");
     if (!elegido || !cantidad.reportValidity() || !costo.reportValidity() || !cantidad.value || costo.value === "") throw new Error("Selecciona producto, cantidad y costo válidos.");
     if (detalles.some(d => d.id === elegido.id)) throw new Error("El producto ya está en la orden; modifica su cantidad en la tabla.");
     detalles.push({ ...elegido, cantidad: Number(cantidad.value), costoUnitario: Number(costo.value) }); renderDetalle();
-  }), lista);
+  });
+  const lista = n("div");productos.append(agregarProducto,lista);
+  function habilitarProductos(habilitado) {
+    productosProveedor?.habilitar(habilitado);cantidad.disabled=costo.disabled=agregarProducto.disabled=!habilitado;
+    elegido=null;productosProveedor?.establecer(null);
+  }
+  let consultaProveedor=0;
+  m.limpiar.push(()=>consultaProveedor++);
+  async function cargarAsociados() {
+    const turno=++consultaProveedor;habilitarProductos(false);
+    if(!proveedorActual){ayudaProveedor.textContent="Selecciona primero un proveedor.";return;}
+    ayudaProveedor.textContent="Consultando productos asociados…";
+    try {
+      const data=await get(`/productos?asociados=true&q=&idProveedor=${encodeURIComponent(proveedorActual.id)}&pagina=0`);
+      if(turno!==consultaProveedor || !m.el.isConnected)return;
+      const tiene=data.totalElementos>0;habilitarProductos(tiene);
+      ayudaProveedor.textContent=tiene?"Solo productos activos asociados al proveedor. Costos finales de adquisición, sin recargo automático de IGV.":
+        "El proveedor no tiene productos activos asociados aptos para la orden. Configura las asociaciones antes de continuar.";
+    }catch(e){if(turno===consultaProveedor){error(e,m.error);ayudaProveedor.textContent="No se pudo verificar la asociación; vuelve a seleccionar el proveedor.";}}
+  }
   const resumen = grupo(m.body, "Resumen"), total = n("p"), unidades = n("p"); resumen.append(total, unidades, n("p", "Registrar la orden no modifica existencias, costos, lotes ni Caja.", "small text-muted"));
   function renderDetalle() {
     lista.replaceChildren();
@@ -328,9 +384,9 @@ async function editarOrden(v, id) {
     const grupos = new Map(); detalles.forEach(d => grupos.set(d.unidad, (grupos.get(d.unidad) || 0) + d.cantidad));
     unidades.textContent = [...grupos].map(([u, q]) => `${q} ${u}`).join(" · ");
   }
-  renderDetalle(); const documento = puede("com:documento:gestionar") ? documentoCampos(m) : null;
+  renderDetalle(); await cargarAsociados(); const documento = puede("com:documento:gestionar") ? documentoCampos(m) : null;
   guardarFormulario(m, async uuid => {
-    if (!proveedor.value || !detalles.length) throw new Error("Selecciona proveedor y al menos un producto.");
+    if (buscandoProveedor || !proveedorActual || String(proveedor.value)!==String(proveedorActual.id) || !detalles.length) throw new Error("Selecciona proveedor confirmado y al menos un producto.");
     const body = { idProveedor: Number(proveedor.value), fechaEmision: emision.value, fechaEntregaEstimada: entrega.value || null, referencia: referencia.value.trim() || null, observaciones: observaciones.value.trim() || null,
       detalles: detalles.map(d => ({ idProducto: d.id, cantidad: d.cantidad, costoUnitario: d.costoUnitario })), ...(item ? { versionEsperada: item.version } : {}), documento: await documento?.() };
     await api(item ? "PUT" : "POST", `${base}/ordenes${item ? `/${item.id}` : ""}`, body, item ? {} : { headers: { "Idempotency-Key": uuid(body) } }); await recargar(v);
