@@ -497,7 +497,7 @@ function miniatura(url,nombre="Producto") {
 function editorImagen(form,url,error) {
   const box=n("section",undefined,"inv-photo-editor"),preview=n("div");
   preview.append(miniatura(url));
-  const archivo=n("input",undefined,"form-control");archivo.type="file";archivo.accept="image/jpeg,image/png";
+  const archivo=n("input",undefined,"form-control");archivo.type="file";archivo.accept="image/jpeg,image/png,image/webp";
   const biblioteca=n("div",undefined,"inv-library");
   let pagina=0,subida=0;
   const elegir=item=>{
@@ -507,7 +507,11 @@ function editorImagen(form,url,error) {
   };
   archivo.addEventListener("change",async()=>{
     const file=archivo.files?.[0];if(!file)return;
-    if(file.size>4*1024*1024 || !["image/jpeg","image/png"].includes(file.type)){error.textContent="Selecciona JPG o PNG de hasta 4 MB.";archivo.value="";return;}
+    if(file.size>4*1024*1024 || !["image/jpeg","image/png","image/webp"].includes(file.type)){
+      error.textContent="Selecciona JPG, PNG o WebP de hasta 4 MB.";
+      archivo.value="";
+      return;
+    }
     const turno=++subida;form.dataset.cargandoImagen="si";archivo.disabled=true;
     const anterior=preview.firstChild;
     const local=URL.createObjectURL(file),foto=n("img");foto.className="inv-thumb";foto.alt="Vista previa";
