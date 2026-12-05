@@ -62,7 +62,7 @@ export function crearOperacion(contenedor, boton, { conClave = true } = {}) {
       try {
         const resultado = await api(pendiente.metodo, pendiente.ruta, pendiente.cuerpo);
         const esApertura = /^\/api\/aperturas-caja(?:\/\d+)?$/.test(pendiente.ruta);
-        const esCreacion = /^\/api\/(?:movimientos-caja|ventas|compras|cuentas-cobrar\/\d+\/pagos)$/.test(pendiente.ruta);
+        const esCreacion = /^\/api\/(?:movimientos-caja|ventas|compras|cuentas-cobrar\/\d+\/pagos|ventas\/gestion\/(?:ventas|cuentas\/\d+\/abonos))$/.test(pendiente.ruta);
         if ((esApertura && (!Number.isSafeInteger(resultado?.idAperturaCaja) || resultado.idAperturaCaja < 1 || (pendiente.metodo === "PUT" && resultado.situacion !== "C")))
           || (esCreacion && (!Number.isSafeInteger(resultado?.id) || resultado.id < 1))) {
           throw Object.assign(new Error("Respuesta financiera incompleta. No se puede confirmar el resultado; conserve esta operación para consultar o reintentar."), { status: 502 });

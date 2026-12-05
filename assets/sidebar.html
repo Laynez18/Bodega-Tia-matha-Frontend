@@ -80,50 +80,7 @@
       </div>
     </div>
 
-    <!-- Contenedor: Mantenimiento -->
-    <div class="accordion-item bg-transparent border-0 mb-2">
-      <h2 class="accordion-header mb-0">
-        <button class="accordion-button collapsed bg-transparent text-white text-start w-100" type="button" data-bs-toggle="collapse" data-bs-target="#contenedor-mantenimiento" aria-expanded="false" aria-controls="contenedor-mantenimiento">
-          Mantenimiento <i class="bi bi-chevron-down float-end"></i>
-        </button>
-      </h2>
-      <div id="contenedor-mantenimiento" class="accordion-collapse collapse">
-        <div class="accordion-body p-2">
-          <ul class="nav nav-pills flex-column">
-            <li class="nav-item" data-permiso="MAN_PRODUCTO">
-              <a href="/mantenimiento/mantenimiento.html#pane-productos" class="nav-link text-white">
-                <i class="bi bi-box me-2"></i>
-                Productos
-              </a>
-            </li>
-            <li class="nav-item" data-permiso="MAN_EMPLEADO">
-              <a href="/mantenimiento/mantenimiento.html#pane-empleados" class="nav-link text-white">
-                <i class="bi bi-people me-2"></i>
-                Empleados
-              </a>
-            </li>
-            <li class="nav-item" data-permiso="MAN_CLIENTE">
-              <a href="/mantenimiento/mantenimiento.html#pane-clientes" class="nav-link text-white">
-                <i class="bi bi-person-lines-fill me-2"></i>
-                Clientes
-              </a>
-            </li>
-            <li class="nav-item" data-permiso="MAN_PROVEEDOR">
-              <a href="/mantenimiento/mantenimiento.html#pane-proveedores" class="nav-link text-white">
-                <i class="bi bi-building me-2"></i>
-                Proveedores
-              </a>
-            </li>
-            <li class="nav-item" data-permiso="MAN_CATEGORIA">
-              <a href="/mantenimiento/mantenimiento.html#pane-categorias" class="nav-link text-white">
-                <i class="bi bi-tag me-2"></i>
-                Categorías
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
+    <!-- Mantenimiento permanece accesible internamente; retirado del menú en VEN-CRE-01. -->
 
     <!-- Contenedor: Compras -->
     <div class="accordion-item bg-transparent border-0 mb-2">
@@ -204,13 +161,18 @@
       <div id="contenedor-ventas" class="accordion-collapse collapse">
         <div class="accordion-body p-2">
           <ul class="nav nav-pills flex-column">
-            <li class="nav-item" data-permiso="VEN_REGISTRAR">
+            <li class="nav-item">
               <a href="/ventas/ventas.html#pane-ventas-dia" class="nav-link text-white">
                 <i class="bi bi-calendar-day me-2"></i>
                 Ventas del Día
               </a>
             </li>
-            <li class="nav-item" data-permiso="VEN_REGISTRAR">
+            <li class="nav-item">
+              <a href="/ventas/ventas.html#pane-clientes" class="nav-link text-white">
+                <i class="bi bi-person-lines-fill me-2"></i> Clientes
+              </a>
+            </li>
+            <li class="nav-item">
               <a href="/ventas/ventas.html#pane-comprobantes" class="nav-link text-white">
                 <i class="bi bi-receipt me-2"></i>
                 Comprobantes
@@ -231,16 +193,21 @@
       <div id="contenedor-creditos" class="accordion-collapse collapse">
         <div class="accordion-body p-2">
           <ul class="nav nav-pills flex-column">
-            <li class="nav-item" data-permiso="CRE_REGISTRAR">
+            <li class="nav-item">
               <a href="/creditos/creditos.html#pane-ctas" class="nav-link text-white">
                 <i class="bi bi-credit-card me-2"></i>
                 Cuentas por cobrar
               </a>
             </li>
-            <li class="nav-item" data-permiso="CRE_COBRAR">
+            <li class="nav-item">
+              <a href="/creditos/creditos.html#pane-autorizados" class="nav-link text-white">
+                <i class="bi bi-person-check me-2"></i> Clientes autorizados
+              </a>
+            </li>
+            <li class="nav-item">
               <a href="/creditos/creditos.html#pane-cobros" class="nav-link text-white">
                 <i class="bi bi-cash-coin me-2"></i>
-                Cobros
+                Historial de abonos
               </a>
             </li>
           </ul>

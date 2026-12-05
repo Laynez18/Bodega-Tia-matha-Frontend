@@ -39,13 +39,15 @@ Reserva histórica: BOD-SEG-001 describe el antecedente; NAVEGACION ya está con
 
 ## Módulos documentados
 
+- **Ventas y Créditos:** [BOD-VEN-CRE-01: interfaz, integración y aceptación pendiente](modules/ventas/INTEGRACION_VENTAS_CREDITOS.md). Tres secciones por módulo, venta en tres pasos, packs, clientes y deuda/abono; SQL y QR propio pendientes de revisión/configuración.
+
 - **Compras y Proveedores:** [BOD-COM-01](modules/compras/README.md), [interfaz](modules/compras/INTERFAZ.md), [integración y checklist](modules/compras/IMPLEMENTACION.md). Órdenes/recepción/proveedores sin pagos; implementado, validación manual pendiente.
 
 - **Caja:** [README](modules/caja/README.md), [implementación frontend](modules/caja/IMPLEMENTACION_FRONTEND.md), [exportación y administración](modules/caja/EXPORTACION_Y_ADMINISTRACION.md). Se conservan los dos documentos originales.
 - **Seguridad:** [README](modules/seguridad/README.md), [inventario de permisos BOD-PER-02](modules/seguridad/INVENTARIO_PERMISOS_FRONTEND.md). Trasladado desde `docs/seguridad/`, sin descartar hallazgos.
 - **Inventario:** [AUDITORIA.md](modules/inventario/AUDITORIA.md) (22 hallazgos y recomendaciones), [INVENTARIO_COMPONENTES.md](modules/inventario/INVENTARIO_COMPONENTES.md) (capacidades y reutilización), [INTEGRACION_API.md](modules/inventario/INTEGRACION_API.md) (solicitudes/campos observados, no contrato backend). Incluye conexiones focalizadas con módulos vecinos, sin auditarlos por completo.
   - BOD-INV-02-F: [REGLAS_NEGOCIO.md](modules/inventario/REGLAS_NEGOCIO.md) (aprobaciones y límites), [INTERFAZ.md](modules/inventario/INTERFAZ.md) (diseño destino, sin rediseño ejecutado), [PLAN_IMPLEMENTACION.md](modules/inventario/PLAN_IMPLEMENTACION.md) (correcciones, fases, verificaciones y checklist). Auditoría/componentes conservan el diagnóstico histórico BOD-INV-01-F; consultar el plan para estado actual de INV-F-01/02.
-- Inicio, Créditos, Mantenimiento, Ventas y Reportes tienen código, pero no expedientes modulares completos en `docs/`. No se crean carpetas vacías ni contratos supuestos. Las integraciones comerciales documentadas con Caja siguen en su expediente.
+- Inicio, Mantenimiento y Reportes tienen código, pero no expedientes modulares completos en `docs/`. No se crean carpetas vacías ni contratos supuestos. Las integraciones comerciales documentadas con Caja siguen en su expediente.
 
 Cuando exista evidencia suficiente, usar `README.md`, `INTERFAZ.md`, `CONTRATO_API.md`, `IMPLEMENTACION.md` y `PRUEBAS.md`. No renombrar informes vigentes solo por uniformidad ni generar expedientes de módulos no revisados.
 

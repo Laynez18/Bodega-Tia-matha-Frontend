@@ -1,5 +1,12 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-VEN-CRE-01 — Ventas y Créditos · 05/12/2026
+
+- **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Ventas: Ventas del día/Clientes/Comprobantes; venta en tres etapas (general/DNI sin teléfono, productos/presentaciones, efectivo/Yape/a cuenta). Créditos: cuentas/autorizados/historial de abonos. Consultas SQL paginadas y filtros, historial/candidato desde cinco compras, autorización manual con límite/plazo/versiones y abonos parciales/totales en efectivo.
+- `ventas/operaciones.js` compartido solo entre ambos módulos y manifiesto actualizado. Cliente HTTP/sesión/CSRF, helpers visuales y financieros, scroll de modal/temas y componentes existentes reutilizados; UUID/cuerpo congelado en reintentos, cierre bloqueado mientras resultado incierto y consulta de confirmación bajo lock antes de desbloquear un 409. Sin persistencia ficticia ni pasarelas. Permisos literales del backend; Mantenimiento retirado del sidebar, funcionalidades/archivos/rutas internos conservados.
+- Backend implementa conversión de packs, precio final independiente, stock/lotes/movimientos/comprobante y deuda/abono atómicos. **54 pruebas dirigidas correctas sin datasource**, no validación PostgreSQL/HTTP. Sintaxis de módulos/cliente financiero/rutas/manifiesto y `git diff --check` correctos; sin pruebas UI automatizadas.
+- SQL backend `docs/database/BOD_VEN_CRE_01_ventas_creditos.sql` preparado/no ejecutado, requiere revisión y aplicación autorizadas tras dependencias vigentes e INV-09. **QR propio pendiente de aportar/configurar**: Yape no se simula y queda bloqueado. Aceptación manual desktop/móvil/temas y despliegue coordinado pendientes. Contrato/checklist en `docs/modules/ventas/INTEGRACION_VENTAS_CREDITOS.md`. Sin activación V2, commits/push/despliegue ni cambios de credenciales/Factiliza/Cloudinary.
+
 ## BOD-INV-09 — Unidad física fija · 05/12/2026
 
 - **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Inventario retira selector de unidad en registro/edición y muestra Unidad/factor 1/paso 1 fijo; cantidades/ajustes/contenido enteros. Clasificación restante, diseño, precios independientes y funcionalidades previas conservados; backend asigna Unidad, sin envío de selección.

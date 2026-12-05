@@ -1,5 +1,7 @@
 # Integración observada y pendiente — Inventario
 
+**BOD-VEN-CRE-01:** el nuevo módulo Ventas ya envía versión comercial y cantidad entera; servidor valida precio independiente, convierte a Unidades y registra movimiento/consumo de lotes de la fuente vigente. Sustituye la limitación anterior de packs para ese flujo. Sin selector de unidad ni activación V2; contrato/checklist en `docs/modules/ventas/INTEGRACION_VENTAS_CREDITOS.md`.
+
 ## BOD-INV-09 — Unidad fija (vigente, sustituye COM-02)
 
 - Clasificación conserva Categoría/Subcategoría/Marca y muestra Unidad/factor 1/paso 1 como información fija; sin selector ni `idUnidadBase` en alta/edición. Backend asigna la Unidad existente; no corregir históricos desde UI.

@@ -17,8 +17,14 @@ export const rutas = {
     "pane-marcas": "inv:producto:ver", "pane-presentaciones": "inv:producto:ver",
     "pane-subcategorias": "inv:producto:ver",
   } },
-  "/ventas/ventas.html": { paneles: { "pane-ventas-dia": "VEN_REGISTRAR", "pane-comprobantes": "VEN_REGISTRAR" } },
-  "/creditos/creditos.html": { paneles: { "pane-ctas": "CRE_REGISTRAR", "pane-cobros": "CRE_COBRAR" } },
+  "/ventas/ventas.html": { paneles: {
+    "pane-ventas-dia": "venta:crear", "pane-clientes": ["venta:crear","cliente:crear","cliente:editar"],
+    "pane-comprobantes": ["venta:crear","boleta:ver"],
+  } },
+  "/creditos/creditos.html": { paneles: {
+    "pane-ctas": "cuenta-cobrar:ver", "pane-autorizados": ["cuenta-cobrar:ver","cuenta-cobrar:generar"],
+    "pane-cobros": ["pago-cuenta:ver","pago-cuenta:registrar"],
+  } },
   "/caja/caja.html": { paneles: {
     "pane-apertura": ["CAJ_APERTURAR", "CAJ_CERRAR"], "pane-movimientos": "CAJ_MOVIMIENTO",
     "pane-historial": ["CAJ_APERTURAR", "caja:ver"],
