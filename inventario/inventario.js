@@ -1,5 +1,5 @@
 import { api, obtenerSesion } from "../login/login.js";
-import { skeleton, estadoDesdeError } from "../assets/componentes-ui.js";
+import { skeleton, estadoDesdeError, botonLimpiarFiltros } from "../assets/componentes-ui.js";
 import { etiquetaSVG, capturarCamara } from "./codigos.js";
 
 // Contrato efectivo backend INV-03/04, secciones 19/20. Sin escrituras legacy.
@@ -29,7 +29,7 @@ const recursos = {
   marcas: { titulo: "Marcas", permiso: "inv:clasificacion:gestionar" },
   unidades: { titulo: "Unidades", permiso: "inv:unidad:gestionar" },
   presentaciones: { titulo: "Presentaciones", permiso: "inv:presentacion:gestionar", orden: ["nombre", "version"],
-    columnas: [["nombre", "Presentación"], ["producto", "Producto"], ["unidad", "Unidad"], ["factor", "Contenido"], ["compra", "Compra"], ["venta", "Venta"], ["estado", "Estado", estado]] },
+    columnas: [["nombre", "Presentación"], ["producto", "Producto"], ["unidad", "Unidad"], ["factor", "Contenido"], ["precioVentaFinal", "Precio de venta (IGV incluido)", dinero], ["compra", "Compra"], ["venta", "Venta"], ["estado", "Estado", estado]] },
   existencias: { titulo: "Existencias", orden: ["producto", "fisico", "reservado"],
     columnas: [["producto", "Producto"], ["almacen", "Almacén"], ["fisico", "Físico"], ["reservado", "Reservado"], ["disponible", "Disponible"], ["estado", "Estado", estado]] },
   lotes: { titulo: "Lotes y vencimientos", orden: ["fechaVencimiento", "producto", "cantidadActual"],
@@ -79,6 +79,7 @@ function filtro(v, clave, titulo, opciones, valor = "") {
   if (opciones) input.addEventListener("change", () => { v.pagina = 0; cargar(v); });
   else {
     let timer;
+    v.cancelarFiltros.push(() => clearTimeout(timer));
     input.addEventListener("input", () => {
       clearTimeout(timer); v.secuencia++; v.exportar.disabled = true;
       timer = setTimeout(() => { v.pagina = 0; cargar(v); }, 300);
@@ -87,7 +88,7 @@ function filtro(v, clave, titulo, opciones, valor = "") {
 }
 function crearVista(clave, recurso, variantes) {
   const pane = document.getElementById(`pane-${clave}`);
-  const v = { clave, pane, recurso, pagina: 0, filtros: new Map(), secuencia: 0 };
+  const v = { clave, pane, recurso, pagina: 0, filtros: new Map(), secuencia: 0, cancelarFiltros: [] };
   const card = n("div", undefined, "card");
   const cuerpo = n("div", undefined, "card-body");
   v.toolbar = n("div", undefined, "inv-toolbar");
@@ -100,6 +101,10 @@ function crearVista(clave, recurso, variantes) {
   v.nuevo = boton("Registrar", () => editar(v));
   v.nuevo.classList.add("btn-primary");
   v.toolbar.append(v.nuevo);
+  v.limpiar = botonLimpiarFiltros(async () => {
+    v.pagina = 0; configurar(v); await cargar(v);
+  }, { onError: e => mostrarError(e, v.mensaje) });
+  v.toolbar.append(v.limpiar);
   if (recurso === "existencias" && puede(ver) && puede("inv:ajuste:registrar")) v.toolbar.append(boton("Ajuste · almacén operativo", () => ajuste(v)));
   v.controles = n("div", undefined, "inv-filters");
   v.mensaje = n("div"); v.mensaje.setAttribute("aria-live", "polite");
@@ -120,9 +125,11 @@ function crearVista(clave, recurso, variantes) {
   card.append(cuerpo); pane.append(card); configurar(v); return v;
 }
 function configurar(v) {
+  v.cancelarFiltros.forEach(cancelar => cancelar()); v.cancelarFiltros = [];
   v.secuencia++; v.datos = null; v.filtros.clear(); v.controles.replaceChildren();
   const r = v.recurso, config = recursos[r];
   v.titulo.textContent = config.titulo;
+  v.limpiar.hidden = !["productos", "presentaciones", "categorias", "subcategorias", "marcas"].includes(r);
   v.nuevo.hidden = !config.permiso || !puede(config.permiso) || !puede(ver);
   v.exportar.hidden = r !== "productos" || !puede("inv:exportar") || !puede(ver);
   filtro(v, "q", "Buscar nombre o código");
@@ -130,7 +137,7 @@ function configurar(v) {
   if (r === "productos") {
     [["idCategoria", "Categoría", "categorias"], ["idSubcategoria", "Subcategoría", "subcategorias"], ["idMarca", "Marca", "marcas"]].forEach(([k,t,r]) => {
       const input=control(v.controles,t); v.filtros.set(k,input);
-      agregarBuscador(input.parentElement,input,r,v.mensaje, v.filtros.get("idCategoria"));
+      v.cancelarFiltros.push(agregarBuscador(input.parentElement,input,r,v.mensaje, v.filtros.get("idCategoria")));
       input.addEventListener("change",()=>{ v.pagina=0; cargar(v); });
     });
     filtro(v, "existencias", "Existencias", [["", "Todas"], ["SIN_STOCK", "Agotados"], ["CON_STOCK", "Con existencias"]]);
@@ -138,13 +145,13 @@ function configurar(v) {
   }
   if (r==="presentaciones") {
     const input=control(v.controles,"Producto");v.filtros.set("idProducto",input);
-    agregarBuscador(input.parentElement,input,"productos",v.mensaje);
+    v.cancelarFiltros.push(agregarBuscador(input.parentElement,input,"productos",v.mensaje));
     input.addEventListener("change",()=>{v.pagina=0;cargar(v);});
   }
   if (["existencias", "lotes"].includes(r)) filtro(v, "idAlmacen", "Almacén ID");
   if (r === "subcategorias") {
     const input=control(v.controles,"Categoría"); v.filtros.set("idCategoria",input);
-    agregarBuscador(input.parentElement,input,"categorias",v.mensaje);
+    v.cancelarFiltros.push(agregarBuscador(input.parentElement,input,"categorias",v.mensaje));
     input.addEventListener("change",()=>{v.pagina=0;cargar(v);});
   }
   if (r === "presentaciones") {
@@ -209,7 +216,7 @@ function renderizar(v) {
         const cantidad=Number(item.fisico), minimo=Number(item.minimo);
         const tipo=cantidad===0?"agotado":cantidad<minimo?"bajo":cantidad===minimo?"minimo":"suficiente";
         td.append(n("span",texto(item.fisico),`inv-badge ${tipo}`));
-      } else td.textContent=formato?formato(k==="precioVentaFinal"?(item[k]??item.precioVentaLegacy):item[k]):typeof item[k]==="boolean"?(item[k]?"Sí":"No"):texto(item[k]);
+      } else td.textContent=formato?formato(k==="precioVentaFinal" && r==="productos"?(item[k]??item.precioVentaLegacy):item[k]):typeof item[k]==="boolean"?(item[k]?"Sí":"No"):texto(item[k]);
       fila.append(td);
     });
     const acciones = n("td");
@@ -295,7 +302,9 @@ function camposCatalogo(r, item) {
 }
 function presentacionCampos() {
   return [ref("idProducto", "Producto", "productos", true), ref("idUnidadMedida", "Unidad de medida", "unidades", true), nombre(80),
-    { ...decimal("factor", "Contenido de la presentación", "0.001", true), min: "0.001" }, campo("compra", "Uso en compra", "checkbox"), campo("venta", "Uso en venta", "checkbox")];
+    { ...decimal("factor", "Contenido de la presentación", "0.001", true), min: "0.001" },
+    ...(puede("inv:precio:modificar") ? [decimal("precioVentaFinal", "Precio de venta (IGV incluido)", "0.01", false, "99999999.99")] : []),
+    campo("compra", "Uso en compra", "checkbox"), campo("venta", "Uso en venta", "checkbox")];
 }
 function formulario(titulo, campos, valores, enviar) {
   const form = n("form"), grid = n("div", undefined, "inv-form"), inputs = new Map();
@@ -403,7 +412,7 @@ function agregarBuscador(label,input,recurso,error,padre=null,disabled=false) {
       if(pagina+1<data.totalPaginas) {
         const mas=boton("Más resultados",async()=>{mas.remove();pagina++;await buscar(true);});lista.append(mas);
       }
-    } catch(e){mostrarError(e,error);}
+    } catch(e){if(actual===turno && grupo.isConnected)mostrarError(e,error);}
   }
   q.addEventListener("focus",()=>{if(!disabled){pagina=0;buscar();}});
   q.addEventListener("input",()=>{clearTimeout(timer);turno++;const tenia=input.value;input.value="";if(tenia)input.dispatchEvent(new Event("change",{bubbles:true}));timer=setTimeout(()=>{pagina=0;buscar();},250);});
@@ -412,6 +421,7 @@ function agregarBuscador(label,input,recurso,error,padre=null,disabled=false) {
   if(padre && recurso==="subcategorias") padre.addEventListener("change",()=>{turno++;input.value="";q.value="";lista.hidden=true;},{capture:true});
   grupo.append(q,lista);label.append(grupo);
   if(input.value) api("GET",`${base}/${recurso}/${encodeURIComponent(input.value)}`).then(item=>{if(grupo.isConnected)q.value=item.nombre;}).catch(e=>mostrarError(e,error));
+  return () => { clearTimeout(timer); turno++; };
 }
 async function refrescar(v, form) {
   form.dataset.guardado = "si";
@@ -451,6 +461,7 @@ async function editar(v, fila) {
       }
       if(form.dataset.imagenCambiada==="si")body.idImagen=form.dataset.idImagen?Number(form.dataset.idImagen):null;
     }
+    if (r === "presentaciones" && (body.precioVentaFinal ?? null) === (item?.precioVentaFinal == null ? null : Number(item.precioVentaFinal))) delete body.precioVentaFinal;
     const ruta = `${base}/${r}${item ? `/${encodeURIComponent(item.id)}${r === "presentaciones" ? "/versiones" : ""}` : ""}`;
     await api(item && r !== "presentaciones" ? "PATCH" : "POST", ruta, body,
       { headers: r === "productos" && !item ? { "Idempotency-Key": uuid } : {} });

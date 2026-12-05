@@ -12,6 +12,20 @@ function elemento(tag, clase, texto) {
   return nodo;
 }
 
+/** El consumidor restaura sus criterios y recarga; no modifica datos. */
+export function botonLimpiarFiltros(limpiar, { onError } = {}) {
+  const boton = elemento("button", "btn btn-danger btn-sm", "Limpiar filtros");
+  boton.type = "button";
+  boton.addEventListener("click", async () => {
+    try { await conBotonCargando(boton, limpiar, "Limpiando…"); }
+    catch (error) {
+      if (onError) onError(error);
+      else toast(error.mensaje || error.message || "No se pudieron limpiar los filtros.", { tipo: "error" });
+    }
+  });
+  return boton;
+}
+
 /** duración: 0 conserva la notificación hasta su cierre manual. */
 export function toast(mensaje, { tipo = "informacion", duracion = 5000 } = {}) {
   let region = document.getElementById("ui-toasts");

@@ -1,5 +1,12 @@
 # Integración observada y pendiente — Inventario
 
+## BOD-INV-08 — filtros y precio propio
+
+- «Limpiar filtros» global reutilizado en las cinco vistas: cancela debounce/autocomplete, invalida respuestas anteriores, restaura búsqueda/referencias/estado ACTIVO/orden nombre ascendente/página 0 y defaults de costos autorizados, y recarga inmediatamente.
+- Presentaciones: `precioVentaFinal` en formulario y listado, IGV incluido, independiente del Producto y contenido. POST alta/nueva versión admite el campo; omitido conserva el anterior, null explícito lo retira. Campo editable solo con `inv:precio:modificar`, además de gestión; backend comprueba cambios reales. Sin permiso se omite, sin precio se muestra «No informado». Arquitectura versionada e identidad producto/unidad conservadas, sin imagen separada.
+- Backend requiere SQL aditivo `docs/database/BOD_INV_08_precio_presentacion.sql` antes de desplegar; no ejecutado. Sin cambios a Ventas, stock, motor, sesiones, Cloudinary o JPG/PNG/WebP (estos últimos confirmados manualmente por usuario).
+- Referencia visual aprobada en estándares/componentes y AGENTS; implementación en validación manual, sin compilaciones ni pruebas automatizadas funcionales.
+
 ## BOD-INV-07 — interfaz simplificada y conexiones nuevas
 
 Cinco vistas definitivas, sin familias/unidades/lotes/existencias independientes. Producto incorpora `costoUnitario`, `idImagen`, inicial y POST `/productos/{id}/ajustes` con motivo/versión/UUID. Autocompletado remoto y unidad de `/unidades/habituales`, sin IDs visibles; clasificación padre-hijo y debounce con descarte de respuestas tardías. Galería/carga JSON de `/imagenes` hacia Cloudinary por backend, miniaturas/fallback; no secretos ni URLs arbitrarias del cliente. `inventario/codigos.js` genera Code128-B SVG y usa BarcodeDetector para cámara compatible; USB como entrada normal. Etiqueta requiere código permanente rellenado por SQL07. Manifiesto público actualizado. Pruebas visuales/Cloudinary/lector físico en Railway pendientes; no equiparar integración implementada con validación real.

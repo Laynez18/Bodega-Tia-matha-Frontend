@@ -20,6 +20,20 @@ Distribución orientativa 70-20-10: predominio de superficies neutras, estructur
 
 ## Patrones reutilizables
 
+### Precedente aprobado de Inventario — BOD-INV-08
+
+El diseño actual de Inventario queda como referencia para **futuros módulos**, sin reconstruir formularios ni modificar otros módulos. Antes de añadir componentes o CSS, revisar los helpers globales de [COMPONENTES_UI.md](COMPONENTES_UI.md); las funciones locales de Inventario son referencia, no una nueva biblioteca global.
+
+- Formularios: conservar agrupación por tarea (Identificación, Clasificación, Precios y Existencias en Producto), etiquetas visibles, ayudas breves, opcionales vacíos y errores junto al formulario. Referencias por autocomplete de nombres, sin IDs técnicos visibles; dependencias categoría/subcategoría y validaciones del servidor.
+- Tablas: cabecera clara, contenedor con scroll propio, imagen solo donde corresponda (Producto), importes `S/ 0.00`, acciones explícitas y estado con texto. Presentaciones sin imágenes separadas; precio independiente con IGV, nunca proporcional al contenido.
+- Búsqueda/filtros: debounce, consultas reales, descarte de respuestas tardías, orden explícito y retorno a primera página al cambiar criterios. **Limpiar filtros**, rojo mediante `botonLimpiarFiltros`, restaura criterios iniciales/orden/página y consulta inmediatamente; no borra datos ni pide confirmación.
+- Botones/modales: reutilizar clases y helper de carga, conservar etiquetas/disabled/foco, evitar doble envío y modales superpuestos. Mantener el formulario ante error y cerrar solo tras guardado confirmado; no sustituir el diseño aprobado.
+- Paginación e indicadores: anterior/siguiente, resultados/página y contadores del servidor, no de las filas visibles. Inventario usa 20; futuros módulos respetan su contrato. No inventar ceros, métricas ni éxitos.
+- Estados/mensajes: diferenciar consultando, actualizando, vacío, error y sin permiso. Estado administrativo Activo/Inactivo separado de stock suficiente/mínimo/bajo/agotado; color siempre acompañado de texto.
+- Colores: reutilizar marfil `#FAF7F2`, carbón `#292524`, carmín `#B91C32` y tokens claro/oscuro existentes. Conservar badges actuales: suficiente/activo verde, mínimo amarillo, bajo naranja, agotado rojo e inactivo neutro; no convertir esta semántica de Inventario en regla de todos los dominios.
+
+Cloudinary y JPG/PNG/WebP: validación manual confirmada por el usuario; preservar implementación. Este precedente no acredita por sí mismo pruebas visuales de futuros módulos ni cierre general de UI-08.
+
 La API y ejemplos completos están en [COMPONENTES_UI.md](COMPONENTES_UI.md); no se reproducen aquí.
 
 | Necesidad | Recurso existente / uso |

@@ -15,6 +15,7 @@ Consultar documentación técnica adicional solo cuando sea relevante. Excluir d
 - Trabajar exclusivamente en la raíz real de `bodeguita-main`; no modificar la carpeta contenedora.
 - Desarrollar mediante intervenciones identificadas y delimitadas. Consultar primero la documentación; no repetir auditorías existentes.
 - Reutilizar componentes, estilos y servicios. No ampliar alcance ni refactorizar fuera de él sin autorización; presentar un plan antes de cambios extensos.
+- Referencia visual obligatoria: `docs/frontend/ESTANDARES_UI.md` y `docs/frontend/COMPONENTES_UI.md`. Los patrones aprobados de Inventario son precedente para módulos futuros; reutilizar helpers globales antes de crear componentes/estilos, sin rediseñar Inventario ni migrar otros módulos masivamente.
 - Frontend: presentación, interacción, navegación e integración API. Backend: autoridad sobre reglas de negocio, autorización y operaciones financieras.
 - No inventar endpoints, campos, permisos ni respuestas; confirmar origen y sincronización de contratos. No sustituir operaciones del backend por persistencia ficticia en el navegador.
 - Priorizar interfaces operativas compactas y consistentes; reservar Dashboard/Reportes para análisis detallados.

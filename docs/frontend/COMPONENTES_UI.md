@@ -18,6 +18,22 @@
 
 ## Demostración y ejecución
 
+### BOD-INV-08 — reutilización y precedente de Inventario
+
+```js
+import { botonLimpiarFiltros } from "../assets/componentes-ui.js";
+toolbar.append(botonLimpiarFiltros(async () => {
+  restaurarCriteriosIniciales(); // también orden, página y debounce/autocomplete
+  await cargar();               // API central; no esperar Enter ni debounce
+}, { onError: mostrarError }));
+```
+
+`botonLimpiarFiltros(limpiar, {onError}?)` devuelve un botón `type=button`, rojo `btn-danger btn-sm`, texto «Limpiar filtros». Reutiliza `conBotonCargando`: bloquea doble clic y restaura nodos/estado tras resolver o fallar; propaga errores al callback o muestra toast seguro. No conoce filtros, HTTP, permisos ni datos: el consumidor restablece sus defaults, invalida consultas anteriores y recarga.
+
+Inventario lo usa en Productos, Presentaciones, Categorías, Subcategorías y Marcas. Cancela debounce/búsquedas pendientes, reconstruye controles con sus valores iniciales (ACTIVO, nombre ascendente, costos autorizados donde corresponda), página 0 y consulta fresca; IDs y nombres del autocomplete se vacían juntos. Las respuestas anteriores no sustituyen el resultado nuevo.
+
+Referencia para módulos futuros: formularios agrupados, `form-control/form-select`, autocomplete por nombres, tablas con scroll, toolbar flexible, modal existente, pie anterior/siguiente y contadores del servidor. Los builders `formulario`, `agregarBuscador`, `configurar` y `renderizar` siguen locales en `inventario/inventario.js`; no copiarlos como biblioteca global ni refactorizar masivamente. Revisar primero `skeleton`, `estadoDesdeError`, `toast`, helpers de carga/validación/confirmación y tokens compartidos. Reglas de búsqueda, mensajes, colores, badges y estados: [ESTANDARES_UI.md](ESTANDARES_UI.md#precedente-aprobado-de-inventario--bod-inv-08). Conservar formularios/imágenes ya aprobados; precio de presentación sin imagen propia ni fórmula proporcional.
+
 1. Ejecutar `npm start` desde la raíz del frontend.
 2. Abrir `http://127.0.0.1:3000/ui/componentes.html`.
 3. Probar los cuatro toasts, skeletons, cinco estados, reintentos, carga exitosa/fallida, confirmación/cancelación y validación local/backend simulada.

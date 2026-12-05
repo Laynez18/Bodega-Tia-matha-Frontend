@@ -1,5 +1,12 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-INV-08 — filtros, precio y precedente visual · 04/12/2026
+
+- **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Botón rojo global `botonLimpiarFiltros` en las cinco vistas: restaura criterios/orden/página, cancela debounce/autocomplete, invalida respuestas antiguas y recarga inmediatamente.
+- Precio independiente con IGV en alta/edición/listado de Presentaciones mediante versiones existentes; sin fórmula proporcional, sin imagen propia. Campo solo con permiso de precio, omitido conserva precio anterior; backend protege cambios y requiere SQL08 antes de desplegar ambos proyectos.
+- Patrones actuales aprobados como referencia futura en `docs/frontend/ESTANDARES_UI.md`, `COMPONENTES_UI.md` y AGENTS; sin rediseño, CSS nuevo ni refactor masivo. Cloudinary/JPG/PNG/WebP validados manualmente **según usuario**, preservados.
+- Comprobaciones: revisión estática de cambios/imports y sintaxis JS; sin navegador, compilación, pruebas automatizadas funcionales, SQL, servicios, commits/push/despliegue. Pendiente manual: limpiar desde página posterior y con debounce en curso en cada vista; filtros/orden por defecto, sin respuestas tardías; precio propio/0/edición/conservación sin permiso e identidad histórica, ambos temas/móvil.
+
 ## BOD-INV-07 — navegación y formulario simplificados · 04/12/2026
 
 - Cinco submenús: Productos → Presentaciones → Categorías → Subcategorías → Marcas. Retirados de navegación Existencias/Lotes/Familias/Unidades; sin eliminar estructuras. Existencias/ajustes desde Productos. Sidebar, paneles y registro de acceso alineados sin cambiar permisos.
