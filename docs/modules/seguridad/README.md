@@ -1,5 +1,7 @@
 # Seguridad — entrada documental
 
+BOD-SEG-04 · 04/12/2026: catálogo backend automático y privilegio persistente implementados localmente; matriz frontend corregida y gestión protegida de superadministrador en `seguridad/permisos.js/.html`. Continuación sobre cambios Git: bloqueo de envíos simultáneos y endurecimiento de carreras de privilegio/backend. Requiere migración 06/bootstrap aún no ejecutados y despliegue autorizado. Resultado manual confirmado SEG-03: 113 permisos, 85 nuevos asignados a ADMINISTRADOR; 03/04 pendientes. Evidencia anterior: 20 pruebas backend correctas; continuación: 17 dirigidas correctas, independientes, sin PostgreSQL/navegador/producción. Contrato/activación en `docs/modules/seguridad/DIAGNOSTICO_PERMISOS.md` del backend y actualización del inventario frontend.
+
 BOD-SEG-03 · 04/12/2026: catálogo unionado de 109 claves y SQL de sincronización/concesiones **preparados, NO EJECUTADOS** en `Bodega Tia matha Backend/bodeguita-backend-main/docs/database/BOD_SEG_03_00_revision.sql` a `BOD_SEG_03_04_verificacion.sql`. Orden, IDs/actas, asignaciones aprobadas RN-07 y propuesta de superadministrador en `docs/modules/seguridad/DIAGNOSTICO_PERMISOS.md` del backend; claves frontend actuales en el inventario enlazado abajo. Política del resto de roles/módulos pendiente, no inferida. Sin cambios de código ni bypass del menú.
 
 ## Fuentes disponibles

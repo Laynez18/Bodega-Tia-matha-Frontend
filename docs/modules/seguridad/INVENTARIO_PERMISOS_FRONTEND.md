@@ -1,5 +1,13 @@
 # BOD-PER-02 — Inventario de permisos del frontend
 
+## Actualización BOD-SEG-04 — 04/12/2026
+
+- Catálogo central backend de 109 claves sincronizado al inicio, sin nuevos SQL manuales por clave; las 36 claves frontend del inventario permanecen. SEG-03 manual confirmado por usuario: 113 registrados (28+85), 0 requeridas faltantes, 12 Inventario activos, 85 nuevos asignados a ADMINISTRADOR; 03/04 pendientes.
+- `/api/auth/login` y `/me` mantienen campos previos y añaden `superadministrador`; privilegio activo deriva `*` desde servidor. No se acepta una bandera JS como autoridad ni se registra `*` como permiso ordinario en matriz.
+- `seguridad/permisos.js`: corregidos import `obtenerSesion` y selector `#btnGuardarPermisos`; solo cambios reales, bloqueo de doble envío y manejo de CSRF/errores. Matriz sigue leyendo todas las claves activas del backend, incluidas nuevas automáticamente.
+- Sección Superadministradores en `permisos.html`, solo si la sesión backend devuelve booleano y comodín efectivos; concesión/revocación por endpoints separados con contraseña del actor, sin usar rol/nombre ni `UsuarioRequest`. Revocación backend comprobada por solicitud; menú oculto para no autorizados sin cambios.
+- Migración/backend requeridos antes del despliegue: `V20261204_06__seg_autorizacion_privilegiada_REVISION.sql` y bootstrap manual documentado, **no ejecutados**. Sintaxis JS verificada; sin navegador/PostgreSQL/producción ni cambios de permisos CAJERO/ALMACENERO. Detalle en `DIAGNOSTICO_PERMISOS.md` backend.
+
 ## Actualización BOD-SEG-03 — 04/12/2026
 
 - Cotejo dirigido con backend e inventarios previos: **36 claves frontend**, unión con backend **109** (95 backend). Se excluyen `*`, códigos de estado/error y selectores CSS; no se generan permisos ficticios por variantes genéricas.

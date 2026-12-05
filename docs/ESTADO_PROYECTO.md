@@ -1,5 +1,18 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-SEG-04 — implementación vigente · 04/12/2026
+
+- **Continuación 18:52 -05:00:** revisados únicamente cambios Git, conservando implementación anterior. `seguridad/permisos.js` impide mutaciones simultáneas de privilegio y bloquea también los botones de revocación, sin cambiar el diseño ni conceder permisos.
+- Backend endurecido: revalida actor/versión después del lock, serializa promoción con edición de cuentas, rechaza login inactivo y no expone `*` ordinario. Evidencia nueva: compilación y 17 pruebas dirigidas correctas con dobles; las 20 de la entrega anterior se conservan por separado. Sintaxis JS desde diff correcta. SQL/migración/despliegue/navegador/HTTP real siguen sin ejecutar.
+
+- **IMPLEMENTADO / EN VALIDACIÓN local, no desplegado.** Git inicial limpio, HEAD `cff756a`; backend `7a4949b`.
+- Resultado manual confirmado por usuario en Railway SEG-03 00/01/02: respaldo `bodega_pre_seg03_20261204_164707.dump`, 28 originales + 85 nuevos = 113 permisos, 0 requeridas faltantes, 12 Inventario activos y 85 concesiones nuevas a ADMINISTRADOR. Roles 1 ADMINISTRADOR, 2 CAJERO, 3 ALMACENERO. SEG-03-03/04 pendientes; no se presume validación funcional de Inventario.
+- `seguridad/permisos.js` y `.html`: corregido selector Guardar/importación de sesión; CSRF existente, bloqueo de acciones, solo diferencias reales, recarga tras éxito y conservación de cambios tras error. Nuevas claves activas llegan automáticamente desde `/api/permisos/matriz`.
+- Reconoce privilegio únicamente por respuesta backend `superadministrador=true` y `*`; conserva ocultamiento para no autorizados. Sección de gestión solo privilegiados: usuarios activos, concesión/revocación con contraseña del actor, sin persistirla ni mostrar controles a roles ordinarios. Backend impide autoelevación y reevalúa revocación en cada solicitud.
+- Backend centraliza 109 claves y sincroniza faltantes al inicio, sin tocar asignaciones ni los otros cuatro permisos históricos. Migración `V20261204_06__seg_autorizacion_privilegiada_REVISION.sql` y bootstrap `docs/database/BOD_SEG_04_01_designar_primer_superadministrador.sql` preparados, **no ejecutados**. `ddl-auto=validate` intacto.
+- Verificación anterior: sintaxis ES modules de `permisos.js` y `rutas-protegidas.js`; backend compilación y última ejecución de 20 pruebas dirigidas correctas (18 fue resultado intermedio), sin PostgreSQL/navegador/HTTP real. Validación visual/funcional y concurrencia/DDL desplegada pendientes.
+- Activación posterior: revisar/aplicar migración 06, desplegar backend/frontend autorizados, designar primer privilegiado con logeo/acta explícitos, login nuevo y pruebas de concesión/revocación. No hay activación de Inventario, ampliación a CAJERO/ALMACENERO, commits, push ni despliegue.
+
 ## Coordinación vigente BOD-SEG-03 — 04/12/2026
 
 - **Preparación SQL/documental, no aplicada.** Responsable confirma producción con permisos ID 1–28, sin prefijo `inv:`; explica ocultamiento por permisos literales, sin habilitar bypass para administrador.

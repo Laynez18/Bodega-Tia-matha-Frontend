@@ -197,6 +197,20 @@
           <h4 class="mb-0">Seguridad · Permisos</h4>
         </div>
 
+        <section class="card shadow-sm mb-3" id="seg-superadmin" hidden aria-labelledby="seg-superadmin-titulo">
+          <div class="card-header bg-white"><h2 class="h6 mb-0" id="seg-superadmin-titulo">Superadministradores</h2></div>
+          <div class="card-body">
+            <p class="small text-muted">El privilegio es independiente del rol. Otro superadministrador debe autorizar el cambio y confirmar su propia contraseña.</p>
+            <form id="form-superadmin" class="row g-2 align-items-end mb-3">
+              <div class="col-12 col-md-5"><label class="form-label" for="superadmin-usuario">Usuario activo</label><select class="form-select" id="superadmin-usuario" required></select></div>
+              <div class="col-12 col-md-4"><label class="form-label" for="superadmin-clave">Tu contraseña actual</label><input class="form-control" id="superadmin-clave" type="password" autocomplete="current-password" maxlength="100" required /></div>
+              <div class="col-12 col-md-3"><button class="btn btn-outline-primary w-100" type="submit" id="btn-conceder-superadmin">Conceder privilegio</button></div>
+            </form>
+            <div class="table-responsive"><table class="table table-sm align-middle" id="tabla-superadmin"><thead><tr><th>Usuario</th><th>Estado</th><th>Acción</th></tr></thead><tbody></tbody></table></div>
+            <div id="estado-superadmin" aria-live="polite"></div>
+          </div>
+        </section>
+
         <div class="card shadow-sm">
           <div
             class="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center"
