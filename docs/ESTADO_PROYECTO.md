@@ -1,5 +1,21 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## Continuidad vigente tras COR-03 — cierre para `/clear` · 05/12/2026
+
+Prevalece sobre pendientes/próximas tareas históricos inferiores. Confirmaciones del usuario, no pruebas nuevas del agente ni aprobación financiera exhaustiva:
+
+- Inventario y presentaciones **operativos**; Compras y Proveedores **aprobados**.
+- Escáner mediante celular **operativo** y búsqueda por código interno/fabricante **corregida** (COR-02). Conservar invalidación inmediata de selección/resultados, captura antes de encolar, protección de búsquedas nuevas, consolidación y `agregarProducto()` compartida.
+- QR Yape **operativo**, corrección visual COR-03 **realizada**: 320 px centrado/adaptable y checkbox Bootstrap centrado/desmarcado inicialmente. URL dinámica, variable `confirmado` y bloqueo sin confirmación conservados; aceptación visual exhaustiva no confirmada.
+- Ventas y registro de clientes **operativos**, autorización de créditos **funcional**, historial de deudas y movimientos de abonos **funcionales**, Caja **operativa**.
+- **Pendiente:** opción «A cuenta» aparece intermitentemente, causa desconocida. No confundir autorización funcional con elegibilidad/venta a crédito validada en todos los casos. Siguen pendientes las validaciones financieras no confirmadas expresamente (límites/mora/saldos/sobrepago/apertura/stock/lotes/atomicidad/concurrencia/reintentos).
+- **Control de vencimientos aplazado** por dependencias de Inventario/lotes, sin retirar validaciones existentes. **Reportes, Dashboard, identidad visual y PWA pendientes**; conservar UI-08 sin inferir aprobación integral ni comenzar rediseño.
+- **Próxima: BOD-SEG-01 — Consolidación integral de Seguridad: Empleados, Usuarios, Roles, Permisos y Auditoría**, **PENDIENTE**, no iniciada. Usuario dará especificación completa después de `/clear`.
+- Retomar con `AGENTS.md` → este resumen → `docs/README.md` → documentación necesaria de Seguridad. Conservar SEG-03/04 existentes, componentes/temas y contratos; no repetir auditorías ni empezar cambios sin especificación. `ventas/operaciones.js` compartido con Créditos: no alterar incidentalmente flujos financieros.
+- Mantener HTTP central, sesión/CSRF/permisos y API key solo en proxy; cantidades enteras/Unidad, precios independientes, backend como autoridad, UUID/cola y flujo Cliente → Productos → Pago. V2 desactivado y `ddl-auto=validate` intactos.
+- Migraciones y confirmaciones se centralizan en backend `docs/database/REGISTRO_MIGRACIONES.md`, sin duplicar listado. Operatividad confirmada no acredita aplicación de scripts individuales; COR-01/02/03 no requieren SQL. Versiones desplegadas exactas no verificadas.
+- Ambos Git inicialmente limpios. Este cierre modifica solo documentación y conserva `AGENTS.md`; sin pruebas, sintaxis, compilación, servicios, SQL, commits/push/despliegue. Recuperar Git antes de editar tras `/clear`.
+
 ## BOD-COR-03 — presentación del pago Yape · 05/12/2026
 
 - **IMPLEMENTADO / pendiente de validación manual.** QR dinámico centrado, ancho 320 px y proporción/adaptabilidad mediante Bootstrap `img-fluid`, con separación del control.
