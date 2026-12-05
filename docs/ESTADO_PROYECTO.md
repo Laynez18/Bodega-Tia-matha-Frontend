@@ -1,5 +1,15 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-INV-07 — navegación y formulario simplificados · 04/12/2026
+
+- Cinco submenús: Productos → Presentaciones → Categorías → Subcategorías → Marcas. Retirados de navegación Existencias/Lotes/Familias/Unidades; sin eliminar estructuras. Existencias/ajustes desde Productos. Sidebar, paneles y registro de acceso alineados sin cambiar permisos.
+- Formulario por grupos, imagen/observaciones/clasificación/unidad/costo/precio IGV/stock inicial/mínimo/vencimiento/código fabricante; códigos internos automáticos, sin IDs/familias/máximo/estado/versiones visibles. Nuevos activos. Presentaciones simplificadas sin conversión entre productos.
+- Autocompletados remotos con nombres, debounce/generación y subcategoría filtrada por categoría; búsqueda dinámica y páginas reales de 20. Contadores del servidor y estados administrativos/stock separados; marfil/carbón/carmín con colores semánticos y tokens oscuros.
+- Cloudinary: archivo JPG/PNG, vista previa, carga por API autenticada, biblioteca remota y reemplazo; miniaturas/fallback. Code128-B local sin dependencia: visualizar/descargar SVG/imprimir; lector USB en código fabricante y cámara mediante BarcodeDetector en navegadores compatibles (no se simula soporte en Firefox/Safari).
+- Backend admite inicial y ajuste global con costo/motivo, permisos e idempotencia; rechaza cantidades negativas/versiones obsoletas y saldos distribuidos no conciliados. SQL adicional `docs/database/BOD_INV_07_funcional.sql` del backend requerido/no ejecutado. INV-06 aplicado según usuario.
+- JS y fixture de código/navegación/manifiesto correctos; pruebas backend dirigidas con dobles. Sin navegador, imagen Cloudinary real, lectura física, DDL o Railway verificados. El 500 original no tiene traza disponible; no se afirma causa exacta.
+- Pendiente aplicar SQL y desplegar backend/frontend manualmente; confirmar estética/funcionalidad en Railway. Sin cambios a Seguridad/Caja/Créditos, motor activo, commits/push/despliegue.
+
 ## BOD-INV-06 — puesta en funcionamiento · 04/12/2026
 
 - Conservadas seis vistas/UI-08; backend elimina corte obligatorio para alta sin stock, edición, precio y estado. Inicial/ajustes/almacén conciliado/disponible siguen condicionados al motor.

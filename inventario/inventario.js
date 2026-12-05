@@ -1,5 +1,6 @@
 import { api, obtenerSesion } from "../login/login.js";
 import { skeleton, estadoDesdeError } from "../assets/componentes-ui.js";
+import { etiquetaSVG, capturarCamara } from "./codigos.js";
 
 // Contrato efectivo backend INV-03/04, secciones 19/20. Sin escrituras legacy.
 const base = "/api/inventario/v2";
@@ -20,15 +21,15 @@ const dinero = v => v == null ? "No informado" : `S/ ${Number(v).toFixed(2)}`;
 const estados = [["ACTIVO", "Activos"], ["INACTIVO", "Inactivos"], ["TODOS", "Todos"]];
 const booleanos = [["", "Todos"], ["true", "Sí"], ["false", "No"]];
 const recursos = {
-  productos: { titulo: "Productos", permiso: "inv:producto:crear", orden: ["nombre", "codigoInterno", "fisico", "disponible", "precioVentaFinal"],
-    columnas: [["codigoInterno", "Código interno"], ["codigoComercial", "Código comercial"], ["nombre", "Producto"], ["categoria", "Categoría"], ["subcategoria", "Subcategoría"], ["marca", "Marca"], ["familia", "Familia"], ["ultimoCostoBase", "Costo / compra legacy", dinero], ["origenCosto", "Origen costo"], ["precioVentaFinal", "Precio final", dinero], ["precioVentaLegacy", "Precio comercial legado", dinero], ["fisico", "Físico / legado"], ["disponible", "Disponible"], ["origenExistencias", "Origen"], ["ventaHabilitada", "Venta habilitada V2"], ["estado", "Estado", estado]] },
+  productos: { titulo: "Productos", permiso: "inv:producto:crear", orden: ["nombre", "codigoInterno", "fisico", "precioVentaFinal"],
+    columnas: [["imagen", "Imagen"], ["nombre", "Producto"], ["codigoInterno", "Código interno"], ["categoria", "Categoría"], ["marca", "Marca"], ["ultimoCostoBase", "Costo unitario", dinero], ["precioVentaFinal", "Precio de venta", dinero], ["fisico", "Existencias"], ["estado", "Estado", estado]] },
   categorias: { titulo: "Categorías", permiso: "inv:clasificacion:gestionar" },
   subcategorias: { titulo: "Subcategorías", permiso: "inv:clasificacion:gestionar" },
   familias: { titulo: "Familias de variantes", permiso: "inv:clasificacion:gestionar" },
   marcas: { titulo: "Marcas", permiso: "inv:clasificacion:gestionar" },
   unidades: { titulo: "Unidades", permiso: "inv:unidad:gestionar" },
   presentaciones: { titulo: "Presentaciones", permiso: "inv:presentacion:gestionar", orden: ["nombre", "version"],
-    columnas: [["nombre", "Presentación"], ["idProducto", "Producto ID"], ["idUnidadMedida", "Unidad ID"], ["factor", "Factor"], ["version", "Versión"], ["compra", "Compra"], ["venta", "Venta"], ["estado", "Estado", estado]] },
+    columnas: [["nombre", "Presentación"], ["producto", "Producto"], ["unidad", "Unidad"], ["factor", "Contenido"], ["compra", "Compra"], ["venta", "Venta"], ["estado", "Estado", estado]] },
   existencias: { titulo: "Existencias", orden: ["producto", "fisico", "reservado"],
     columnas: [["producto", "Producto"], ["almacen", "Almacén"], ["fisico", "Físico"], ["reservado", "Reservado"], ["disponible", "Disponible"], ["estado", "Estado", estado]] },
   lotes: { titulo: "Lotes y vencimientos", orden: ["fechaVencimiento", "producto", "cantidadActual"],
@@ -37,7 +38,7 @@ const recursos = {
 function columnas(r) {
   const config = recursos[r];
   return (config.columnas || [
-    ["nombre", "Nombre"], ...(r === "subcategorias" ? [["idCategoria", "Categoría ID"]] : []),
+    ["nombre", "Nombre"], ...(r === "subcategorias" ? [["categoria", "Categoría"]] : []),
     ...(["familias", "categorias", "marcas"].includes(r) ? [["descripcion", "Descripción"]] : []),
     ...(r === "unidades" ? [["abreviatura", "Abreviatura"], ["pasoCantidad", "Paso de cantidad"]] : []),
     ["estado", "Estado", estado],
@@ -76,6 +77,13 @@ function filtro(v, clave, titulo, opciones, valor = "") {
   const input = control(v.controles, titulo, opciones, valor);
   v.filtros.set(clave, input);
   if (opciones) input.addEventListener("change", () => { v.pagina = 0; cargar(v); });
+  else {
+    let timer;
+    input.addEventListener("input", () => {
+      clearTimeout(timer); v.secuencia++; v.exportar.disabled = true;
+      timer = setTimeout(() => { v.pagina = 0; cargar(v); }, 300);
+    });
+  }
 }
 function crearVista(clave, recurso, variantes) {
   const pane = document.getElementById(`pane-${clave}`);
@@ -95,7 +103,7 @@ function crearVista(clave, recurso, variantes) {
   if (recurso === "existencias" && puede(ver) && puede("inv:ajuste:registrar")) v.toolbar.append(boton("Ajuste · almacén operativo", () => ajuste(v)));
   v.controles = n("div", undefined, "inv-filters");
   v.mensaje = n("div"); v.mensaje.setAttribute("aria-live", "polite");
-  v.contadores = n("p", "", "small text-muted");
+  v.contadores = n("div", "", "inv-kpis");
   v.contadores.setAttribute("aria-live", "polite");
   const scroll = n("div", undefined, "table-responsive");
   scroll.tabIndex = 0; scroll.setAttribute("role", "region"); scroll.setAttribute("aria-label", recursos[recurso].titulo);
@@ -108,12 +116,7 @@ function crearVista(clave, recurso, variantes) {
   v.exportar = boton("Exportar todos los filtrados", () => exportar(v));
   [v.anterior, v.siguiente].forEach(b => { b.dataset.gestionado = "si"; });
   pie.append(v.resumen, v.anterior, v.siguiente, v.exportar);
-  cuerpo.append(v.toolbar,
-    n("p", "Catálogo operativo sin activar el motor. Alta con stock cero, edición, clasificación, precios y estados no mueven existencias. Inicial y ajustes requieren motor autorizado.", "inv-note small"),
-    v.controles, v.mensaje, v.contadores, scroll, pie);
-  if (clave === "stock") cuerpo.append(n("p", "Precio final V2 incluye IGV; no modifica todavía p_venta ni el cálculo comercial legacy. Sin precio, el alta no queda habilitada para venta. Multimedia e historial de movimientos pendientes.", "small text-muted mt-2"));
-  if (clave === "unidades") cuerpo.append(n("p", "Las versiones conservan factores históricos. Administrar presentaciones no habilita todavía conversiones o fracciones nuevas en Compras/Ventas.", "small text-muted mt-2"));
-  if (clave === "existencias" || clave === "lotes") cuerpo.append(n("p", "Disponible no informado no significa cero. Lotes: solo consulta; FEFO, correcciones y bajas pendientes. No se editan saldos.", "small text-muted mt-2"));
+  cuerpo.append(v.toolbar, v.contadores, v.controles, v.mensaje, scroll, pie);
   card.append(cuerpo); pane.append(card); configurar(v); return v;
 }
 function configurar(v) {
@@ -125,16 +128,26 @@ function configurar(v) {
   filtro(v, "q", "Buscar nombre o código");
   filtro(v, "estado", "Estado", estados, "ACTIVO");
   if (r === "productos") {
-    [["idCategoria", "Categoría ID"], ["idSubcategoria", "Subcategoría ID"], ["idMarca", "Marca ID"], ["idFamilia", "Familia ID"], ["idAlmacen", "Almacén ID (solo tras corte)"]].forEach(([k, t]) => filtro(v, k, t));
-    filtro(v, "existencias", "Stock (global antes del corte)", [["", "Todas"], ["SIN_STOCK", "Sin stock"], ["CON_STOCK", "Con stock"], ["SIN_DISPONIBLE", "Sin disponible (solo motor)"]]);
+    [["idCategoria", "Categoría", "categorias"], ["idSubcategoria", "Subcategoría", "subcategorias"], ["idMarca", "Marca", "marcas"]].forEach(([k,t,r]) => {
+      const input=control(v.controles,t); v.filtros.set(k,input);
+      agregarBuscador(input.parentElement,input,r,v.mensaje, v.filtros.get("idCategoria"));
+      input.addEventListener("change",()=>{ v.pagina=0; cargar(v); });
+    });
+    filtro(v, "existencias", "Existencias", [["", "Todas"], ["SIN_STOCK", "Agotados"], ["CON_STOCK", "Con existencias"]]);
     filtro(v, "controlVencimiento", "Control de vencimiento", booleanos);
-    filtro(v, "alertaVencimientoDias", "Alerta vencimiento", [["", "Todas"], ["7", "7 días"], ["30", "30 días"]]);
   }
-  if (["existencias", "lotes", "presentaciones"].includes(r)) filtro(v, "idProducto", "Producto ID");
+  if (r==="presentaciones") {
+    const input=control(v.controles,"Producto");v.filtros.set("idProducto",input);
+    agregarBuscador(input.parentElement,input,"productos",v.mensaje);
+    input.addEventListener("change",()=>{v.pagina=0;cargar(v);});
+  }
   if (["existencias", "lotes"].includes(r)) filtro(v, "idAlmacen", "Almacén ID");
-  if (r === "subcategorias") filtro(v, "idCategoria", "Categoría ID");
+  if (r === "subcategorias") {
+    const input=control(v.controles,"Categoría"); v.filtros.set("idCategoria",input);
+    agregarBuscador(input.parentElement,input,"categorias",v.mensaje);
+    input.addEventListener("change",()=>{v.pagina=0;cargar(v);});
+  }
   if (r === "presentaciones") {
-    filtro(v, "idProveedor", "Proveedor ID");
     filtro(v, "uso", "Uso", [["", "Todos"], ["COMPRA", "Compra"], ["VENTA", "Venta"], ["AMBAS", "Ambas"]]);
   }
   if (r === "lotes") {
@@ -143,18 +156,8 @@ function configurar(v) {
     ["desde", "hasta"].forEach(k => { filtro(v, k, k === "desde" ? "Vence desde" : "Vence hasta"); v.filtros.get(k).type = "date"; });
   }
   if (["productos", "lotes"].includes(r) && puede("inv:costo:ver")) filtro(v, "incluir", "Costos", [["", "No solicitar"], ["costos", "Incluir costos autorizados"]], "costos");
-  filtro(v, "orden", "Orden", (config.orden || ["nombre"]).flatMap(k => [[`${k},asc`, `${k} ↑`], [`${k},desc`, `${k} ↓`]]), `${(config.orden || ["nombre"])[0]},asc`);
-  v.controles.append(boton("Aplicar búsqueda / filtros", async () => { v.pagina = 0; await cargar(v); }));
-  v.controles.querySelectorAll("input").forEach(el => el.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); v.pagina = 0; cargar(v); }
-  }));
-  v.controles.querySelectorAll("input").forEach(el => el.addEventListener("input", () => {
-    // No exportar ni navegar con criterios escritos aún sin aplicar.
-    v.secuencia++;
-    v.pane.removeAttribute("aria-busy");
-    v.exportar.disabled = true; v.anterior.disabled = true; v.siguiente.disabled = true;
-    v.mensaje.textContent = "Criterios modificados. Aplica los filtros para actualizar resultados y exportación.";
-  }));
+  const etiquetas={nombre:"Nombre",codigoInterno:"Código",fisico:"Existencias",precioVentaFinal:"Precio",version:"Registro"};
+  filtro(v, "orden", "Orden", (config.orden || ["nombre"]).filter(k=>k!=="version").flatMap(k => [[`${k},asc`, `${etiquetas[k]||k} ↑`], [`${k},desc`, `${etiquetas[k]||k} ↓`]]), `${(config.orden || ["nombre"])[0]},asc`);
   const fila = n("tr");
   columnas(r).forEach(([, t]) => fila.append(n("th", t)));
   fila.append(n("th", "Acciones")); v.thead.replaceChildren(fila);
@@ -198,20 +201,34 @@ function renderizar(v) {
   v.tbody.replaceChildren();
   data.items.forEach(item => {
     const fila = n("tr");
-    columnas(r).forEach(([k, , formato]) => fila.append(n("td", formato ? formato(item[k]) : typeof item[k] === "boolean" ? (item[k] ? "Sí" : "No") : texto(item[k]))));
+    columnas(r).forEach(([k, , formato]) => {
+      const td=n("td");
+      if(k==="imagen") td.append(miniatura(item.imagen,item.nombre));
+      else if(k==="estado") td.append(n("span",estado(item[k]),`inv-badge ${estado(item[k])==="Activo"?"activo":"inactivo"}`));
+      else if(k==="fisico") {
+        const cantidad=Number(item.fisico), minimo=Number(item.minimo);
+        const tipo=cantidad===0?"agotado":cantidad<minimo?"bajo":cantidad===minimo?"minimo":"suficiente";
+        td.append(n("span",texto(item.fisico),`inv-badge ${tipo}`));
+      } else td.textContent=formato?formato(k==="precioVentaFinal"?(item[k]??item.precioVentaLegacy):item[k]):typeof item[k]==="boolean"?(item[k]?"Sí":"No"):texto(item[k]);
+      fila.append(td);
+    });
     const acciones = n("td");
-    acciones.append(boton("Consultar", () => consultar(v, item)));
     const permisoEditar = r === "productos" ? "inv:producto:editar" : recursos[r].permiso;
-    if (permisoEditar && puede(permisoEditar)) acciones.append(boton(r === "presentaciones" ? "Nueva versión" : "Editar", () => editar(v, item)));
+    if (permisoEditar && puede(permisoEditar)) acciones.append(boton("Editar", () => editar(v, item)));
     if (r === "productos" && puede("inv:precio:modificar")) acciones.append(boton("Precio", () => precio(v, item)));
-    if (r === "productos" && puede("inv:producto:estado") || r === "presentaciones" && puede("inv:presentacion:gestionar")) acciones.append(boton("Cambiar estado", () => cambiarEstado(v, item)));
+    if (r === "productos" && puede("inv:ajuste:registrar") && estado(item.estado)==="Activo") acciones.append(boton("Ajustar",()=>ajusteProducto(v,item)));
+    if(r==="productos") acciones.append(boton("Etiqueta",()=>etiqueta(item)));
+    const permisoEstado=r==="productos"?"inv:producto:estado":recursos[r].permiso;
+    if(permisoEstado && puede(permisoEstado)) acciones.append(boton(estado(item.estado)==="Activo"?"Desactivar":"Reactivar",()=>cambiarEstado(v,item)));
     fila.append(acciones); v.tbody.append(fila);
   });
   if (!data.items.length) {
     const tr = n("tr"), td = n("td", "Sin resultados.", "text-center text-muted py-4"); td.colSpan = columnas(r).length + 1; tr.append(td); v.tbody.append(tr);
   }
   // Contadores del conjunto filtrado completo; no sumar unidades heterogéneas.
-  v.contadores.textContent = `Conjunto filtrado: ${Object.entries(data.contadores).filter(([k]) => r !== "existencias" || k === "total").map(([k, valor]) => `${k}: ${texto(valor)}`).join(" · ")}`;
+  v.contadores.replaceChildren();
+  const indicadores=r==="productos"?[["total","Productos"],["conStock","Con existencias"],["stockBajo","Stock bajo"],["sinStock","Agotados"]]:[["total","Registros"]];
+  indicadores.forEach(([k,t])=>{ const card=n("div",undefined,"inv-kpi");card.append(n("span",t),n("strong",texto(data.contadores[k])));v.contadores.append(card); });
   v.resumen.textContent = `${data.totalElementos} resultados · página ${data.totalPaginas ? data.pagina + 1 : 0} de ${data.totalPaginas} · 20 por página`;
 }
 async function exportar(v) {
@@ -256,16 +273,15 @@ const nombre = max => campo("nombre", "Nombre", "text", { required: true, maxLen
 function camposProducto(item) {
   const campos = [nombre(50), campo("descripcion", "Descripción", "text", { maxLength: 100 }),
     ref("idCategoria", "Categoría", "categorias", true), ref("idSubcategoria", "Subcategoría", "subcategorias"),
-    ref("idMarca", "Marca", "marcas"), ref("idFamilia", "Familia de variantes", "familias"),
-    campo("codigoComercial", "Código comercial (conserva ceros)", "text", { maxLength: 30 }),
-    decimal("stockMinimo", "Stock mínimo", "0.001", true), decimal("stockMaximo", "Stock máximo (vacío: sin límite)"),
+    ref("idMarca", "Marca (opcional)", "marcas"),
+    campo("codigoComercial", "Código de barras del fabricante (opcional)", "text", { maxLength: 30 }),
+    decimal("stockMinimo", "Stock mínimo", "0.001", true),
     campo("controlVencimiento", "Control de vencimiento", "checkbox")];
+  if(!item) campos.push(ref("idUnidadBase","Unidad de medida","unidades",true));
+  if(puede("inv:precio:modificar")) campos.push(decimal("precioVentaFinal","Precio de venta con IGV incluido","0.01",false,"99999999.99"));
+  if(puede("inv:inicial:registrar")) campos.push(decimal("costoUnitario","Precio de compra / costo unitario","0.01",false,"99999999.99"));
   if (!item) {
-    campos.push(ref("idUnidadBase", "Unidad base", "unidades", true), campo("afectoIgv", "Afecto a IGV", "checkbox"));
-    if (puede("inv:precio:modificar")) campos.push(decimal("precioVentaFinal", "Precio final con IGV (opcional)", "0.01", false, "99999999.99"));
-    if (puede("inv:inicial:registrar")) campos.push(
-      { ...decimal("cantidadBase", "Inicial sin lotes: cantidad (opcional)"), min: "0.001" },
-      decimal("costoRealBase", "Inicial: costo explícito", "0.000001", false, "999999999999.999999"));
+    if (puede("inv:inicial:registrar")) campos.push(decimal("cantidadBase","Stock inicial","0.001",false));
   }
   return campos;
 }
@@ -275,33 +291,62 @@ function camposCatalogo(r, item) {
   if (["familias", "categorias", "marcas"].includes(r)) campos.push(campo("descripcion", "Descripción", "text", { maxLength: r === "familias" ? 200 : 100 }));
   if (r === "subcategorias") campos.push(ref("idCategoria", "Categoría", "categorias", true));
   if (r === "unidades") campos.push(campo("abreviatura", "Abreviatura", "text", { maxLength: 10 }), { ...decimal("pasoCantidad", "Paso de cantidad (no cambiar si está referenciada)", "0.001", !item), min: "0.001" });
-  campos.push(campo("estado", "Estado", "select", { opciones: estados.slice(0, 2) }));
   return campos;
 }
 function presentacionCampos() {
-  return [ref("idProducto", "Producto", "productos", true), ref("idUnidadMedida", "Unidad", "unidades", true), nombre(80),
-    { ...decimal("factor", "Factor", "0.001", true), min: "0.001" }, campo("compra", "Uso en compra", "checkbox"), campo("venta", "Uso en venta", "checkbox")];
+  return [ref("idProducto", "Producto", "productos", true), ref("idUnidadMedida", "Unidad de medida", "unidades", true), nombre(80),
+    { ...decimal("factor", "Contenido de la presentación", "0.001", true), min: "0.001" }, campo("compra", "Uso en compra", "checkbox"), campo("venta", "Uso en venta", "checkbox")];
 }
 function formulario(titulo, campos, valores, enviar) {
   const form = n("form"), grid = n("div", undefined, "inv-form"), inputs = new Map();
   const error = n("div"); error.setAttribute("aria-live", "polite");
   const guardar = n("button", "Guardar", "btn btn-primary mt-3"); guardar.type = "submit";
-  const cerrar = n("p", "El servidor valida referencias, permisos, activación y versiones. Un conflicto requiere consultar de nuevo; no se reintenta con una versión nueva automáticamente.", "inv-note small");
+  const cerrar = n("p", "Completa los datos. Los campos opcionales pueden quedar vacíos.", "small text-muted");
+  const grupos = new Map();
+  const grupoDe = c => ["nombre","descripcion","codigoComercial"].includes(c.key)?"Identificación":
+    ["idCategoria","idSubcategoria","idMarca"].includes(c.key)?"Clasificación":
+    ["precioVentaFinal","costoUnitario"].includes(c.key)?"Precios":
+    ["idUnidadBase","stockMinimo","cantidadBase","controlVencimiento"].includes(c.key)?"Existencias":"Datos";
+  if(valores._producto) {
+    grid.classList.add("inv-product-form");
+    ["Identificación","Clasificación","Precios","Existencias"].forEach(t=>{
+      const field=n("fieldset",undefined,"inv-form-group");
+      field.append(n("legend",t));grupos.set(t,field);grid.append(field);
+    });
+  }
   campos.forEach(c => {
     const valor = valores[c.key] ?? (c.key === "estado" ? "ACTIVO" : "");
-    const input = control(grid, c.label, c.opciones, c.tipo === "checkbox" ? "" : valor);
+    const input = control(grupos.get(grupoDe(c))||grid, c.label, c.opciones, c.tipo === "checkbox" ? "" : valor);
     if (c.tipo !== "select") input.type = c.tipo;
     if (c.tipo === "checkbox") { input.className = "form-check-input d-block"; input.checked = valor === true; }
     ["required", "maxLength", "min", "max", "step", "disabled"].forEach(k => { if (c[k] !== undefined) input[k] = c[k]; });
     input.name = c.key; inputs.set(c.key, input);
-    if (c.recurso && !c.disabled) agregarBuscador(input.parentElement, input, c.recurso, error);
+    if (c.recurso) agregarBuscador(input.parentElement, input, c.recurso, error,
+      c.recurso==="subcategorias"?inputs.get("idCategoria"):null, c.disabled);
+    if(c.key==="codigoComercial") {
+      const camara=n("div",undefined,"inv-camera");
+      const leer=boton("Escanear con cámara",async()=>{
+        try {
+          const detener=await capturarCamara(input,camara);
+          modal?.el.addEventListener("hidden.bs.modal",detener,{once:true});
+        } catch(e) { mostrarError(e.name==="NotAllowedError"?new Error("Permite el acceso a la cámara para escanear."):e,error); }
+      });
+      input.parentElement.append(leer,camara);
+      input.addEventListener("keydown",e=>{if(e.key==="Enter")e.preventDefault();});
+    }
   });
+  if(valores._producto) {
+    const foto=editorImagen(form,valores.imagen,error);
+    form.append(foto);
+  }
   form.append(cerrar, grid, error, guardar);
   // Mantener UUID mientras el payload no cambie, también tras fallo de red.
   let huella, uuid;
   form.addEventListener("submit", async e => {
     e.preventDefault();
-    if (!form.reportValidity() || guardar.disabled) return;
+    if (!form.reportValidity() || guardar.disabled || form.dataset.cargandoImagen==="si") return;
+    const faltante=campos.find(c=>c.required && !inputs.get(c.key).value && c.tipo!=="checkbox");
+    if(faltante) { error.textContent=`Selecciona ${faltante.label.toLowerCase()}.`; return; }
     const body = {};
     campos.forEach(c => {
       const input = inputs.get(c.key);
@@ -311,7 +356,7 @@ function formulario(titulo, campos, valores, enviar) {
     if (serial !== huella) { uuid = crypto.randomUUID(); huella = serial; }
     guardar.disabled = true; guardar.textContent = "Guardando…"; error.replaceChildren();
     // Bloquear cambios durante el envío y salida por teclado/backdrop.
-    const controles = [...form.querySelectorAll("input,select,button")].map(el => [el, el.disabled]);
+    const controles = [...form.querySelectorAll("input,select,button,textarea")].map(el => [el, el.disabled]);
     controles.forEach(([el]) => { el.disabled = true; });
     const elModal = modal?.el;
     const impedir = evento => evento.preventDefault();
@@ -319,7 +364,7 @@ function formulario(titulo, campos, valores, enviar) {
     try { await enviar(body, uuid); }
     catch (ex) {
       mostrarError(ex, error);
-      if (ex.status === 409) error.append(n("p", "No se aplicó una sustitución legacy. Revisa el conflicto/activación; para una versión obsoleta cierra y vuelve a consultar.", "small"));
+      if (ex.status === 409) error.append(n("p", "Si otro usuario modificó el registro, cierra este formulario y vuelve a abrirlo.", "small"));
     } finally {
       elModal?.removeEventListener("hide.bs.modal", impedir);
       controles.forEach(([el, disabled]) => { el.disabled = disabled; });
@@ -331,33 +376,42 @@ function formulario(titulo, campos, valores, enviar) {
   abrirModal(titulo, form);
   return form;
 }
-function agregarBuscador(label, input, recurso, error) {
-  const grupo = n("div", undefined, "mt-2");
-  const q = n("input", undefined, "form-control"); q.type = "search"; q.placeholder = "Buscar referencia por nombre"; q.setAttribute("aria-label", `Buscar ${recurso}`);
-  const select = n("select", undefined, "form-select mt-1"); select.setAttribute("aria-label", `Resultados de ${recurso}`);
-  const info = n("span", "", "small");
-  let pagina = 0, turno = 0, totalPaginas = 0;
-  const prev = boton("←", async () => { if (pagina > 0) { pagina--; await buscar(); } });
-  const next = boton("→", async () => { if (pagina + 1 < totalPaginas) { pagina++; await buscar(); } });
-  [prev, next].forEach(b => { b.dataset.gestionado = "si"; b.disabled = true; });
-  async function buscar() {
-    const actual = ++turno;
+function agregarBuscador(label,input,recurso,error,padre=null,disabled=false) {
+  input.type="hidden";input.required=false;
+  const grupo=n("div",undefined,"inv-combobox"), q=n("input",undefined,"form-control"), lista=n("div",undefined,"inv-options");
+  q.type="search";q.placeholder="Seleccionar…";q.disabled=disabled;
+  q.setAttribute("aria-label",`Buscar ${recurso}`);q.setAttribute("role","combobox");q.setAttribute("aria-expanded","false");
+  lista.setAttribute("role","listbox");lista.hidden=true;
+  let pagina=0,turno=0,timer;
+  async function buscar(append=false) {
+    const actual=++turno;
+    if(recurso==="subcategorias" && !padre?.value) {lista.textContent="Selecciona primero una categoría.";lista.hidden=false;return;}
     try {
-      const p = new URLSearchParams({ pagina, tamano: 20, estado: "ACTIVO", q: q.value });
-      const data = await api("GET", `${base}/${recurso}?${p}`, undefined, { fresco: true });
-      if (actual !== turno || !grupo.isConnected) return;
-      select.replaceChildren(n("option", "Seleccionar referencia…"));
-      select.firstChild.value = "";
-      data.items.forEach(item => { const op = n("option", `${item.nombre} · ID ${item.id}`); op.value = item.id; select.append(op); });
-      totalPaginas = data.totalPaginas;
-      info.textContent = `${data.totalElementos} resultados · página ${totalPaginas ? pagina + 1 : 0}/${totalPaginas}`;
-      prev.disabled = pagina === 0; next.disabled = pagina + 1 >= totalPaginas;
-    } catch (e) { mostrarError(e, error); }
+      const p=new URLSearchParams({pagina,tamano:20,estado:"ACTIVO",q:q.value});
+      if(recurso==="subcategorias")p.set("idCategoria",padre.value);
+      const data=recurso==="unidades"
+        ?{items:(await api("GET",`${base}/unidades/habituales`)).filter(x=>x.nombre.toLocaleLowerCase().includes(q.value.toLocaleLowerCase())),totalPaginas:1}
+        :await api("GET",`${base}/${recurso}?${p}`,undefined,{fresco:true});
+      if(actual!==turno || !grupo.isConnected)return;
+      if(!append)lista.replaceChildren();
+      lista.hidden=false;q.setAttribute("aria-expanded","true");
+      if(!data.items.length)lista.append(n("span","Sin coincidencias","small text-muted p-2"));
+      data.items.forEach(item=>{
+        const op=boton(item.nombre,()=>{input.value=item.id;q.value=item.nombre;lista.hidden=true;q.setAttribute("aria-expanded","false");input.dispatchEvent(new Event("change",{bubbles:true}));});
+        op.setAttribute("role","option");lista.append(op);
+      });
+      if(pagina+1<data.totalPaginas) {
+        const mas=boton("Más resultados",async()=>{mas.remove();pagina++;await buscar(true);});lista.append(mas);
+      }
+    } catch(e){mostrarError(e,error);}
   }
-  select.addEventListener("change", () => { if (select.value) input.value = select.value; });
-  q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); pagina = 0; buscar(); } });
-  grupo.append(q, boton("Buscar referencias", async () => { pagina = 0; await buscar(); }), select, prev, next, info);
-  label.append(grupo);
+  q.addEventListener("focus",()=>{if(!disabled){pagina=0;buscar();}});
+  q.addEventListener("input",()=>{clearTimeout(timer);turno++;const tenia=input.value;input.value="";if(tenia)input.dispatchEvent(new Event("change",{bubbles:true}));timer=setTimeout(()=>{pagina=0;buscar();},250);});
+  q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lista.querySelector("button")?.focus();} if(e.key==="Escape")lista.hidden=true;});
+  grupo.addEventListener("focusout",()=>setTimeout(()=>{if(!grupo.contains(document.activeElement))lista.hidden=true;},150));
+  if(padre && recurso==="subcategorias") padre.addEventListener("change",()=>{turno++;input.value="";q.value="";lista.hidden=true;},{capture:true});
+  grupo.append(q,lista);label.append(grupo);
+  if(input.value) api("GET",`${base}/${recurso}/${encodeURIComponent(input.value)}`).then(item=>{if(grupo.isConnected)q.value=item.nombre;}).catch(e=>mostrarError(e,error));
 }
 async function refrescar(v, form) {
   form.dataset.guardado = "si";
@@ -369,21 +423,33 @@ async function editar(v, fila) {
   const r = v.recurso;
   if (!puede(ver) || !puede(r === "productos" && fila ? "inv:producto:editar" : recursos[r].permiso)) return;
   const item = fila ? await detalleRemoto(r, fila) : null;
-  const valores = { ...item };
-  if (r === "productos" && item) { valores.stockMinimo = item.minimo; valores.stockMaximo = item.maximo; }
+  const valores = {stockMinimo:0,cantidadBase:0,costoUnitario:0,compra:true,venta:true, ...item };
+  if(r==="productos")valores._producto=true;
+  if (r === "productos" && item) {
+    valores.stockMinimo = item.minimo;
+    valores.precioVentaFinal=item.precioVentaFinal??item.precioVentaLegacy;
+    valores.costoUnitario=fila.ultimoCostoBase??null;
+  }
   const campos = r === "productos" ? camposProducto(item) : r === "presentaciones" ? presentacionCampos() : camposCatalogo(r, item);
   if (r === "presentaciones" && item) campos.forEach(c => { if (["idProducto", "idUnidadMedida"].includes(c.key)) c.disabled = true; });
-  const form = formulario(`${item ? r === "presentaciones" ? "Nueva versión" : "Editar" : "Registrar"} · ${recursos[r].titulo}`, campos, valores, async (body, uuid) => {
+  const form = formulario(`${item ? "Editar" : "Registrar"} · ${recursos[r].titulo}`, campos, valores, async (body, uuid) => {
     if (r === "productos") {
-      if (item) body.versionEsperada = item.version;
-      else {
-        if (body.precioVentaFinal === null) delete body.precioVentaFinal;
-        if (body.cantidadBase != null || body.costoRealBase != null) {
-          if (body.cantidadBase == null || body.costoRealBase == null) throw new Error("Inicial requiere cantidad positiva y costo explícito.");
-          body.inicial = { cantidadBase: body.cantidadBase, costoRealBase: body.costoRealBase };
-        }
-        delete body.cantidadBase; delete body.costoRealBase;
+      if (item) {
+        body.versionEsperada = item.version;
+        if(body.precioVentaFinal==null || String(body.precioVentaFinal)===String(valores.precioVentaFinal))delete body.precioVentaFinal;
+        if(body.costoUnitario==null || String(body.costoUnitario)===String(valores.costoUnitario))delete body.costoUnitario;
       }
+      else {
+        body.afectoIgv=true;
+        if (body.precioVentaFinal === null) delete body.precioVentaFinal;
+        if (body.cantidadBase > 0) {
+          if (body.costoUnitario == null) throw new Error("Indica el costo unitario para registrar existencias.");
+          body.inicial = { cantidadBase: body.cantidadBase, costoRealBase: body.costoUnitario };
+        }
+        delete body.cantidadBase;
+        if(body.costoUnitario==null)delete body.costoUnitario;
+      }
+      if(form.dataset.imagenCambiada==="si")body.idImagen=form.dataset.idImagen?Number(form.dataset.idImagen):null;
     }
     const ruta = `${base}/${r}${item ? `/${encodeURIComponent(item.id)}${r === "presentaciones" ? "/versiones" : ""}` : ""}`;
     await api(item && r !== "presentaciones" ? "PATCH" : "POST", ruta, body,
@@ -393,18 +459,98 @@ async function editar(v, fila) {
 }
 async function precio(v, fila) {
   const item = await detalleRemoto("productos", fila);
-  const form = formulario("Precio final con IGV · habilitación comercial", [decimal("precioVentaFinal", "Precio final con IGV", "0.01", true, "99999999.99")], item, async (body, uuid) => {
+  const form = formulario("Precio de venta (IGV incluido)", [decimal("precioVentaFinal", "Precio con IGV", "0.01", true, "99999999.99")], item, async (body, uuid) => {
     await api("POST", `${base}/productos/${encodeURIComponent(item.id)}/precios`, { ...body, versionEsperada: item.version }, { headers: { "Idempotency-Key": uuid } });
     await refrescar(v, form);
   });
 }
 async function cambiarEstado(v, fila) {
   const r = v.recurso, item = await detalleRemoto(r, fila);
-  const form = formulario("Cambio de estado administrativo", [campo("estado", "Estado", "select", { opciones: estados.slice(0, 2) })], item, async body => {
-    if (r === "productos") body.versionEsperada = item.version;
-    await api("PATCH", `${base}/${r}/${encodeURIComponent(item.id)}/estado`, body);
-    await refrescar(v, form);
+  const nuevo=estado(item.estado)==="Activo"?"INACTIVO":"ACTIVO";
+  if(!window.confirm(`${nuevo==="ACTIVO"?"Reactivar":"Desactivar"} ${item.nombre}?`))return;
+  const body={estado:nuevo};
+  if(r==="productos")body.versionEsperada=item.version;
+  await api("PATCH",`${base}/${r}/${encodeURIComponent(item.id)}${["productos","presentaciones"].includes(r)?"/estado":""}`,body);
+  await refrescar(v,{dataset:{}});
+}
+function ajusteProducto(v,item) {
+  const form=formulario(`Ajustar existencias · ${item.nombre}`,[
+    campo("signo","Movimiento","select",{opciones:[["+","Entrada"],["-","Salida"]]}),
+    {...decimal("cantidadBase","Cantidad","0.001",true),min:"0.001"},
+    campo("motivo","Motivo del ajuste","text",{required:true,maxLength:200})
+  ],{},async(body,uuid)=>{
+    await api("POST",`${base}/productos/${encodeURIComponent(item.id)}/ajustes`,
+      {...body,versionEsperada:item.version},{headers:{"Idempotency-Key":uuid}});
+    await refrescar(v,form);
   });
+}
+function miniatura(url,nombre="Producto") {
+  if(typeof url==="string" && /^https:\/\/res\.cloudinary\.com\//.test(url)) {
+    const img=n("img");img.src=url;img.alt=nombre;img.loading="lazy";img.className="inv-thumb";
+    img.addEventListener("error",()=>img.replaceWith(miniatura(null,nombre)),{once:true});
+    return img;
+  }
+  const fondo=n("span",undefined,"inv-thumb inv-photo-placeholder");
+  fondo.setAttribute("role","img");fondo.setAttribute("aria-label","Sin fotografía");
+  fondo.append(n("i",undefined,"bi bi-image"));return fondo;
+}
+function editorImagen(form,url,error) {
+  const box=n("section",undefined,"inv-photo-editor"),preview=n("div");
+  preview.append(miniatura(url));
+  const archivo=n("input",undefined,"form-control");archivo.type="file";archivo.accept="image/jpeg,image/png";
+  const biblioteca=n("div",undefined,"inv-library");
+  let pagina=0,subida=0;
+  const elegir=item=>{
+    subida++;
+    form.dataset.idImagen=item.id;form.dataset.imagenCambiada="si";
+    preview.replaceChildren(miniatura(item.url));biblioteca.replaceChildren();error.textContent="Imagen seleccionada.";
+  };
+  archivo.addEventListener("change",async()=>{
+    const file=archivo.files?.[0];if(!file)return;
+    if(file.size>4*1024*1024 || !["image/jpeg","image/png"].includes(file.type)){error.textContent="Selecciona JPG o PNG de hasta 4 MB.";archivo.value="";return;}
+    const turno=++subida;form.dataset.cargandoImagen="si";archivo.disabled=true;
+    const anterior=preview.firstChild;
+    const local=URL.createObjectURL(file),foto=n("img");foto.className="inv-thumb";foto.alt="Vista previa";
+    foto.src=local;foto.addEventListener("load",()=>URL.revokeObjectURL(local),{once:true});
+    preview.replaceChildren(foto);
+    error.textContent="Cargando imagen…";
+    try {
+      const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});
+      const imagen=await api("POST",`${base}/imagenes`,{archivoBase64:encoded});
+      if(turno===subida && box.isConnected){elegir(imagen);error.textContent="Imagen cargada. Guarda el producto para asociarla.";}
+    } catch(e){if(turno===subida){if(anterior)preview.replaceChildren(anterior);mostrarError(e,error);}}
+    finally{URL.revokeObjectURL(local);form.dataset.cargandoImagen="no";archivo.disabled=false;archivo.value="";}
+  });
+  async function listar() {
+    const data=await api("GET",`${base}/imagenes?pagina=${pagina}`,undefined,{fresco:true});
+    if(!box.isConnected)return;
+    biblioteca.replaceChildren();
+    data.items.forEach(item=>{const b=boton("Seleccionar imagen",()=>elegir(item));b.prepend(miniatura(item.url));biblioteca.append(b);});
+    if(!data.items.length)biblioteca.append(n("p","Aún no hay imágenes en la biblioteca."));
+    if(pagina>0)biblioteca.append(boton("Anterior",async()=>{pagina--;await listar();}));
+    if(pagina+1<data.totalPaginas)biblioteca.append(boton("Siguiente",async()=>{pagina++;await listar();}));
+  }
+  box.append(n("h3","Imagen del producto","h6"),preview,archivo,
+    boton("Elegir de la biblioteca",async()=>{pagina=0;await listar();}),
+    boton("Sin fotografía",()=>{subida++;form.dataset.idImagen="";form.dataset.imagenCambiada="si";preview.replaceChildren(miniatura(null));error.textContent="El producto se guardará sin fotografía.";}),
+    biblioteca);
+  return box;
+}
+function etiqueta(item) {
+  const box=n("div",undefined,"inv-label"), svg=etiquetaSVG(item.codigoInterno,item.nombre);
+  box.append(svg,boton("Descargar SVG",()=>{
+    const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"}));
+    const a=n("a");a.href=url;a.download=`${item.codigoInterno}.svg`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }),boton("Imprimir",()=>{
+    const ventana=window.open("","_blank","width=700,height=450");
+    if(!ventana)throw new Error("Permite abrir la ventana de impresión.");
+    ventana.opener=null;
+    ventana.document.title=`Etiqueta ${item.codigoInterno}`;
+    const copia=ventana.document.importNode(svg,true);copia.style.width="65mm";
+    ventana.document.body.append(copia);
+    ventana.print();
+  }));
+  abrirModal("Etiqueta del producto",box);
 }
 function ajuste(v) {
   const form = formulario("Ajuste con motivo · solo almacén operativo configurado", [
@@ -423,11 +569,10 @@ async function iniciar() {
   try {
     permisos = (await obtenerSesion()).permisos || [];
     vistas.set("stock", crearVista("stock", "productos"));
-    vistas.set("categorias", crearVista("categorias", "categorias", ["categorias", "subcategorias", "familias"]));
+    vistas.set("presentaciones",crearVista("presentaciones","presentaciones"));
+    vistas.set("categorias", crearVista("categorias", "categorias"));
+    vistas.set("subcategorias",crearVista("subcategorias","subcategorias"));
     vistas.set("marcas", crearVista("marcas", "marcas"));
-    vistas.set("unidades", crearVista("unidades", "unidades", ["unidades", "presentaciones"]));
-    vistas.set("existencias", crearVista("existencias", "existencias"));
-    vistas.set("lotes", crearVista("lotes", "lotes"));
     window.addEventListener("hashchange", () => cargar(activa()));
     document.getElementById("inv-actualizar").addEventListener("click", () => cargar(activa()));
     await cargar(activa());

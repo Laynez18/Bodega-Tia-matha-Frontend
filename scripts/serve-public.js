@@ -25,7 +25,7 @@ const files = [
     ["caja", "caja.html", "caja.js", "cajas-fisicas.js"],
     ["compras", "compras.html", "compras.js"],
     ["creditos", "creditos.html", "creditos.js"],
-    ["inventario", "inventario.html", "inventario.js", "inventario.css", "kardex.js"],
+    ["inventario", "inventario.html", "inventario.js", "inventario.css", "kardex.js", "codigos.js"],
     ["mantenimiento", "mantenimiento.html", "mantenimiento.js", "empleados.js"],
     ["reportes", "reportes.html", "reportes.js"],
     ["seguridad", "seguridad.html", "auditoria.html", "auditoria.js",
