@@ -1,456 +1,528 @@
-import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
-import { setBtnLoading } from "../assets/btn-loading.js";
-import { crearOperacion, ocultarModalSeguro } from "../assets/operacion-financiera.js";
-import { turnoPropio, importe, fechaComercialLima, activo, fresco } from "../assets/caja-api.js";
-import { toast, mostrarSkeletonTabla } from "../assets/componentes-ui.js";
+import { api, obtenerSesion } from "../login/login.js";
+import { skeleton, estadoDesdeError, botonLimpiarFiltros, conBotonCargando, confirmar, toast } from "../assets/componentes-ui.js";
 
-document.addEventListener("DOMContentLoaded", () => {
-  const main = document.querySelector("main");
-  if (main.dataset.comprasInicializadas) return;
-  main.dataset.comprasInicializadas = "true";
-  let proveedores = [];
-  let productos = [];
-  let metodosPago = [];
-  let carrito = [];
-  let comprasDia = [];
-  let permisosSesion = [];
-
-  const modalCompra = document.getElementById("modalNuevaCompra");
-  const btnGuardarCompra = modalCompra.querySelector("#compra-modal-guardar");
-  const tbodyCompras = document.querySelector("#tbody-ordenes-compra");
-  const inputProveedor = document.getElementById("compra-modal-proveedor");
-  const inputProveedorId = document.getElementById("compra-modal-proveedor-id");
-  const selectMetodoPago = document.getElementById("compra-modal-metodo-pago");
-  const inputProducto = document.getElementById("compra-modal-producto");
-  const inputProductoId = document.getElementById("compra-modal-producto-id");
-  const inputCantidad = document.getElementById("compra-modal-cantidad");
-  const inputCosto = document.getElementById("compra-modal-costo");
-  const btnAgregar = document.getElementById("compra-modal-agregar-producto");
-  const btnLimpiar = document.getElementById("compra-modal-limpiar");
-  const tblCarrito = document.querySelector("#compra-modal-carrito tbody");
-  const lblSubtotal = document.getElementById("compra-modal-subtotal");
-  const lblIGV = document.getElementById("compra-modal-igv");
-  const lblTotal = document.getElementById("compra-modal-total");
-  const alerta = document.getElementById("compra-modal-alerta");
-  const operacionCompra = crearOperacion(modalCompra, btnGuardarCompra);
-  const pagarConCaja = document.getElementById("compra-pagar-caja");
-  const montoPagado = document.getElementById("compra-monto-pagado");
-  const almacen = document.getElementById("compra-almacen");
-  function actualizarPago() {
-    if (operacionCompra.pendiente) return;
-    selectMetodoPago.disabled = montoPagado.disabled = !pagarConCaja.checked;
-  }
-  pagarConCaja.addEventListener("change", actualizarPago);
-  actualizarPago();
-
-  // --- Proveedores ---
-  const btnNuevoProveedor = document.getElementById("btn-nuevo-proveedor");
-  const modalProv = document.getElementById("modalNuevoProveedor");
-  const btnGuardarProv = modalProv.querySelector("#proveedor-modal-guardar");
-  const tbodyProv = document.querySelector("#tbody-proveedores");
-  const alertaProv = document.getElementById("proveedor-modal-alerta");
-
-  function mostrarAlerta(el, msg) {
-    if (el) { el.textContent = msg; el.classList.remove("d-none"); }
-  }
-  function limpiarAlerta(el) {
-    if (el) { el.textContent = ""; el.classList.add("d-none"); }
-  }
-  function irALogin(err) {
-    if (err && err.status === 401) { window.location.href = "../login/login.html"; return true; }
-    return false;
-  }
-  function puede(permiso) {
-    return permisosSesion.includes(permiso) || permisosSesion.includes("*");
-  }
-
-  async function obtenerSesion() {
-    try {
-      const sesion = await obtenerSesionRemota();
-      permisosSesion = sesion.permisos || [];
-      btnGuardarCompra.hidden = !puede("COM_REGISTRAR");
-      btnNuevoProveedor.hidden = !puede("MAN_PROVEEDOR");
-    } catch (e) { permisosSesion = []; }
-  }
-  function fm(n) { return "S/ " + (n || 0).toFixed(2); }
-
-  function llenarSelect(select, items, idFn, textoFn) {
-    if (!select) return;
-    const ph = select.querySelector('option[value=""]');
-    select.innerHTML = "";
-    if (ph) select.appendChild(ph);
-    items.forEach(it => {
-      const o = document.createElement("option");
-      o.value = idFn(it);
-      o.textContent = textoFn(it);
-      select.appendChild(o);
-    });
-  }
-
-  function llenarDatalist(datalist, items, idFn, textoFn) {
-    if (!datalist) return;
-    datalist.innerHTML = "";
-    items.forEach(it => {
-      const o = document.createElement("option");
-      o.value = textoFn(it);
-      o.dataset.id = idFn(it);
-      datalist.appendChild(o);
-    });
-  }
-
-  function setupSearchInput(input, hiddenId, items, idFn, textoFn) {
-    if (!input) return;
+const base = "/api/compras/gestion";
+const vistas = new Map();
+let sesion, modal;
+const n = (tag, texto, clase) => {
+  const el = document.createElement(tag);
+  if (texto !== undefined) el.textContent = texto;
+  if (clase) el.className = clase;
+  return el;
+};
+const puede = p => sesion?.permisos?.includes("*") || sesion?.permisos?.includes(p);
+const dinero = v => v == null ? "No informado" : `S/ ${Number(v).toFixed(2)}`;
+const texto = v => v == null || v === "" ? "No informado" : String(v);
+const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const get = ruta => api("GET", base + ruta, undefined, { fresco: true });
+function error(e, destino) {
+  if (e.status === 401) { location.href = "../login/login.html"; return; }
+  destino.replaceChildren(estadoDesdeError(e, { mensaje: e.mensaje || e.message }));
+}
+function boton(titulo, icono, accion, clase = "btn-outline-secondary") {
+  const b = n("button", undefined, `btn ${clase} btn-sm`);
+  b.type = "button"; b.title = titulo; b.setAttribute("aria-label", titulo);
+  if (icono) { const i = n("i", undefined, `bi bi-${icono}`); i.setAttribute("aria-hidden", "true"); b.append(i); }
+  else b.textContent = titulo;
+  b.addEventListener("click", async () => {
+    try { await conBotonCargando(b, accion); }
+    catch (e) { error(e, modal?.error || activa()?.mensaje); }
+    finally { b.actualizarEstado?.(); }
+  });
+  return b;
+}
+function campo(contenedor, etiqueta, tipo = "text", valor = "", opciones) {
+  const label = n("label", etiqueta, "form-label");
+  const input = n(opciones ? "select" : "input", undefined, opciones ? "form-select" : "form-control");
+  if (opciones) opciones.forEach(([v, t]) => { const op = n("option", t); op.value = v; input.append(op); });
+  else input.type = tipo;
+  input.value = valor ?? "";
+  label.append(input); contenedor.append(label);
+  return input;
+}
+function grupo(form, titulo) {
+  const g = n("fieldset", undefined, "com-group");
+  g.append(n("legend", titulo)); form.append(g); return g;
+}
+function foto(item) {
+  if (typeof item.imagen !== "string" || !/^https:\/\/res\.cloudinary\.com\//.test(item.imagen)) return n("span", "Sin imagen", "small text-muted");
+  const img = n("img", undefined, "com-thumb"); img.src = item.imagen; img.alt = item.nombre; img.loading = "lazy"; return img;
+}
+const etiquetasEstado = { PENDIENTE: ["Pendiente", "warning"], RECIBIDA: ["Recibida", "success"], CANCELADA: ["Cancelada", "danger"], ACTIVO: ["Activo", "success"], INACTIVO: ["Inactivo", "secondary"] };
+function badge(estado) {
+  const [t, c] = etiquetasEstado[estado] || [texto(estado), "secondary"];
+  return n("span", t, `badge text-bg-${c}`);
+}
+function parametros(v) {
+  const p = new URLSearchParams({ pagina: v.pagina });
+  v.filtros.forEach((input, key) => { if (input.value !== "") p.set(key, input.value); });
+  return p;
+}
+function filtrar(v, key, titulo, tipo, valor = "", opciones) {
+  const input = campo(v.controles, titulo, tipo, valor, opciones); v.filtros.set(key, input);
+  if (tipo === "search") {
+    let timer;
+    v.cancelar.push(() => clearTimeout(timer));
     input.addEventListener("input", () => {
-      const texto = input.value.trim();
-      const match = items.find(it => textoFn(it).toLowerCase().includes(texto.toLowerCase()));
-      if (match && textoFn(match).toLowerCase() === texto.toLowerCase()) {
-        hiddenId.value = idFn(match);
-      } else if (!texto) {
-        hiddenId.value = "";
-      }
+      clearTimeout(timer); v.turno++; v.exportar.disabled = true;
+      timer = setTimeout(() => { v.pagina = 0; cargar(v); }, 300);
     });
-    input.addEventListener("blur", () => {
-      const texto = input.value.trim();
-      const match = items.find(it => textoFn(it) === texto);
-      if (match) {
-        hiddenId.value = idFn(match);
-      } else {
-        hiddenId.value = "";
-      }
-    });
+  } else input.addEventListener("change", () => { v.pagina = 0; cargar(v); });
+  return input;
+}
+function crearVista(recurso, panel, permiso) {
+  const v = { recurso, panel: document.getElementById(panel), permiso, pagina: 0, turno: 0, filtros: new Map(), cancelar: [] };
+  const card = n("div", undefined, "card"), body = n("div", undefined, "card-body");
+  const toolbar = n("div", undefined, "com-toolbar");
+  toolbar.append(n("h2", recurso === "ordenes" ? "Órdenes de compra" : "Proveedores", "fs-5"));
+  const registrar = boton(recurso === "ordenes" ? "Nueva orden" : "Nuevo proveedor", null, () => recurso === "ordenes" ? editarOrden(v) : editarProveedor(v), "btn-primary");
+  registrar.hidden = !puede(recurso === "ordenes" ? "com:orden:crear" : "com:proveedor:gestionar");
+  toolbar.append(registrar, botonLimpiarFiltros(async () => { v.pagina = 0; configurar(v); await cargar(v); }, { onError: e => error(e, v.mensaje) }));
+  v.kpis = n("div", undefined, "com-kpis"); v.kpis.setAttribute("aria-live", "polite");
+  v.controles = n("div", undefined, "com-filtros");
+  v.mensaje = n("div"); v.mensaje.setAttribute("aria-live", "polite");
+  const scroll = n("div", undefined, "table-responsive"); scroll.tabIndex = 0;
+  const table = n("table", undefined, "table table-hover align-middle"); v.head = n("thead"); v.body = n("tbody"); table.append(v.head, v.body); scroll.append(table);
+  const pie = n("div", undefined, "com-toolbar mt-3");
+  v.resumen = n("span", "", "small");
+  v.anterior = boton("Anterior", null, async () => { if (v.pagina > 0) { v.pagina--; await cargar(v); } });
+  v.siguiente = boton("Siguiente", null, async () => { if (v.data && v.pagina + 1 < v.data.totalPaginas) { v.pagina++; await cargar(v); } });
+  v.exportar = boton("Exportar todos los filtrados", null, () => exportar(v));
+  v.exportar.hidden = !puede("com:exportar");
+  v.anterior.actualizarEstado = () => { v.anterior.disabled = !v.data || v.pagina === 0; };
+  v.siguiente.actualizarEstado = () => { v.siguiente.disabled = !v.data || v.pagina + 1 >= v.data.totalPaginas; };
+  v.exportar.actualizarEstado = () => { v.exportar.disabled = !v.data || v.aplicados !== parametros(v).toString(); };
+  pie.append(v.resumen, v.anterior, v.siguiente, v.exportar);
+  body.append(toolbar, v.kpis, v.controles, v.mensaje, scroll, pie); card.append(body); v.panel.append(card);
+  configurar(v); vistas.set(recurso, v); return v;
+}
+function configurar(v) {
+  v.cancelar.forEach(fn => fn()); v.cancelar = []; v.turno++; v.data = null; v.aplicados = null; v.filtros.clear(); v.controles.replaceChildren();
+  const prov = v.recurso === "proveedores";
+  filtrar(v, "q", prov ? "Buscar nombre, documento, compañía o contacto" : "Buscar orden, proveedor o referencia", "search");
+  filtrar(v, "estado", "Estado", "select", prov ? "ACTIVO" : "TODOS", prov ?
+    [["TODOS", "Todos"], ["ACTIVO", "Activos"], ["INACTIVO", "Inactivos"]] :
+    [["TODOS", "Todos"], ["PENDIENTE", "Pendientes"], ["RECIBIDA", "Recibidas"], ["CANCELADA", "Canceladas"]]);
+  if (prov) filtrar(v, "tipoDocumento", "Documento", "select", "", [["", "Todos"], ["DNI", "DNI"], ["RUC", "RUC"]]);
+  else {
+    const hidden = campo(v.controles, "Proveedor", "hidden"); v.filtros.set("idProveedor", hidden);
+    v.cancelar.push(autocomplete(hidden.parentElement, hidden, q => `/ordenes/proveedores?${q}`, v.mensaje));
+    hidden.addEventListener("change", () => { v.pagina = 0; cargar(v); });
+    filtrar(v, "desde", "Emisión desde", "date"); filtrar(v, "hasta", "Emisión hasta", "date");
   }
-
-  async function cargarDatosIniciales() {
-    await obtenerSesion();
-    limpiarAlerta(alerta);
-    try {
-      const [prov, prod, mp, almacenes] = await Promise.all([
-        api("GET", "/api/proveedores").catch(e => { throw e; }),
-        api("GET", "/api/productos").catch(e => { throw e; }),
-        api("GET", "/api/metodos-pago").catch(e => { throw e; }),
-        api("GET", "/api/almacenes")
-      ]);
-      proveedores = prov || [];
-      productos = prod || [];
-      metodosPago = (mp || []).filter(m => activo(m) && Number(m.id) === 1);
-      llenarSelect(selectMetodoPago, metodosPago, p => p.id, p => p.nombre);
-      llenarSelect(almacen, (almacenes || []).filter(activo), a => a.id, a => a.nombre);
-      llenarDatalist(document.getElementById("datalist-proveedores"), proveedores, p => p.id, p => p.nombrePersona + " (" + (p.nDocumento || "") + ")");
-      llenarDatalist(document.getElementById("datalist-productos"), productos, p => p.id, p => p.nombre + " - S/ " + (p.precioVenta || 0));
-      setupSearchInput(inputProveedor, inputProveedorId, proveedores, p => p.id, p => p.nombrePersona + " (" + (p.nDocumento || "") + ")");
-      setupSearchInput(inputProducto, inputProductoId, productos, p => p.id, p => p.nombre + " - S/ " + (p.precioVenta || 0));
-      await listarComprasDia();
-      await listarProveedores();
-    } catch (err) {
-      console.error("Error cargando datos iniciales:", err);
-      if (!irALogin(err)) {
-        let msg = err.mensaje || "No se pudo cargar.";
-        if (err.codigo === 0) {
-          msg = "No se pudo conectar con el backend.";
-        }
-        mostrarAlerta(alerta, msg);
-      }
+  filtrar(v, "orden", "Ordenar", "select", prov ? "nombre,asc" : "fecha,desc", prov ?
+    [["nombre,asc", "Nombre ↑"], ["nombre,desc", "Nombre ↓"], ["documento,asc", "Documento ↑"]] :
+    [["fecha,desc", "Más recientes"], ["fecha,asc", "Más antiguas"], ["numero,desc", "Número ↓"], ["total,asc", "Importe ↑"], ["total,desc", "Importe ↓"], ["proveedor,asc", "Proveedor ↑"]]);
+  const row = n("tr");
+  (prov ? ["Documento", "Nombre o razón social", "Compañía", "Contacto", "Teléfono", "Productos asociados", "Estado", "Acciones"] :
+    ["Número de orden", "Proveedor", "Emisión", "Entrega estimada", "Productos", "Importe total", "Estado", "Acciones"]).forEach(t => row.append(n("th", t)));
+  v.head.replaceChildren(row); v.body.replaceChildren(); v.kpis.replaceChildren();
+  v.anterior.disabled = v.siguiente.disabled = v.exportar.disabled = true;
+}
+async function cargar(v) {
+  if (!puede(v.permiso)) return;
+  const turno = ++v.turno, p = parametros(v);
+  v.anterior.disabled = v.siguiente.disabled = v.exportar.disabled = true;
+  v.panel.setAttribute("aria-busy", "true"); v.mensaje.textContent = v.data ? "Actualizando resultados…" : "Consultando…";
+  if (!v.data) {
+    const tr = n("tr"), td = n("td"); td.colSpan = 8; td.append(skeleton("tabla", { filas: 6, columnas: 8 })); tr.append(td); v.body.replaceChildren(tr);
+    v.kpis.replaceChildren(...Array.from({ length: 4 }, () => skeleton("indicador")));
+  }
+  try {
+    const data = await get(`/${v.recurso}?${p}`);
+    if (turno !== v.turno) return;
+    if (!Array.isArray(data.items) || !data.contadores) throw new Error("Respuesta de Compras incompatible.");
+    if (data.totalPaginas > 0 && data.pagina >= data.totalPaginas) { v.pagina = data.totalPaginas - 1; await cargar(v); return; }
+    v.data = data; v.aplicados = p.toString(); v.mensaje.replaceChildren(); render(v);
+  } catch (e) {
+    if (turno !== v.turno) return;
+    v.data = null; v.body.replaceChildren(); v.kpis.replaceChildren(); v.resumen.textContent = ""; error(e, v.mensaje);
+  } finally {
+    if (turno === v.turno) {
+      v.panel.removeAttribute("aria-busy"); v.anterior.disabled = !v.data || v.pagina === 0;
+      v.siguiente.disabled = !v.data || v.pagina + 1 >= v.data.totalPaginas; v.exportar.disabled = !v.data;
     }
   }
-
-  async function listarComprasDia() {
-    if (!tbodyCompras) return;
-    const retirarSkeleton = mostrarSkeletonTabla(tbodyCompras);
-    try {
-      const compras = (await fresco("/api/compras")) || [];
-      comprasDia = compras;
-      tbodyCompras.innerHTML = "";
-      if (!compras.length) {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 8;
-        td.className = "text-center text-muted";
-        td.textContent = "No hay órdenes de compra registradas.";
-        tr.appendChild(td);
-        tbodyCompras.appendChild(tr);
-        return;
-      }
-      compras.forEach(c => {
-        const tr = document.createElement("tr");
-        const estado = c.estado || "COMPLETADA";
-        const activo = estado !== "0" && estado !== "ANULADA";
-        if (!activo) tr.classList.add("text-muted", "opacity-75");
-        tr.innerHTML =
-          "<td>" + (c.id || "") + "</td>" +
-          "<td>" + (c.nombreProveedor || "") + "</td>" +
-          "<td>" + (c.documento || "") + "</td>" +
-          "<td>" + (c.fCompra || "") + "</td>" +
-          "<td>" + fm(c.total) + "</td>" +
-          "<td><span class='badge " + (activo ? "text-bg-success" : "text-bg-secondary") + "'>" + estado + "</span></td>" +
-          "<td><div class='d-flex gap-1'>" +
-          '<button class="btn btn-sm btn-outline-primary" title="Ver" data-accion="ver" data-id="' + c.id + '"><i class="bi bi-eye"></i></button>' +
-          "</div></td>";
-        tbodyCompras.appendChild(tr);
-      });
-    } catch (err) {
-      if (!irALogin(err)) {
-        tbodyCompras.innerHTML = "<tr><td colspan='8' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
-      }
-    } finally {
-      retirarSkeleton();
+}
+function render(v) {
+  const prov = v.recurso === "proveedores"; v.body.replaceChildren();
+  v.data.items.forEach(item => {
+    const tr = n("tr");
+    const valores = prov ? [item.documento, item.nombre, item.compania, item.contacto, item.telefono, item.productos] :
+      [item.numero, item.proveedor, item.fechaEmision, item.fechaEntregaEstimada, item.productos, dinero(item.total)];
+    valores.forEach(valor => tr.append(n("td", texto(valor)))); const estado = n("td"); estado.append(badge(item.estado)); tr.append(estado);
+    const acciones = n("td", undefined, "com-acciones");
+    acciones.append(boton("Ver detalle", "eye", () => detalle(v, item.id)));
+    if (prov && puede("com:proveedor:gestionar")) {
+      acciones.append(boton("Editar", "pencil", () => editarProveedor(v, item.id)), boton("Productos asociados", "box-seam", () => asociaciones(v, item.id)));
+      acciones.append(boton(item.estado === "ACTIVO" ? "Desactivar" : "Reactivar", "power", async () => {
+        if (!await confirmar({ titulo: "Estado del proveedor", mensaje: `${item.estado === "ACTIVO" ? "Desactivar" : "Reactivar"} a ${item.nombre}?` })) return;
+        await api("PATCH", `${base}/proveedores/${item.id}/estado`, { estado: item.estado === "ACTIVO" ? "INACTIVO" : "ACTIVO", versionEsperada: item.version }); await recargar(v);
+      }));
     }
-  }
-
-  async function listarProveedores() {
-    if (!tbodyProv) return;
-    const retirarSkeleton = mostrarSkeletonTabla(tbodyProv);
-    try {
-      const provs = (await api("GET", "/api/proveedores")) || [];
-      proveedores = provs;
-      tbodyProv.innerHTML = "";
-      if (!provs.length) {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 9;
-        td.className = "text-center text-muted";
-        td.textContent = "No hay proveedores registrados.";
-        tr.appendChild(td);
-        tbodyProv.appendChild(tr);
-        return;
-      }
-      provs.forEach((p, i) => {
-        const tr = document.createElement("tr");
-        const activo = p.estado !== "0" && p.estado !== false;
-        if (!activo) tr.classList.add("text-muted", "opacity-75");
-        tr.innerHTML =
-          "<td>" + (i + 1) + "</td>" +
-          "<td>" + (p.nDocumento || "") + "</td>" +
-          "<td>" + (p.nombrePersona || "") + "</td>" +
-          "<td>" + (p.contacto || "") + "</td>" +
-          "<td>" + (p.telefonoContacto || "") + "</td>" +
-          "<td>" + (p.emailContacto || "") + "</td>" +
-          "<td>" + (p.direccion || "") + "</td>" +
-          "<td><span class='badge " + (activo ? "text-bg-success" : "text-bg-secondary") + "'>" + (activo ? "Activo" : "Inactivo") + "</span></td>" +
-          "<td><div class='d-flex gap-1'>" +
-          (activo
-            ? '<button class="btn btn-sm btn-outline-primary" title="Editar" data-accion="editar" data-id="' + p.id + '"><i class="bi bi-pencil"></i></button>' +
-              '<button class="btn btn-sm btn-outline-danger" title="Desactivar" data-accion="desactivar" data-id="' + p.id + '"><i class="bi bi-toggle-on"></i></button>'
-            : '<button class="btn btn-sm btn-outline-secondary" title="Inactivo" disabled><i class="bi bi-toggle-off opacity-50"></i></button>') +
-          "</div></td>";
-        tbodyProv.appendChild(tr);
-      });
-    } catch (err) {
-      if (!irALogin(err)) {
-        tbodyProv.innerHTML = "<tr><td colspan='9' class='text-center text-danger'>Error: " + (err.mensaje || "No se pudo cargar.") + "</td></tr>";
-      }
-    } finally {
-      retirarSkeleton();
+    if (!prov && item.editable && item.estado === "PENDIENTE") {
+      if (puede("com:orden:editar")) acciones.append(boton("Editar orden", "pencil", () => editarOrden(v, item.id)));
+      if (puede("com:orden:recibir")) acciones.append(boton("Confirmar recepción", "box-arrow-in-down", () => recibir(v, item.id)));
+      if (puede("com:orden:cancelar")) acciones.append(boton("Cancelar orden", "x-circle", () => cancelar(v, item.id), "btn-outline-danger"));
     }
-  }
-
-  function calcularTotales() {
-    const subtotal = carrito.reduce((s, d) => s + d.subtotal, 0);
-    const igv = subtotal * 0.18;
-    const total = subtotal + igv;
-    if (lblSubtotal) lblSubtotal.textContent = fm(subtotal);
-    if (lblIGV) lblIGV.textContent = fm(igv);
-    if (lblTotal) lblTotal.textContent = fm(total);
-  }
-  function renderCarrito() {
-    if (!tblCarrito) return;
-    tblCarrito.innerHTML = "";
-    carrito.forEach((d, idx) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML =
-        "<td>" + d.nombreProducto + "</td>" +
-        "<td class='text-center'>" + d.cantidad + "</td>" +
-        "<td class='text-end'>" + fm(d.precioUnitario) + "</td>" +
-        "<td class='text-end'>" + fm(d.subtotal) + "</td>" +
-        "<td class='text-center'><button class='btn btn-sm btn-outline-danger' data-idx='" + idx + "'>Quitar</button></td>";
-      tblCarrito.appendChild(tr);
-    });
-    calcularTotales();
-  }
-
-  // ============ Modal: Nueva Compra ============
-  if (modalCompra) {
-    modalCompra.addEventListener("show.bs.modal", () => {
-      if (operacionCompra.pendiente) { mostrarAlerta(alerta, "Compra pendiente de confirmar. Reintente la misma operación."); return; }
-      pagarConCaja.checked = false; montoPagado.value = ""; actualizarPago();
-      carrito = [];
-      renderCarrito();
-      limpiarAlerta(alerta);
-      if (inputProveedor) inputProveedor.value = "";
-      if (inputProveedorId) inputProveedorId.value = "";
-      if (inputProducto) inputProducto.value = "";
-      if (inputProductoId) inputProductoId.value = "";
-      const mDoc = document.getElementById("compra-modal-numero-documento");
-      const mEstado = document.getElementById("compra-modal-estado");
-      if (mDoc) mDoc.value = "";
-      if (mEstado) mEstado.value = "1";
-    });
-  }
-
-  if (btnAgregar) {
-    btnAgregar.addEventListener("click", () => {
-      const idProd = inputProductoId ? inputProductoId.value : null;
-      const cantidad = inputCantidad ? parseInt(inputCantidad.value) : 0;
-      const costo = inputCosto ? parseFloat(inputCosto.value) : 0;
-      if (!idProd || !cantidad || cantidad <= 0) { mostrarAlerta(alerta, "Seleccione producto y cantidad válida."); return; }
-      if (costo <= 0) { mostrarAlerta(alerta, "Ingrese el costo unitario."); return; }
-      const producto = productos.find(p => String(p.id) === String(idProd));
-      if (!producto) return;
-      const existente = carrito.findIndex(d => String(d.idProducto) === String(idProd));
-      if (existente >= 0) {
-        carrito[existente].cantidad += cantidad;
-        carrito[existente].subtotal = carrito[existente].cantidad * carrito[existente].precioUnitario;
-      } else {
-        carrito.push({
-          idProducto: producto.id,
-          nombreProducto: producto.nombre,
-          cantidad: cantidad,
-          precioUnitario: costo,
-          subtotal: costo * cantidad
+    if (!prov && item.estado === "RECIBIDA" && puede("com:documento:gestionar")) acciones.append(boton("Gestionar comprobante", "paperclip", () => adjuntar(v, item.id)));
+    tr.append(acciones); v.body.append(tr);
+  });
+  if (!v.data.items.length) { const tr = n("tr"), td = n("td", "Sin resultados.", "text-center text-muted"); td.colSpan = 8; tr.append(td); v.body.append(tr); }
+  const indicadores = prov ? [["total", "Proveedores"], ["activos", "Activos"], ["inactivos", "Inactivos"], ["pendientes", "Con órdenes pendientes"]] :
+    [["total", "Órdenes"], ["pendientes", "Pendientes"], ["recibidas", "Recibidas"], ["canceladas", "Canceladas"]];
+  v.kpis.replaceChildren(...indicadores.map(([k, label]) => { const div = n("div", undefined, "com-kpi"); div.append(n("span", label), n("strong", texto(v.data.contadores[k]))); return div; }));
+  v.resumen.textContent = `${v.data.totalElementos} resultados · Página ${v.data.totalPaginas ? v.pagina + 1 : 0} de ${v.data.totalPaginas} · 20 por página`;
+}
+function activa() { return [...vistas.values()].find(v => v.panel.classList.contains("active")); }
+async function recargar(v) { vistas.forEach(otra => { otra.turno++; otra.data = null; }); await cargar(v); }
+async function exportar(v) {
+  if (!v.data || v.aplicados !== parametros(v).toString()) return;
+  const blob = await api("GET", `${base}/${v.recurso}/exportacion?${v.aplicados}`, undefined, { fresco: true, respuesta: "blob" });
+  descargar(blob, `${v.recurso}.csv`);
+}
+function descargar(blob, nombre) {
+  const url = URL.createObjectURL(blob), a = n("a"); a.href = url; a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function abrir(titulo) {
+  if (modal) throw new Error("Cierra la ventana actual antes de continuar.");
+  const el = n("div", undefined, "modal fade"); el.tabIndex = -1; el.setAttribute("aria-labelledby", "com-modal-titulo");
+  const dialog = n("div", undefined, "modal-dialog modal-xl modal-dialog-scrollable"), content = n("div", undefined, "modal-content"), head = n("div", undefined, "modal-header");
+  const h = n("h2", titulo, "modal-title fs-5"); h.id = "com-modal-titulo";
+  const cerrar = n("button", undefined, "btn-close"); cerrar.type = "button"; cerrar.setAttribute("data-bs-dismiss", "modal"); cerrar.setAttribute("aria-label", "Cerrar");
+  head.append(h, cerrar);
+  const body = n("div", undefined, "modal-body"), form = n("form"), mensaje = n("div"), pie = n("div", undefined, "modal-footer");
+  mensaje.setAttribute("aria-live", "polite");
+  const cancelar = n("button", "Cancelar", "btn btn-secondary"); cancelar.type = "button"; cancelar.setAttribute("data-bs-dismiss", "modal");
+  const guardar = n("button", "Guardar", "btn btn-primary"); guardar.type = "submit";
+  pie.append(cancelar, guardar); form.append(body, mensaje, pie); content.append(head, form); dialog.append(content); el.append(dialog); document.body.append(el);
+  const instancia = new bootstrap.Modal(el, { backdrop: "static" });
+  const actual = { el, form, body, guardar, instancia, error: mensaje, limpiar: [] }; modal = actual;
+  el.addEventListener("hidden.bs.modal", () => { actual.limpiar.forEach(fn => fn()); instancia.dispose(); el.remove(); if (modal === actual) modal = null; }, { once: true });
+  instancia.show(); return actual;
+}
+function guardarFormulario(m, enviar, titulo = "Guardar") {
+  m.guardar.textContent = titulo;
+  let huella, clave;
+  m.form.addEventListener("submit", async e => {
+    e.preventDefault(); if (!m.form.reportValidity() || m.guardar.disabled) return;
+    m.error.replaceChildren();
+    const controles = [...m.form.querySelectorAll("input,select,textarea,button")].map(el => [el, el.disabled]);
+    const impedir = e => e.preventDefault();
+    try {
+      await conBotonCargando(m.guardar, async () => {
+        controles.forEach(([el]) => { el.disabled = true; }); m.el.addEventListener("hide.bs.modal", impedir);
+        await enviar(body => { const serial = JSON.stringify(body); if (serial !== huella) { clave = crypto.randomUUID(); huella = serial; } return clave; });
+        m.el.removeEventListener("hide.bs.modal", impedir); m.instancia.hide();
+        toast("Operación confirmada por el servidor.", { tipo: "exito" });
+      }, "Guardando…");
+    } catch (e) { error(e, m.error); }
+    finally { m.el.removeEventListener("hide.bs.modal", impedir); controles.forEach(([el, disabled]) => { el.disabled = disabled; }); }
+  });
+}
+/** Autocomplete remoto, 20 por página, sin seleccionar por coincidencias ambiguas. */
+function autocomplete(label, hidden, ruta, destino, seleccionado, inicial) {
+  hidden.type = "hidden"; const q = n("input", undefined, "form-control"), lista = n("div", undefined, "com-opciones");
+  q.type = "search"; q.placeholder = "Buscar y seleccionar…"; q.value = inicial?.nombre || ""; hidden.value = inicial?.id ?? "";
+  q.setAttribute("role", "combobox"); q.setAttribute("aria-expanded", "false"); q.setAttribute("aria-label", label.firstChild?.textContent || "Buscar");
+  lista.setAttribute("role", "listbox"); lista.hidden = true; label.append(q, lista); label.classList.add("com-autocomplete");
+  let turno = 0, timer, pagina = 0;
+  async function buscar(append = false) {
+    const actual = ++turno, params = new URLSearchParams({ q: q.value, pagina });
+    try {
+      const data = await get(ruta(params));
+      if (actual !== turno || !q.isConnected) return;
+      if (!append) lista.replaceChildren();
+      lista.hidden = false; q.setAttribute("aria-expanded", "true");
+      if (!data.items.length) lista.append(n("p", "Sin coincidencias", "small text-muted"));
+      data.items.forEach(item => {
+        const b = boton(item.nombre, null, () => {
+          turno++; clearTimeout(timer); hidden.value = item.id; q.value = item.nombre; lista.hidden = true; q.setAttribute("aria-expanded", "false");
+          hidden.dispatchEvent(new Event("change", { bubbles: true })); seleccionado?.(item);
         });
-      }
-      if (inputProducto) inputProducto.value = "";
-      if (inputProductoId) inputProductoId.value = "";
-      inputCantidad.value = 1;
-      inputCosto.value = "";
-      renderCarrito();
-    });
+        b.setAttribute("role", "option"); lista.append(b);
+      });
+      if (pagina + 1 < data.totalPaginas) lista.append(boton("Más resultados", null, async () => { pagina++; await buscar(true); }));
+    } catch (e) { if (actual === turno && q.isConnected) error(e, destino); }
   }
-
-  if (tblCarrito) {
-    tblCarrito.addEventListener("click", e => {
-      const btn = e.target.closest("button[data-idx]");
-      if (!btn) return;
-      carrito.splice(parseInt(btn.dataset.idx), 1);
-      renderCarrito();
+  q.addEventListener("focus", () => { pagina = 0; buscar(); });
+  q.addEventListener("input", () => {
+    clearTimeout(timer); turno++; const habia = hidden.value; hidden.value = ""; seleccionado?.(null);
+    if (habia) hidden.dispatchEvent(new Event("change", { bubbles: true }));
+    timer = setTimeout(() => { pagina = 0; buscar(); }, 300);
+  });
+  q.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === "ArrowDown") { e.preventDefault(); lista.querySelector("button")?.focus(); }
+    if (e.key === "Escape") { lista.hidden = true; q.setAttribute("aria-expanded", "false"); }
+  });
+  label.addEventListener("focusout", () => setTimeout(() => { if (!label.contains(document.activeElement)) { lista.hidden = true; q.setAttribute("aria-expanded", "false"); } }, 150));
+  return () => { clearTimeout(timer); turno++; };
+}
+function documentoCampos(m) {
+  const g = grupo(m.body, "Comprobante opcional"), tipo = campo(g, "Tipo", "select", "FACTURA", [["BOLETA", "Boleta"], ["FACTURA", "Factura"], ["GUIA_REMISION", "Guía de remisión"], ["DOCUMENTO_ENTREGA", "Documento de entrega"], ["OTRO", "Otro"]]);
+  const numero = campo(g, "Número de documento (opcional)"); numero.maxLength = 50;
+  const archivo = campo(g, "Fotografía JPG, PNG o WebP (hasta 4 MB)", "file"); archivo.accept = "image/jpeg,image/png,image/webp";
+  const preview = n("div"); g.append(preview); let url;
+  m.limpiar.push(() => { if (url) URL.revokeObjectURL(url); });
+  archivo.addEventListener("change", () => {
+    if (url) URL.revokeObjectURL(url); preview.replaceChildren(); const file = archivo.files[0]; if (!file) return;
+    if (file.size > 4 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) { archivo.value = ""; m.error.textContent = "Utiliza JPG, PNG o WebP de hasta 4 MB."; return; }
+    url = URL.createObjectURL(file); const img = n("img", undefined, "com-documento"); img.src = url; img.alt = "Vista previa del comprobante"; preview.append(img);
+  });
+  g.append(n("p", "Al sustituir se conserva la versión anterior. Acceso autenticado, fuera de la biblioteca comercial.", "small text-muted"));
+  return async () => {
+    const file = archivo.files[0]; if (!file) return undefined;
+    const contenido = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",")[1]); reader.onerror = () => reject(new Error("No se pudo leer el archivo.")); reader.readAsDataURL(file); });
+    return { tipo: tipo.value, numero: numero.value.trim() || null, archivoBase64: contenido };
+  };
+}
+function tablaProductos(contenedor, detalles) {
+  const scroll = n("div", undefined, "table-responsive"), table = n("table", undefined, "table align-middle"), head = n("thead"), tr = n("tr"), body = n("tbody");
+  ["Imagen", "Producto", "Unidad base", "Cantidad", "Costo unitario", "Subtotal"].forEach(t => tr.append(n("th", t))); head.append(tr);
+  detalles.forEach(d => {
+    const row = n("tr"), img = n("td"); img.append(foto(d)); row.append(img);
+    [d.nombre, d.unidad, d.cantidad, dinero(d.costoUnitario), dinero(d.subtotal ?? Number(d.cantidad) * Number(d.costoUnitario))].forEach(v => row.append(n("td", texto(v)))); body.append(row);
+  });
+  table.append(head, body); scroll.append(table); contenedor.append(scroll);
+}
+async function editarOrden(v, id) {
+  const item = id ? await get(`/ordenes/${id}`) : null, m = abrir(item ? `Editar ${item.numero}` : "Nueva orden de compra");
+  const g = grupo(m.body, "Información general");
+  const proveedor = campo(g, "Proveedor", "hidden"); proveedor.required = true;
+  m.limpiar.push(autocomplete(proveedor.parentElement, proveedor, q => `/ordenes/proveedores?${q}`, m.error, null, item ? { id: item.idProveedor, nombre: item.proveedor } : null));
+  const emision = campo(g, "Fecha de emisión", "date", item?.fechaEmision || hoy()); emision.required = true; emision.max = hoy();
+  const entrega = campo(g, "Entrega estimada (opcional)", "date", item?.fechaEntregaEstimada);
+  campo(g, "Responsable", "text", sesion.logeo || sesion.usuario || "Sesión autenticada").disabled = true;
+  const referencia = campo(g, "Documento de referencia (opcional)", "text", item?.referencia); referencia.maxLength = 50;
+  const observaciones = campo(g, "Observaciones", "text", item?.observaciones); observaciones.maxLength = 200;
+  const productos = grupo(m.body, "Productos de la orden"), selector = campo(productos, "Buscar producto base", "hidden");
+  let elegido, detalles = (item?.detalles || []).map(d => ({ ...d, id: d.idProducto }));
+  m.limpiar.push(autocomplete(selector.parentElement, selector, q => `/productos?${q}&idProveedor=${encodeURIComponent(proveedor.value)}`, m.error, p => {
+    elegido = p; if (p) { costo.value = p.costo ?? ""; cantidad.step = p.paso || "0.001"; cantidad.value = p.paso || 1; }
+  }));
+  productos.append(n("p", "Se muestran primero los productos asociados al proveedor; también puedes seleccionar otros activos. Costos de adquisición finales, sin recargo automático de IGV.", "small text-muted"));
+  const cantidad = campo(productos, "Cantidad", "number", 1); cantidad.min = "0.001"; cantidad.step = "0.001";
+  const costo = campo(productos, "Costo unitario de adquisición", "number"); costo.min = 0; costo.step = "0.01"; costo.max = "99999999.99";
+  const lista = n("div"); productos.append(boton("Agregar producto", null, () => {
+    if (!elegido || !cantidad.reportValidity() || !costo.reportValidity() || !cantidad.value || costo.value === "") throw new Error("Selecciona producto, cantidad y costo válidos.");
+    if (detalles.some(d => d.id === elegido.id)) throw new Error("El producto ya está en la orden; modifica su cantidad en la tabla.");
+    detalles.push({ ...elegido, cantidad: Number(cantidad.value), costoUnitario: Number(costo.value) }); renderDetalle();
+  }), lista);
+  const resumen = grupo(m.body, "Resumen"), total = n("p"), unidades = n("p"); resumen.append(total, unidades, n("p", "Registrar la orden no modifica existencias, costos, lotes ni Caja.", "small text-muted"));
+  function renderDetalle() {
+    lista.replaceChildren();
+    detalles.forEach(d => {
+      const row = n("div", undefined, "com-linea"); row.append(foto(d), n("strong", d.nombre), n("span", d.unidad));
+      const q = campo(row, "Cantidad", "number", d.cantidad); q.min = d.paso || "0.001"; q.step = d.paso || "0.001"; q.required = true;
+      const c = campo(row, "Costo unitario", "number", d.costoUnitario); c.min = 0; c.max = "99999999.99"; c.step = "0.01"; c.required = true;
+      const sub = n("span", dinero(d.cantidad * d.costoUnitario));
+      const actualizar = () => { d.cantidad = Number(q.value); d.costoUnitario = Number(c.value); sub.textContent = dinero(d.cantidad * d.costoUnitario); resumenOrden(); };
+      q.addEventListener("input", actualizar); c.addEventListener("input", actualizar);
+      row.append(sub, boton("Retirar producto", "trash", () => { detalles = detalles.filter(x => x !== d); renderDetalle(); }, "btn-outline-danger")); lista.append(row);
     });
+    resumenOrden();
   }
-
-  if (btnLimpiar) {
-    btnLimpiar.addEventListener("click", () => {
-      carrito = [];
-      renderCarrito();
-      limpiarAlerta(alerta);
+  function resumenOrden() {
+    total.textContent = `${detalles.length} productos diferentes · Total estimado: ${dinero(detalles.reduce((s, d) => s + Math.round(d.cantidad * d.costoUnitario * 100) / 100, 0))}`;
+    const grupos = new Map(); detalles.forEach(d => grupos.set(d.unidad, (grupos.get(d.unidad) || 0) + d.cantidad));
+    unidades.textContent = [...grupos].map(([u, q]) => `${q} ${u}`).join(" · ");
+  }
+  renderDetalle(); const documento = puede("com:documento:gestionar") ? documentoCampos(m) : null;
+  guardarFormulario(m, async uuid => {
+    if (!proveedor.value || !detalles.length) throw new Error("Selecciona proveedor y al menos un producto.");
+    const body = { idProveedor: Number(proveedor.value), fechaEmision: emision.value, fechaEntregaEstimada: entrega.value || null, referencia: referencia.value.trim() || null, observaciones: observaciones.value.trim() || null,
+      detalles: detalles.map(d => ({ idProducto: d.id, cantidad: d.cantidad, costoUnitario: d.costoUnitario })), ...(item ? { versionEsperada: item.version } : {}), documento: await documento?.() };
+    await api(item ? "PUT" : "POST", `${base}/ordenes${item ? `/${item.id}` : ""}`, body, item ? {} : { headers: { "Idempotency-Key": uuid(body) } }); await recargar(v);
+  }, item ? "Guardar orden pendiente" : "Registrar orden");
+}
+async function recibir(v, id) {
+  const item = await get(`/ordenes/${id}`), almacenes = await get("/almacenes"), m = abrir(`Confirmar recepción · ${item.numero}`);
+  const g = grupo(m.body, "Recepción conforme"); g.append(n("p", `Proveedor: ${item.proveedor}`));
+  const fecha = campo(g, "Fecha de recepción", "date", hoy()); fecha.required = true; fecha.max = hoy(); fecha.min = item.fechaEmision;
+  const almacen = campo(g, "Almacén de recepción", "select", almacenes.length === 1 ? almacenes[0].id : "", [["", "Seleccionar"], ...almacenes.map(a => [a.id, a.nombre])]); almacen.required = true;
+  tablaProductos(g, item.detalles); g.append(n("strong", `Total de adquisición: ${dinero(item.total)}`), n("p", "Si existen diferencias, cancela esta ventana y corrige la orden pendiente antes de recibir.", "small text-muted"));
+  const partidas = new Map();
+  item.detalles.filter(d => d.controlVencimiento).forEach(d => {
+    const grupoLotes = grupo(m.body, `Lotes y vencimientos · ${d.nombre}`), lista = n("div"), registros = []; partidas.set(d.idProducto, registros);
+    function agregar() {
+      const row = n("div", undefined, "com-linea"), cantidad = campo(row, "Cantidad", "number", registros.length ? "" : d.cantidad);
+      cantidad.required = true; cantidad.min = d.paso || "0.001"; cantidad.step = d.paso || "0.001";
+      const vencimiento = campo(row, "Vencimiento", "date"); vencimiento.required = true; vencimiento.min = fecha.value;
+      const fabricante = campo(row, "Lote del fabricante (opcional)"); fabricante.maxLength = 30;
+      const registro = { cantidad, vencimiento, fabricante }; registros.push(registro);
+      row.append(boton("Retirar lote", "trash", () => { registros.splice(registros.indexOf(registro), 1); row.remove(); }, "btn-outline-danger")); lista.append(row);
+    }
+    grupoLotes.append(n("p", `La suma debe ser ${d.cantidad} ${d.unidad}. Sin recepciones parciales.`), lista, boton("Agregar lote", null, agregar)); agregar();
+  });
+  const documento = puede("com:documento:gestionar") ? documentoCampos(m) : null;
+  const conforme = campo(m.body, "Confirmo que se recibió conforme la totalidad de productos, cantidades y costos", "checkbox"); conforme.className = "form-check-input ms-2"; conforme.required = true;
+  guardarFormulario(m, async uuid => {
+    const lotes = [];
+    partidas.forEach((registros, producto) => {
+      const d = item.detalles.find(d => d.idProducto === producto);
+      if (Math.abs(registros.reduce((s, r) => s + Number(r.cantidad.value), 0) - Number(d.cantidad)) > 0.000001) throw new Error(`Revisa la suma de lotes de ${d.nombre}.`);
+      registros.forEach(r => lotes.push({ idProducto: producto, cantidad: Number(r.cantidad.value), vencimiento: r.vencimiento.value, fabricante: r.fabricante.value.trim() || null }));
     });
-  }
-
-  if (btnGuardarCompra) {
-    btnGuardarCompra.addEventListener("click", async () => {
-      if (btnGuardarCompra.disabled || !puede("COM_REGISTRAR")) return;
-      if (operacionCompra.pendiente) {
-        setBtnLoading(btnGuardarCompra, true, "Reintentando…");
-        try {
-          await operacionCompra.enviar("POST", "/api/compras");
-          toast("Compra confirmada.", { tipo: "exito" });
-          ocultarModalSeguro(modalCompra); await listarComprasDia();
-        } catch (err) { if (!irALogin(err)) mostrarAlerta(alerta, err.mensaje || err.message); }
-        finally { setBtnLoading(btnGuardarCompra, false); operacionCompra.actualizarBoton(); }
-        return;
-      }
-    limpiarAlerta(alerta);
-    const idProveedor = inputProveedorId ? inputProveedorId.value : null;
-    const idMetodoPago = selectMetodoPago ? selectMetodoPago.value : null;
-      const numeroDocumento = document.getElementById("compra-modal-numero-documento") ? document.getElementById("compra-modal-numero-documento").value : "";
-      if (!idProveedor) { mostrarAlerta(alerta, "Seleccione un proveedor."); return; }
-      if (!numeroDocumento) { mostrarAlerta(alerta, "Ingrese número de documento."); return; }
-      if (!carrito.length) { mostrarAlerta(alerta, "Agregue al menos un producto."); return; }
-      if (!almacen.value) { mostrarAlerta(alerta, "Seleccione un almacén de recepción."); return; }
-      let pago;
-      try {
-        if (pagarConCaja.checked) {
-          if (!idMetodoPago) throw new Error("Seleccione un método efectivo activo.");
-          pago = importe(montoPagado.value);
-          const totalVisual = Number((carrito.reduce((s, d) => s + d.subtotal, 0) * 1.18).toFixed(2));
-          if (pago > totalVisual) throw new Error("El pago no puede superar el total visual.");
-        }
-      } catch (err) { mostrarAlerta(alerta, err.message); return; }
-
-      const payload = {
-        idProveedor: Number(idProveedor),
-        documento: numeroDocumento.trim(),
-        fCompra: fechaComercialLima(),
-        estado: "1",
-        idAlmacen: Number(almacen.value),
-        pagarConCaja: pagarConCaja.checked,
-        ...(pagarConCaja.checked ? { idMetodoPago: Number(idMetodoPago), montoPagado: pago } : {}),
-        detalles: carrito.map(d => ({
-          idProducto: d.idProducto,
-          cantidad: d.cantidad,
-          precioUnitario: d.precioUnitario
-        }))
-      };
-
-      setBtnLoading(btnGuardarCompra, true, "Guardando compra...");
-      try {
-        if (!tieneCsrf()) await obtenerSesionRemota();
-        if (pagarConCaja.checked) await turnoPropio();
-        await operacionCompra.enviar("POST", "/api/compras", payload);
-        toast("Compra registrada.", { tipo: "exito" });
-        carrito = [];
-        renderCarrito();
-        limpiarAlerta(alerta);
-        ocultarModalSeguro(modalCompra);
-        await listarComprasDia();
-      } catch (err) {
-        if (!irALogin(err)) mostrarAlerta(alerta, err.mensaje || err.message || "No se pudo registrar la compra.");
-      } finally {
-        setBtnLoading(btnGuardarCompra, false);
-        operacionCompra.actualizarBoton();
-      }
+    const body = { versionEsperada: item.version, idAlmacen: Number(almacen.value), fechaRecepcion: fecha.value, conforme: conforme.checked, lotes, documento: await documento?.() };
+    await api("POST", `${base}/ordenes/${id}/recepcion`, body, { headers: { "Idempotency-Key": uuid(body) } }); await recargar(v);
+  }, "Confirmar recepción");
+}
+async function cancelar(v, id) {
+  const item = await get(`/ordenes/${id}`), m = abrir(`Cancelar ${item.numero}`);
+  m.body.append(n("p", "La orden conservará su historial. No se modificarán existencias ni Caja."));
+  const motivo = campo(m.body, "Motivo de cancelación"); motivo.required = true; motivo.maxLength = 200;
+  guardarFormulario(m, async () => { await api("POST", `${base}/ordenes/${id}/cancelacion`, { versionEsperada: item.version, motivo: motivo.value.trim() }); await recargar(v); }, "Confirmar cancelación");
+}
+async function adjuntar(v, id) {
+  const item = await get(`/ordenes/${id}`), m = abrir(`Comprobante · ${item.numero}`);
+  m.body.append(n("p", "Esta operación no modifica importes, productos ni existencias."));
+  const documento = documentoCampos(m);
+  guardarFormulario(m, async () => {
+    const archivo = await documento(); if (!archivo) throw new Error("Selecciona una fotografía.");
+    await api("POST", `${base}/ordenes/${id}/documentos`, { versionEsperada: item.version, documento: archivo }); await recargar(v);
+  }, "Guardar comprobante");
+}
+function informacion(contenedor, datos) {
+  const dl = n("dl", undefined, "com-detalle");
+  Object.entries(datos).forEach(([k, v]) => dl.append(n("dt", k), n("dd", texto(v)))); contenedor.append(dl);
+}
+async function detalle(v, id) {
+  const item = await get(`/${v.recurso}/${id}`), prov = v.recurso === "proveedores", m = abrir(prov ? `Proveedor · ${item.nombre}` : item.numero);
+  m.guardar.hidden = true; m.form.addEventListener("submit", e => e.preventDefault());
+  if (prov) {
+    informacion(m.body, { Documento: `${item.tipoDocumento} ${item.documento}`, Nombre: item.nombre, Compañía: item.compania, Contacto: item.contacto, Teléfono: item.telefono, Correo: item.email,
+      "Dirección fiscal": item.direccionFiscal, "Dirección de contacto": item.direccionContacto, Estado: etiquetasEstado[item.estado]?.[0], "Productos asociados": item.productos,
+      "Compras recibidas": item.compras.recibidas, "Órdenes pendientes": item.pendientes, "Adquisiciones acumuladas (no pagos)": dinero(item.compras.acumulado), Observaciones: item.observaciones });
+    if (puede("com:proveedor:gestionar")) m.body.append(boton("Gestionar productos asociados", null, () => {
+      m.el.addEventListener("hidden.bs.modal", () => asociaciones(v, id).catch(e => error(e, v.mensaje)), { once: true }); m.instancia.hide();
+    }));
+    const asociados = grupo(m.body, "Productos asociados");
+    let pagina = 0;
+    const lista = n("div"), mas = boton("Más productos", null, async () => { pagina++; await cargarAsociados(true); }); asociados.append(lista, mas);
+    async function cargarAsociados(append = false) {
+      const data = await get(`/proveedores/${id}/productos?asociados=true&pagina=${pagina}`);
+      if (!append) lista.replaceChildren();
+      data.items.forEach(p => { const row = n("div", undefined, "com-linea"); row.append(foto(p), n("strong", p.nombre), n("span", p.unidad)); lista.append(row); });
+      mas.hidden = pagina + 1 >= data.totalPaginas;
+    }
+    await cargarAsociados();
+    const historial = grupo(m.body, "Órdenes recientes");
+    item.ordenes.forEach(o => {
+      const row = n("div", undefined, "com-linea"); row.append(n("strong", o.numero), n("span", o.fechaEmision), n("span", dinero(o.total)), badge(o.estado));
+      if (puede("com:orden:ver")) row.append(boton("Ver orden", "eye", () => { m.el.addEventListener("hidden.bs.modal", () => detalle(vistas.get("ordenes"), o.id).catch(e => error(e, v.mensaje)), { once: true }); m.instancia.hide(); }));
+      historial.append(row);
     });
+  } else {
+    informacion(m.body, { Orden: item.numero, Estado: etiquetasEstado[item.estado]?.[0], Proveedor: item.proveedor, Documento: item.proveedorDetalle.documento,
+      Contacto: item.proveedorDetalle.contacto, Teléfono: item.proveedorDetalle.telefono, Correo: item.proveedorDetalle.email, "Dirección fiscal": item.proveedorDetalle.direccionFiscal,
+      Emisión: item.fechaEmision, "Entrega estimada": item.fechaEntregaEstimada, Recepción: item.fechaRecepcion, Responsable: item.responsables.registro,
+      "Recibido por": item.responsables.recepcion, Referencia: item.referencia, Observaciones: item.observaciones });
+    tablaProductos(m.body, item.detalles); m.body.append(n("strong", `Total: ${dinero(item.total)}`));
+    const lotes = grupo(m.body, "Lotes y vencimientos");
+    if (!item.lotes.length) lotes.append(n("p", "Sin lotes registrados."));
+    item.lotes.forEach(l => informacion(lotes, { Producto: l.producto, "Lote interno": l.codigo, Fabricante: l.fabricante, Cantidad: l.cantidad, Vencimiento: l.vencimiento }));
+    const docs = grupo(m.body, "Comprobantes");
+    if (!item.documentos.length) docs.append(n("p", "Sin documento adjunto."));
+    item.documentos.forEach(d => docs.append(boton(`${d.tipo.replaceAll("_", " ")} ${d.numero || ""}${d.vigente ? " · Vigente" : " · Sustituido"}`, null, async () => {
+      const blob = await api("GET", `${base}/ordenes/${id}/documentos/${d.id}`, undefined, { fresco: true, respuesta: "blob" });
+      const url = URL.createObjectURL(blob), img = n("img", undefined, "com-documento"); img.src = url; img.alt = `Comprobante ${d.numero || ""}`;
+      docs.append(img); m.limpiar.push(() => URL.revokeObjectURL(url));
+    })));
+    if (item.estado === "CANCELADA") informacion(m.body, { Cancelación: item.responsables.fechaCancelacion, "Cancelado por": item.responsables.cancelacion, Motivo: item.responsables.motivoCancelacion });
   }
-
-  tbodyCompras.addEventListener("click", async (e) => {
-    const boton = e.target.closest("button[data-accion]");
-    if (!boton) return;
-    const id = boton.dataset.id;
-    const compra = comprasDia.find(c => String(c.id) === String(id));
-    if (!compra) return;
-    if (boton.dataset.accion === "ver") {
-      alert("Detalles de compra #" + compra.id + "\nProveedor: " + (compra.nombreProveedor || "") + "\nTotal: " + fm(compra.total) + "\nEstado: " + (compra.estado || ""));
+}
+async function editarProveedor(v, id) {
+  const item = id ? await get(`/proveedores/${id}`) : null, m = abrir(item ? "Editar proveedor" : "Nuevo proveedor"), g = grupo(m.body, "Identificación");
+  const tipo = campo(g, "Tipo de documento", "select", item?.tipoDocumento || "RUC", [["DNI", "DNI"], ["RUC", "RUC"]]);
+  const documento = campo(g, "Número de documento", "text", item?.documento); documento.required = true; documento.inputMode = "numeric"; documento.maxLength = 11;
+  const resultado = n("p", "No verificado en esta consulta.", "small text-muted"); resultado.setAttribute("aria-live", "polite");
+  const nombre = campo(g, "Nombres o razón social", "text", item?.nombres || item?.nombre); nombre.required = true; nombre.maxLength = 80;
+  const paterno = campo(g, "Apellido paterno (DNI)", "text", item?.apellidoPaterno); paterno.maxLength = 80;
+  const materno = campo(g, "Apellido materno (DNI)", "text", item?.apellidoMaterno); materno.maxLength = 80;
+  const direccionFiscal = campo(g, "Dirección fiscal", "text", item?.direccionFiscal); direccionFiscal.maxLength = 150;
+  let generacion = 0;
+  const invalidar = () => { generacion++; resultado.textContent = "Documento modificado: sin verificación vigente. Puedes completar el registro manualmente."; };
+  documento.addEventListener("input", invalidar); tipo.addEventListener("change", invalidar);
+  const consultar = boton("Consultar", null, async () => {
+    const numero = documento.value.trim(), clase = tipo.value, turno = ++generacion;
+    if (!new RegExp(clase === "DNI" ? "^[0-9]{8}$" : "^[0-9]{11}$").test(numero)) throw new Error("Revisa el formato del documento.");
+    resultado.textContent = "Consultando Factiliza…";
+    try {
+      const data = await api("GET", `/api/personas/consultar-${clase.toLowerCase()}/${encodeURIComponent(numero)}`, undefined, { fresco: true });
+      if (turno !== generacion || !m.el.isConnected) return;
+      if (!data.success || !data.data) throw new Error("Consulta no satisfactoria.");
+      const d = data.data;
+      const asignar = (input, valor) => { if (typeof valor === "string" && valor.trim()) input.value = valor.slice(0, input.maxLength); };
+      asignar(nombre, clase === "DNI" ? d.nombres : d.nombre_o_razon_social);
+      if (clase === "DNI") { asignar(paterno, d.apellido_paterno); asignar(materno, d.apellido_materno); }
+      else { paterno.value = ""; materno.value = ""; }
+      asignar(direccionFiscal, d.direccion_completa || d.direccion);
+      resultado.textContent = `Consulta satisfactoria para ${numero}.${d.estado ? ` Estado tributario: ${d.estado}.` : ""}${d.condicion ? ` Condición tributaria: ${d.condicion}.` : ""} El estado interno del proveedor es independiente.`;
+    } catch (e) {
+      if (turno !== generacion) return;
+      resultado.textContent = `Sin verificación: ${e.mensaje || e.message}. Puedes registrar manualmente.`; if (e.status === 401) error(e, m.error);
     }
   });
-
-  // --- Proveedores CRUD ---
-  if (btnNuevoProveedor) {
-    btnNuevoProveedor.addEventListener("click", () => {
-      limpiarAlerta(alertaProv);
-      const form = modalProv.querySelector("form");
-      if (form) form.reset();
-      const mInstance = bootstrap.Modal.getInstance(modalProv) || new bootstrap.Modal(modalProv);
-      mInstance.show();
-    });
+  g.append(consultar, resultado);
+  const comercial = grupo(m.body, "Información comercial");
+  const compania = campo(comercial, "Compañía asociada", "text", item?.compania); compania.maxLength = 140;
+  const contacto = campo(comercial, "Encargado o representante comercial", "text", item?.contacto); contacto.maxLength = 80;
+  const telefono = campo(comercial, "Teléfono", "tel", item?.telefono); telefono.maxLength = 15;
+  const email = campo(comercial, "Correo electrónico", "email", item?.email); email.maxLength = 50;
+  const direccionContacto = campo(comercial, "Dirección de contacto", "text", item?.direccionContacto); direccionContacto.maxLength = 150;
+  const observaciones = campo(comercial, "Observaciones", "text", item?.observaciones); observaciones.maxLength = 500;
+  guardarFormulario(m, async () => {
+    const body = { tipoDocumento: tipo.value, numeroDocumento: documento.value.trim(), nombre: nombre.value.trim(),
+      apellidoPaterno: tipo.value === "DNI" ? paterno.value.trim() || null : null, apellidoMaterno: tipo.value === "DNI" ? materno.value.trim() || null : null,
+      compania: compania.value.trim() || null, contacto: contacto.value.trim() || null, telefono: telefono.value.trim() || null, email: email.value.trim() || null,
+      direccionFiscal: direccionFiscal.value.trim() || null, direccionContacto: direccionContacto.value.trim() || null, observaciones: observaciones.value.trim() || null,
+      ...(item ? { versionEsperada: item.version } : {}) };
+    await api(item ? "PUT" : "POST", `${base}/proveedores${item ? `/${id}` : ""}`, body); await recargar(v);
+  }, item ? "Guardar proveedor" : "Registrar proveedor activo");
+}
+async function asociaciones(v, id) {
+  const item = await get(`/proveedores/${id}`), m = abrir(`Productos asociados · ${item.nombre}`);
+  const filtros = grupo(m.body, "Seleccionar productos base"), q = campo(filtros, "Buscar producto", "search"), solo = campo(filtros, "Mostrar", "select", "false", [["false", "Todos los activos"], ["true", "Solo asociados"]]);
+  const contador = n("p"), lista = n("div"), pie = n("div", undefined, "com-toolbar"); m.body.append(contador, lista, pie);
+  const cambios = new Map(); let pagina = 0, turno = 0, timer, data;
+  const actualizarContador = () => { contador.textContent = `${Number(item.productos) + [...cambios.values()].reduce((s, x) => s + (x.asociado ? 1 : -1), 0)} productos asociados al guardar`; };
+  const anterior = boton("Anterior", null, async () => { if (pagina > 0) { pagina--; await cargarProductos(); } });
+  const siguiente = boton("Siguiente", null, async () => { if (pagina + 1 < data.totalPaginas) { pagina++; await cargarProductos(); } }); pie.append(anterior, siguiente);
+  anterior.actualizarEstado = () => { anterior.disabled = pagina === 0; };
+  siguiente.actualizarEstado = () => { siguiente.disabled = !data || pagina + 1 >= data.totalPaginas; };
+  async function cargarProductos() {
+    const actual = ++turno; anterior.disabled = siguiente.disabled = true; lista.replaceChildren(skeleton("tabla", { columnas: 5 }));
+    try {
+      const respuesta = await get(`/proveedores/${id}/productos?${new URLSearchParams({ q: q.value, pagina, asociados: solo.value })}`);
+      if (actual !== turno || !m.el.isConnected) return; data = respuesta; lista.replaceChildren();
+      data.items.forEach(p => {
+        const row = n("div", undefined, "com-linea"), check = campo(row, `Asociar ${p.nombre}`, "checkbox");
+        check.className = "form-check-input"; check.checked = cambios.get(p.id)?.asociado ?? p.asociado;
+        check.addEventListener("change", () => { if (check.checked === p.asociado) cambios.delete(p.id); else cambios.set(p.id, { asociado: check.checked }); actualizarContador(); });
+        row.append(foto(p), n("strong", p.nombre), n("span", p.categoria), n("span", p.unidad)); lista.append(row);
+      });
+      if (!data.items.length) lista.append(n("p", "Sin resultados."));
+    } catch (e) { if (actual === turno) error(e, m.error); }
+    finally { if (actual === turno) { anterior.disabled = pagina === 0; siguiente.disabled = !data || pagina + 1 >= data.totalPaginas; } }
   }
+  q.addEventListener("input", () => { clearTimeout(timer); turno++; timer = setTimeout(() => { pagina = 0; cargarProductos(); }, 300); });
+  solo.addEventListener("change", () => { pagina = 0; cargarProductos(); });
+  m.limpiar.push(() => { clearTimeout(timer); turno++; }); actualizarContador(); await cargarProductos();
+  guardarFormulario(m, async () => {
+    const agregar = [], retirar = []; cambios.forEach((x, id) => (x.asociado ? agregar : retirar).push(id));
+    await api("PATCH", `${base}/proveedores/${id}/productos`, { versionEsperada: item.version, agregar, retirar }); await recargar(v);
+  }, "Guardar asociaciones");
+}
 
-  if (btnGuardarProv) {
-    btnGuardarProv.addEventListener("click", async () => {
-      limpiarAlerta(alertaProv);
-      const razonSocial = document.getElementById("proveedor-modal-razon-social").value.trim();
-      const telefono = document.getElementById("proveedor-modal-telefono").value.trim();
-      const email = document.getElementById("proveedor-modal-email").value.trim();
-      const direccion = document.getElementById("proveedor-modal-direccion").value.trim();
-      if (!razonSocial) { mostrarAlerta(alertaProv, "La razón social es obligatoria."); return; }
-      mostrarAlerta(alertaProv, "Requiere seleccionar una persona válida (funcionalidad pendiente de endpoint /api/personas).");
-    });
-  }
-
-  tbodyProv.addEventListener("click", async (e) => {
-    const boton = e.target.closest("button[data-accion]");
-    if (!boton) return;
-    const id = boton.dataset.id;
-    const prov = proveedores.find(p => String(p.id) === String(id));
-    if (!prov) return;
-    if (boton.dataset.accion === "desactivar") {
-      if (!window.confirm("¿Desactivar al proveedor " + prov.nombrePersona + "?")) return;
-      try {
-        if (!tieneCsrf()) await obtenerSesionRemota();
-        await api("DELETE", "/api/proveedores/" + prov.id);
-        await listarProveedores();
-      } catch (err) {
-        if (!irALogin(err)) window.alert(err.mensaje || "No se pudo desactivar el proveedor.");
-      }
-    }
-  });
-
-  cargarDatosIniciales();
-  window.addEventListener("pageshow", e => { if (e.persisted) listarComprasDia(); });
-});
+async function iniciar() {
+  try {
+    sesion = await obtenerSesion();
+    const ordenes = crearVista("ordenes", "pane-ordenes-compra", "com:orden:ver");
+    const proveedores = crearVista("proveedores", "pane-proveedores", "com:proveedor:ver");
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => tab.addEventListener("shown.bs.tab", () => { const v = activa(); if (v && !v.data) cargar(v); }));
+    const elegida = location.hash === "#pane-proveedores" ? proveedores : ordenes;
+    const v = puede(elegida.permiso) ? elegida : [...vistas.values()].find(x => puede(x.permiso));
+    if (v) { bootstrap.Tab.getOrCreateInstance(document.querySelector(`[data-bs-target="#${v.panel.id}"]`)).show(); await cargar(v); }
+  } catch (e) { const destino = n("div"); document.querySelector("main").append(destino); error(e, destino); }
+}
+iniciar();

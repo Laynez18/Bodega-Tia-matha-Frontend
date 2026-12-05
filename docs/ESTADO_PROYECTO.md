@@ -1,5 +1,14 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-COM-01 — Compras y Proveedores · 04/12/2026
+
+- **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Únicamente Órdenes de compra → Proveedores, sidebar/guard `com:` y manifiesto actualizados. Formularios agrupados, autocomplete remoto por nombres/códigos, imágenes/unidades/costos, recepción completa con lotes, cancelación y detalles informativos, proveedores/Factiliza manual/asociaciones por páginas.
+- Precedente de Inventario y helpers globales reutilizados: skeleton real, botones/carga/confirmación/errores/toasts y rojo «Limpiar filtros». Dos listados con filtros combinables/orden/página SQL de 20, contadores del servidor y CSV completo. Tokens claro/oscuro existentes; CSS de composición propio, sin framework/paleta ni rediseño de Inventario.
+- API central sesión/CSRF, versiones y UUID estables de alta/recepción. Comprobantes opcionales JPG/PNG/WebP con preview/sustitución/historial; lectura autorizada Blob desde backend, nunca URL pública permanente. Sin pagos/métodos/deudas/Caja; proveedor activo por defecto y verificación Factiliza invalidada al cambiar documento, registro manual si 502/fallo externo.
+- Documentación solicitada en `docs/modules/compras/{README,INTERFAZ,IMPLEMENTACION}.md`, con checklist breve y decisión base/packs: compras suman bases; Ventas aún no consume versión/factor ni lotes/FEFO, no se implementó ni certificó aquí.
+- Comprobado: sintaxis de `compras.js`, `rutas-protegidas.js`, `serve-public.js`, revisión de imports/recursos/diff. Backend: 41 pruebas críticas dirigidas correctas con dobles; no equivalen a navegador, DDL, PostgreSQL, API/Cloudinary/Factiliza reales. Aceptación visual/móvil/funcional pendiente.
+- Activación: revisar/aplicar manualmente el único SQL nuevo del backend `docs/database/BOD_COM_01_compras_proveedores.sql` sobre dependencias existentes; backend, asignación explícita de claves `com:` en Seguridad, frontend, reiniciar estáticos y nueva sesión. Recepción requiere único principal activo. Sin SQL, servicios, commits, push o despliegue ejecutados.
+
 ## BOD-INV-08 — filtros, precio y precedente visual · 04/12/2026
 
 - **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Botón rojo global `botonLimpiarFiltros` en las cinco vistas: restaura criterios/orden/página, cancela debounce/autocomplete, invalida respuestas antiguas y recarga inmediatamente.

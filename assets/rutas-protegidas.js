@@ -11,7 +11,7 @@ export const rutas = {
     "pane-productos": "MAN_PRODUCTO", "pane-empleados": "MAN_EMPLEADO",
     "pane-clientes": "MAN_CLIENTE", "pane-proveedores": "MAN_PROVEEDOR", "pane-categorias": "MAN_CATEGORIA",
   } },
-  "/compras/compras.html": { paneles: { "pane-ordenes-compra": "COM_REGISTRAR", "pane-proveedores": "MAN_PROVEEDOR" } },
+  "/compras/compras.html": { paneles: { "pane-ordenes-compra": "com:orden:ver", "pane-proveedores": "com:proveedor:ver" } },
   "/inventario/inventario.html": { paneles: {
     "pane-stock": "inv:producto:ver", "pane-categorias": "inv:producto:ver",
     "pane-marcas": "inv:producto:ver", "pane-presentaciones": "inv:producto:ver",

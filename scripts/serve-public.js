@@ -23,7 +23,7 @@ const files = [
     ["inicio", "inicio.html", "inicio.js"],
     ["ui", "componentes.html"],
     ["caja", "caja.html", "caja.js", "cajas-fisicas.js"],
-    ["compras", "compras.html", "compras.js"],
+    ["compras", "compras.html", "compras.js", "compras.css"],
     ["creditos", "creditos.html", "creditos.js"],
     ["inventario", "inventario.html", "inventario.js", "inventario.css", "kardex.js", "codigos.js"],
     ["mantenimiento", "mantenimiento.html", "mantenimiento.js", "empleados.js"],

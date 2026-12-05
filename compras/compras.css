@@ -1,0 +1,29 @@
+/* BOD-COM-01: composición de Compras sobre tokens/componentes globales de Inventario. */
+.compras h1 { font-size: var(--ui-title-size); }
+.com-toolbar,.com-filtros { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin-bottom:16px; }
+.com-toolbar { justify-content:space-between; }
+.com-filtros > label { flex:1 1 160px; }
+.com-filtros > label:first-child { flex:2 1 240px; }
+.com-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+.com-kpi { padding:12px; background:var(--color-surface); border:1px solid var(--color-border); border-top:3px solid var(--color-accent); border-radius:8px; }
+.com-kpi strong { display:block; font-size:var(--ui-kpi-size); }
+.com-acciones { min-width:180px; }
+.com-acciones button { margin:3px; }
+.com-group { min-width:0; padding:20px; margin-bottom:20px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.com-group legend { float:none; width:auto; font-size:16px; font-weight:600; padding:0 5px; }
+.com-group > div,.com-group > p,.com-group > strong { grid-column:1/-1; }
+.com-group label { min-width:0; }
+.com-group .form-control,.com-group .form-select { margin-top:6px; }
+.com-thumb { width:54px; height:54px; object-fit:cover; border-radius:10px; border:1px solid var(--color-border); }
+.com-linea { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--color-border); }
+.com-linea > label { flex:1 1 140px; }
+.com-linea strong { flex:2 1 180px; }
+.com-autocomplete { position:relative; }
+.com-opciones { position:absolute; z-index:1080; top:100%; left:0; right:0; max-height:260px; overflow-y:auto; padding:6px; background:var(--color-bg-card); border:1px solid var(--color-border); border-radius:8px; }
+.com-opciones[hidden] { display:none; }
+.com-opciones button { display:block; width:100%; text-align:left; margin-bottom:4px; }
+.com-documento { display:block; max-width:100%; max-height:420px; object-fit:contain; margin:12px 0; }
+.com-detalle { display:grid; grid-template-columns:minmax(140px,1fr) 2fr; gap:8px 16px; }
+.com-detalle dd { overflow-wrap:anywhere; margin:0; }
+.compras .table th,.compras .table td { display:table-cell !important; padding:8px; }
+@media(max-width:700px) { .com-group { grid-template-columns:1fr; padding:16px; } .com-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .com-detalle { grid-template-columns:1fr; } }
