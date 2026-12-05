@@ -1,5 +1,14 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-COM-02 — RUC, scroll, asociaciones y unidad base · 05/12/2026
+
+- **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Proveedor solo RUC: dos grupos compactos fiscal/contacto, Consultar RUC explícito/manual ante fallo, razón fiscal/dirección reales, sin campos personales/compañía/dirección de contacto/observaciones/segundo nombre. Listado/detalle/búsqueda/DTO alineados; registros y columnas históricos no eliminados.
+- Scroll corregido en constructor común de todos los modales de Compras: el form es `.modal-content.ui-modal-desplazable`, cabecera/body/pie hijos directos. Cuerpo independiente con barra nativa, alto viewport y header/footer accesibles, fondo/foco Bootstrap. Causa anterior: form intermedio rompía el flex del `modal-dialog-scrollable`. Estándar opt-in documentado en ESTANDARES_UI/COMPONENTES_UI, sin refactorizar Inventario ni otros módulos.
+- Asociaciones: carga solo existentes, resultados al buscar nombre/códigos y Solo asociados, Agregar a la derecha, lista inferior/contador/Retirar; estado independiente de búsquedas/páginas, sin duplicados ni checkboxes. Backend separa asociación comercial de validación de cantidades (causa del 409); productos incompletos asociables pero no aptos automáticamente para recibir.
+- Inventario: Categoría/Subcategoría/Marca/Unidad base en Clasificación al registrar/editar, unidad actual precargada, catálogo SQL real y pasos/abreviaturas, cantidades con unidad. Asignación explícita solo cuando sea segura; saldos/historia/base ambigua/factor inválido requieren revisión, sin cambios automáticos a stock/precio/costo.
+- Compatibilidad estática de esquema existente/DTO/JPA/API/frontend y sintaxis de ambos JS/diff correctos. **38 pruebas dirigidas backend correctas**, sin DB/SQL/HTTP real; metadatos conservan BOOLEAN nativo COM-01 y NUMERIC(12,3). Sin migración nueva, build completo, servicios, commits/push/despliegue.
+- Pendiente validación visual/manual escritorio/móvil/temas y flujo integrado tras despliegue coordinado autorizado. SELECT de diagnóstico en backend `docs/database/BOD_COM_02_diagnostico_unidad_base.sql`, preparado/no ejecutado; revisión humana de históricos con saldos/documentos antes de regularizar. Checklist en `docs/modules/compras/IMPLEMENTACION.md`. Sin cambios de Caja/Ventas/Créditos/Cloudinary, token Factiliza o motor V2.
+
 ## BOD-COM-01 — Compras y Proveedores · 04/12/2026
 
 - **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Únicamente Órdenes de compra → Proveedores, sidebar/guard `com:` y manifiesto actualizados. Formularios agrupados, autocomplete remoto por nombres/códigos, imágenes/unidades/costos, recepción completa con lotes, cancelación y detalles informativos, proveedores/Factiliza manual/asociaciones por páginas.

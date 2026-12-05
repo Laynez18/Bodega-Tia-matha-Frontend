@@ -1,5 +1,21 @@
 # Integración y validación — BOD-COM-01
 
+## BOD-COM-02 · correcciones vigentes
+
+- `ComprasGestion.Proveedor` y formulario ahora solo RUC/nombre/dirección fiscal/contacto/teléfono/correo/versión. Dos grupos, sin personales/compañía/observaciones; detalle/listado/búsqueda/CSV alineados. Datos históricos no borrados. Factiliza RUC explícito y opcional, nombres canónicos del DTO y fallo sin verificación ficticia.
+- El scroll fallaba por `<form>` intermedio dentro de `.modal-content`. Ahora el form es `.modal-content.ui-modal-desplazable` con header/body/footer directos; solo body se desplaza y Bootstrap bloquea fondo. Altura de viewport, barra nativa y acciones accesibles en registro/edición/recepción/detalles/documentos/asociaciones; patrón global opt-in, sin refactor masivo.
+- Asociación: backend deja de llamar al validador de compra/recepción que causaba 409; comercial solo exige producto activo. Resultados con búsqueda, Agregar/Retirar y lista inferior; se cargan asociaciones existentes por páginas, nunca catálogo completo. Selección independiente de búsquedas, guardado incremental y versión exacta. Productos sin unidad pueden asociarse, pero siguen bloqueados para operaciones con cantidades hasta configurar Inventario.
+- Complemento Inventario: Unidad base en Clasificación al registrar/editar, selección real de PostgreSQL sin IDs hardcodeados; unidad actual y paso, abreviaturas junto a existencias/cantidades. Backend bloquea asignación/cambio con saldos/historia o base ambigua/factor incorrecto; no convierte cantidades ni modifica precio/costo.
+- Sin migración: solo consulta backend `docs/database/BOD_COM_02_diagnostico_unidad_base.sql` preparada/no ejecutada para revisar unidades históricas. Backend y frontend deben desplegarse coordinadamente con sus contratos actualizados; no repetir SQL COM-01 ni tocar configuración.
+
+### Checklist manual COM-02 — pendiente
+
+1. Alta/edición RUC natural/jurídico, consulta exitosa/fallida/manual y documento cambiado; nombre completo/dirección fiscal/contactos sin campos redundantes ni datos previos borrados.
+2. Todos los modales: escritorio/móvil/zoom/ambos temas, header/pie accesibles, body con barra utilizable, fondo bloqueado y foco/cierre sin scroll horizontal extra.
+3. Asociaciones existentes de más de 20: cargar todas, no ver catálogo inicial, buscar nombre/códigos, Solo asociados, agregar/retirar sin duplicar y guardar; conservar selección al buscar y sin pérdida de otras páginas.
+4. Producto sin base/paso: asociación comercial permitida, orden/recepción aún rechazada. Revisar diagnóstico SQL manualmente, sin asignación automática.
+5. Inventario: unidad en Clasificación, valor actual/abreviatura/paso reales, completar histórico vacío sin operaciones, rechazar cambio con stock/documentos/movimientos (también con saldo cero), base múltiple/factor ≠1. Confirmar que no cambian stock/precio/costo y no se activa V2.
+
 **IMPLEMENTADO / EN VALIDACIÓN**, sin despliegue por el agente.
 
 `compras.html/js/css` reutiliza el documento protegido, shell y API central de sesión/CSRF. Manifiesto público incluye CSS; reiniciar servidor tras actualizar. Sidebar y registro de rutas alineados con permisos nuevos. No se modifica Inventario visualmente ni se gestionan pagos.

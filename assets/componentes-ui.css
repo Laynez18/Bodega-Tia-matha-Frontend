@@ -6,6 +6,20 @@
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
 }
+/* Opt-in: cabecera/pie fuera del scroll; .modal-content puede ser el propio form. */
+.ui-modal-desplazable {
+  display: flex; flex-direction: column; min-height: 0;
+  max-height: calc(100vh - 2 * var(--bs-modal-margin, .5rem));
+  max-height: calc(100dvh - 2 * var(--bs-modal-margin, .5rem));
+  overflow: hidden;
+}
+.ui-modal-desplazable > .modal-header,
+.ui-modal-desplazable > .modal-footer { flex: 0 0 auto; }
+.ui-modal-desplazable > .modal-body {
+  flex: 1 1 auto; min-height: 0; min-width: 0;
+  overflow-y: auto; overflow-x: hidden;
+  scrollbar-gutter: stable; scrollbar-width: auto; overscroll-behavior: contain;
+}
 .ui-toasts .toast, .ui-confirmacion .modal-content, .ui-estado {
   color: var(--color-text-primary);
   background: var(--color-bg-card);

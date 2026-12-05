@@ -215,7 +215,7 @@ function renderizar(v) {
       else if(k==="fisico") {
         const cantidad=Number(item.fisico), minimo=Number(item.minimo);
         const tipo=cantidad===0?"agotado":cantidad<minimo?"bajo":cantidad===minimo?"minimo":"suficiente";
-        td.append(n("span",texto(item.fisico),`inv-badge ${tipo}`));
+        td.append(n("span",`${texto(item.fisico)} ${item.abreviaturaUnidad || item.unidad || "· unidad sin configurar"}`,`inv-badge ${tipo}`));
       } else td.textContent=formato?formato(k==="precioVentaFinal" && r==="productos"?(item[k]??item.precioVentaLegacy):item[k]):typeof item[k]==="boolean"?(item[k]?"Sí":"No"):texto(item[k]);
       fila.append(td);
     });
@@ -280,11 +280,10 @@ const nombre = max => campo("nombre", "Nombre", "text", { required: true, maxLen
 function camposProducto(item) {
   const campos = [nombre(50), campo("descripcion", "Descripción", "text", { maxLength: 100 }),
     ref("idCategoria", "Categoría", "categorias", true), ref("idSubcategoria", "Subcategoría", "subcategorias"),
-    ref("idMarca", "Marca (opcional)", "marcas"),
+    ref("idMarca", "Marca (opcional)", "marcas"), ref("idUnidadBase", "Unidad base", "unidades", !item),
     campo("codigoComercial", "Código de barras del fabricante (opcional)", "text", { maxLength: 30 }),
     decimal("stockMinimo", "Stock mínimo", "0.001", true),
     campo("controlVencimiento", "Control de vencimiento", "checkbox")];
-  if(!item) campos.push(ref("idUnidadBase","Unidad de medida","unidades",true));
   if(puede("inv:precio:modificar")) campos.push(decimal("precioVentaFinal","Precio de venta con IGV incluido","0.01",false,"99999999.99"));
   if(puede("inv:inicial:registrar")) campos.push(decimal("costoUnitario","Precio de compra / costo unitario","0.01",false,"99999999.99"));
   if (!item) {
@@ -313,9 +312,9 @@ function formulario(titulo, campos, valores, enviar) {
   const cerrar = n("p", "Completa los datos. Los campos opcionales pueden quedar vacíos.", "small text-muted");
   const grupos = new Map();
   const grupoDe = c => ["nombre","descripcion","codigoComercial"].includes(c.key)?"Identificación":
-    ["idCategoria","idSubcategoria","idMarca"].includes(c.key)?"Clasificación":
+    ["idCategoria","idSubcategoria","idMarca","idUnidadBase"].includes(c.key)?"Clasificación":
     ["precioVentaFinal","costoUnitario"].includes(c.key)?"Precios":
-    ["idUnidadBase","stockMinimo","cantidadBase","controlVencimiento"].includes(c.key)?"Existencias":"Datos";
+    ["stockMinimo","cantidadBase","controlVencimiento"].includes(c.key)?"Existencias":"Datos";
   if(valores._producto) {
     grid.classList.add("inv-product-form");
     ["Identificación","Clasificación","Precios","Existencias"].forEach(t=>{
@@ -344,6 +343,22 @@ function formulario(titulo, campos, valores, enviar) {
       input.addEventListener("keydown",e=>{if(e.key==="Enter")e.preventDefault();});
     }
   });
+  if (inputs.has("idUnidadBase")) {
+    const unidad = inputs.get("idUnidadBase"), ayuda = n("p", "", "small text-muted");
+    (grupos.get("Clasificación") || grid).append(ayuda); unidad.datoSeleccionado = valores.unidadBase || null;
+    const actualizarUnidad = () => {
+      const dato = unidad.datoSeleccionado;
+      const sufijo = dato ? ` (${dato.abreviatura || dato.nombre})` : "";
+      [["stockMinimo", "Stock mínimo"], ["cantidadBase", "Stock inicial"]].forEach(([key, label]) => {
+        const input = inputs.get(key); if (!input) return;
+        input.parentElement.firstChild.textContent = label + sufijo;
+        input.step = dato?.pasoCantidad || "any";
+      });
+      ayuda.textContent = dato ? `Unidad base: ${dato.nombre}. Paso: ${dato.pasoCantidad ?? "sin configurar"}. No puede cambiarse con existencias o historia.` :
+        "Selecciona explícitamente una unidad. Los productos históricos con saldos o documentos requieren revisión antes de asignarla.";
+    };
+    unidad.addEventListener("change", actualizarUnidad); actualizarUnidad();
+  }
   if(valores._producto) {
     const foto=editorImagen(form,valores.imagen,error);
     form.append(foto);
@@ -399,14 +414,15 @@ function agregarBuscador(label,input,recurso,error,padre=null,disabled=false) {
       const p=new URLSearchParams({pagina,tamano:20,estado:"ACTIVO",q:q.value});
       if(recurso==="subcategorias")p.set("idCategoria",padre.value);
       const data=recurso==="unidades"
-        ?{items:(await api("GET",`${base}/unidades/habituales`)).filter(x=>x.nombre.toLocaleLowerCase().includes(q.value.toLocaleLowerCase())),totalPaginas:1}
+        ?{items:(await api("GET",`${base}/unidades/habituales`)).filter(x=>`${x.nombre} (${x.abreviatura || ""})`.toLocaleLowerCase().includes(q.value.toLocaleLowerCase())),totalPaginas:1}
         :await api("GET",`${base}/${recurso}?${p}`,undefined,{fresco:true});
       if(actual!==turno || !grupo.isConnected)return;
       if(!append)lista.replaceChildren();
       lista.hidden=false;q.setAttribute("aria-expanded","true");
       if(!data.items.length)lista.append(n("span","Sin coincidencias","small text-muted p-2"));
       data.items.forEach(item=>{
-        const op=boton(item.nombre,()=>{input.value=item.id;q.value=item.nombre;lista.hidden=true;q.setAttribute("aria-expanded","false");input.dispatchEvent(new Event("change",{bubbles:true}));});
+        const etiqueta=recurso==="unidades" && item.abreviatura?`${item.nombre} (${item.abreviatura})`:item.nombre;
+        const op=boton(etiqueta,()=>{input.value=item.id;input.datoSeleccionado=item;q.value=etiqueta;lista.hidden=true;q.setAttribute("aria-expanded","false");input.dispatchEvent(new Event("change",{bubbles:true}));});
         op.setAttribute("role","option");lista.append(op);
       });
       if(pagina+1<data.totalPaginas) {
@@ -415,7 +431,7 @@ function agregarBuscador(label,input,recurso,error,padre=null,disabled=false) {
     } catch(e){if(actual===turno && grupo.isConnected)mostrarError(e,error);}
   }
   q.addEventListener("focus",()=>{if(!disabled){pagina=0;buscar();}});
-  q.addEventListener("input",()=>{clearTimeout(timer);turno++;const tenia=input.value;input.value="";if(tenia)input.dispatchEvent(new Event("change",{bubbles:true}));timer=setTimeout(()=>{pagina=0;buscar();},250);});
+  q.addEventListener("input",()=>{clearTimeout(timer);turno++;const tenia=input.value;input.value="";input.datoSeleccionado=null;if(tenia)input.dispatchEvent(new Event("change",{bubbles:true}));timer=setTimeout(()=>{pagina=0;buscar();},250);});
   q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lista.querySelector("button")?.focus();} if(e.key==="Escape")lista.hidden=true;});
   grupo.addEventListener("focusout",()=>setTimeout(()=>{if(!grupo.contains(document.activeElement))lista.hidden=true;},150));
   if(padre && recurso==="subcategorias") padre.addEventListener("change",()=>{turno++;input.value="";q.value="";lista.hidden=true;},{capture:true});
@@ -437,6 +453,7 @@ async function editar(v, fila) {
   if(r==="productos")valores._producto=true;
   if (r === "productos" && item) {
     valores.stockMinimo = item.minimo;
+    valores.idUnidadBase = item.unidadBase?.id ?? null;
     valores.precioVentaFinal=item.precioVentaFinal??item.precioVentaLegacy;
     valores.costoUnitario=fila.ultimoCostoBase??null;
   }
@@ -446,6 +463,7 @@ async function editar(v, fila) {
     if (r === "productos") {
       if (item) {
         body.versionEsperada = item.version;
+        if(body.idUnidadBase==null || Number(body.idUnidadBase)===Number(item.unidadBase?.id)) delete body.idUnidadBase;
         if(body.precioVentaFinal==null || String(body.precioVentaFinal)===String(valores.precioVentaFinal))delete body.precioVentaFinal;
         if(body.costoUnitario==null || String(body.costoUnitario)===String(valores.costoUnitario))delete body.costoUnitario;
       }
@@ -487,7 +505,7 @@ async function cambiarEstado(v, fila) {
 function ajusteProducto(v,item) {
   const form=formulario(`Ajustar existencias · ${item.nombre}`,[
     campo("signo","Movimiento","select",{opciones:[["+","Entrada"],["-","Salida"]]}),
-    {...decimal("cantidadBase","Cantidad","0.001",true),min:"0.001"},
+    {...decimal("cantidadBase",`Cantidad (${item.abreviaturaUnidad || item.unidad || "unidad sin configurar"})`,item.pasoCantidad || "any",true),min:item.pasoCantidad || "0.001"},
     campo("motivo","Motivo del ajuste","text",{required:true,maxLength:200})
   ],{},async(body,uuid)=>{
     await api("POST",`${base}/productos/${encodeURIComponent(item.id)}/ajustes`,

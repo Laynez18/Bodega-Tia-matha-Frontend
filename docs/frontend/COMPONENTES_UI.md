@@ -43,6 +43,24 @@ El servidor copia un manifiesto explícito al arrancar: **reiniciarlo después d
 
 ## Inclusión
 
+### Modal con desplazamiento — BOD-COM-02
+
+Patrón reutilizable opt-in en `assets/componentes-ui.css`, basado en el scroll de Bootstrap usado por Inventario:
+
+```html
+<div class="modal-dialog modal-dialog-scrollable">
+  <form class="modal-content ui-modal-desplazable">
+    <header class="modal-header">Título y cierre type="button"</header>
+    <div class="modal-body">Campos, contenido y mensajes de validación</div>
+    <footer class="modal-footer">Cancelar y guardar type="submit"</footer>
+  </form>
+</div>
+```
+
+No anidar otro form entre `.modal-content` y sus tres regiones. Sin formulario, usar un div `.modal-content.ui-modal-desplazable` con la misma estructura. Altura adaptable al viewport, cabecera/pie sin encogerse, cuerpo con `min-height:0` y scroll vertical nativo utilizable, sin scrollbar oculta; Bootstrap conserva bloqueo de fondo, backdrop, foco y teclado. En móviles no reducir áreas táctiles; tablas anchas conservan su `.table-responsive`. No colocar acciones de guardado dentro del área desplazable.
+
+`compras.js:abrir()` aplica el patrón a registro/edición/recepción/detalles/documentos/asociaciones, sin cambiar Inventario ni migrar otros módulos. Verificar manualmente viewport pequeño, teclado, zoom y ambos temas; el CSS no acredita por sí solo aceptación visual.
+
 Se mantienen Bootstrap 5.3 y las variables de `themes.css`. `global.css` importa `componentes-ui.css`, por lo que no hace falta añadir otra hoja a cada módulo.
 
 ```js

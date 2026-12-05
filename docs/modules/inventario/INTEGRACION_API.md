@@ -1,5 +1,13 @@
 # Integración observada y pendiente — Inventario
 
+## Complemento BOD-COM-02 — Unidad base en Clasificación
+
+Alta y edición muestran Categoría, Subcategoría, Marca y Unidad base. La edición precarga `unidadBase.id/nombre/abreviatura/pasoCantidad`; no calcula unidades ni pasos desde el nombre. Catálogo real `/unidades/habituales`, activo/con paso y sin filtro hardcodeado de cinco nombres, deduplicado por backend; búsqueda por nombre/abreviatura. Solo existen en el selector unidades realmente configuradas.
+
+Si la unidad se omite o permanece igual, PATCH no la reenvía. Asignación explícita se valida con permiso/versión y solo puede completar base única factor 1 sin saldos/documentos/historia/presentaciones versionadas/corte activo. Ambigüedad, factor incorrecto o historia requieren revisión, no conversión automática ni escrituras legacy. No se alteran stock/precio/costo por este campo. Listado añade unidad/abreviatura/paso y muestra unidad junto a existencias; formularios de cantidades usan el paso real y mantienen desconocido lo no configurado.
+
+Sin migración nueva; consulta SELECT de diagnóstico en backend `docs/database/BOD_COM_02_diagnostico_unidad_base.sql`, preparada/no ejecutada. Despliegue coordinado de ambos repositorios y validación manual pendientes.
+
 ## BOD-INV-08 — filtros y precio propio
 
 - «Limpiar filtros» global reutilizado en las cinco vistas: cancela debounce/autocomplete, invalida respuestas anteriores, restaura búsqueda/referencias/estado ACTIVO/orden nombre ascendente/página 0 y defaults de costos autorizados, y recarga inmediatamente.

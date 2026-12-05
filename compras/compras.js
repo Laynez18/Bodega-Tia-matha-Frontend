@@ -99,12 +99,11 @@ function crearVista(recurso, panel, permiso) {
 function configurar(v) {
   v.cancelar.forEach(fn => fn()); v.cancelar = []; v.turno++; v.data = null; v.aplicados = null; v.filtros.clear(); v.controles.replaceChildren();
   const prov = v.recurso === "proveedores";
-  filtrar(v, "q", prov ? "Buscar nombre, documento, compañía o contacto" : "Buscar orden, proveedor o referencia", "search");
+  filtrar(v, "q", prov ? "Buscar RUC, razón social o contacto" : "Buscar orden, proveedor o referencia", "search");
   filtrar(v, "estado", "Estado", "select", prov ? "ACTIVO" : "TODOS", prov ?
     [["TODOS", "Todos"], ["ACTIVO", "Activos"], ["INACTIVO", "Inactivos"]] :
     [["TODOS", "Todos"], ["PENDIENTE", "Pendientes"], ["RECIBIDA", "Recibidas"], ["CANCELADA", "Canceladas"]]);
-  if (prov) filtrar(v, "tipoDocumento", "Documento", "select", "", [["", "Todos"], ["DNI", "DNI"], ["RUC", "RUC"]]);
-  else {
+  if (!prov) {
     const hidden = campo(v.controles, "Proveedor", "hidden"); v.filtros.set("idProveedor", hidden);
     v.cancelar.push(autocomplete(hidden.parentElement, hidden, q => `/ordenes/proveedores?${q}`, v.mensaje));
     hidden.addEventListener("change", () => { v.pagina = 0; cargar(v); });
@@ -114,7 +113,8 @@ function configurar(v) {
     [["nombre,asc", "Nombre ↑"], ["nombre,desc", "Nombre ↓"], ["documento,asc", "Documento ↑"]] :
     [["fecha,desc", "Más recientes"], ["fecha,asc", "Más antiguas"], ["numero,desc", "Número ↓"], ["total,asc", "Importe ↑"], ["total,desc", "Importe ↓"], ["proveedor,asc", "Proveedor ↑"]]);
   const row = n("tr");
-  (prov ? ["Documento", "Nombre o razón social", "Compañía", "Contacto", "Teléfono", "Productos asociados", "Estado", "Acciones"] :
+  v.columnas = prov ? 7 : 8;
+  (prov ? ["RUC / documento histórico", "Nombre o razón social", "Contacto", "Teléfono", "Productos asociados", "Estado", "Acciones"] :
     ["Número de orden", "Proveedor", "Emisión", "Entrega estimada", "Productos", "Importe total", "Estado", "Acciones"]).forEach(t => row.append(n("th", t)));
   v.head.replaceChildren(row); v.body.replaceChildren(); v.kpis.replaceChildren();
   v.anterior.disabled = v.siguiente.disabled = v.exportar.disabled = true;
@@ -125,7 +125,7 @@ async function cargar(v) {
   v.anterior.disabled = v.siguiente.disabled = v.exportar.disabled = true;
   v.panel.setAttribute("aria-busy", "true"); v.mensaje.textContent = v.data ? "Actualizando resultados…" : "Consultando…";
   if (!v.data) {
-    const tr = n("tr"), td = n("td"); td.colSpan = 8; td.append(skeleton("tabla", { filas: 6, columnas: 8 })); tr.append(td); v.body.replaceChildren(tr);
+    const tr = n("tr"), td = n("td"); td.colSpan = v.columnas; td.append(skeleton("tabla", { filas: 6, columnas: v.columnas })); tr.append(td); v.body.replaceChildren(tr);
     v.kpis.replaceChildren(...Array.from({ length: 4 }, () => skeleton("indicador")));
   }
   try {
@@ -148,7 +148,7 @@ function render(v) {
   const prov = v.recurso === "proveedores"; v.body.replaceChildren();
   v.data.items.forEach(item => {
     const tr = n("tr");
-    const valores = prov ? [item.documento, item.nombre, item.compania, item.contacto, item.telefono, item.productos] :
+    const valores = prov ? [item.documento, item.nombre, item.contacto, item.telefono, item.productos] :
       [item.numero, item.proveedor, item.fechaEmision, item.fechaEntregaEstimada, item.productos, dinero(item.total)];
     valores.forEach(valor => tr.append(n("td", texto(valor)))); const estado = n("td"); estado.append(badge(item.estado)); tr.append(estado);
     const acciones = n("td", undefined, "com-acciones");
@@ -168,7 +168,7 @@ function render(v) {
     if (!prov && item.estado === "RECIBIDA" && puede("com:documento:gestionar")) acciones.append(boton("Gestionar comprobante", "paperclip", () => adjuntar(v, item.id)));
     tr.append(acciones); v.body.append(tr);
   });
-  if (!v.data.items.length) { const tr = n("tr"), td = n("td", "Sin resultados.", "text-center text-muted"); td.colSpan = 8; tr.append(td); v.body.append(tr); }
+  if (!v.data.items.length) { const tr = n("tr"), td = n("td", "Sin resultados.", "text-center text-muted"); td.colSpan = v.columnas; tr.append(td); v.body.append(tr); }
   const indicadores = prov ? [["total", "Proveedores"], ["activos", "Activos"], ["inactivos", "Inactivos"], ["pendientes", "Con órdenes pendientes"]] :
     [["total", "Órdenes"], ["pendientes", "Pendientes"], ["recibidas", "Recibidas"], ["canceladas", "Canceladas"]];
   v.kpis.replaceChildren(...indicadores.map(([k, label]) => { const div = n("div", undefined, "com-kpi"); div.append(n("span", label), n("strong", texto(v.data.contadores[k]))); return div; }));
@@ -184,21 +184,22 @@ async function exportar(v) {
 function descargar(blob, nombre) {
   const url = URL.createObjectURL(blob), a = n("a"); a.href = url; a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function abrir(titulo) {
+function abrir(titulo, ancho = "xl") {
   if (modal) throw new Error("Cierra la ventana actual antes de continuar.");
+  const origen = document.activeElement;
   const el = n("div", undefined, "modal fade"); el.tabIndex = -1; el.setAttribute("aria-labelledby", "com-modal-titulo");
-  const dialog = n("div", undefined, "modal-dialog modal-xl modal-dialog-scrollable"), content = n("div", undefined, "modal-content"), head = n("div", undefined, "modal-header");
+  const dialog = n("div", undefined, `modal-dialog modal-${ancho} modal-dialog-scrollable`), head = n("div", undefined, "modal-header");
   const h = n("h2", titulo, "modal-title fs-5"); h.id = "com-modal-titulo";
   const cerrar = n("button", undefined, "btn-close"); cerrar.type = "button"; cerrar.setAttribute("data-bs-dismiss", "modal"); cerrar.setAttribute("aria-label", "Cerrar");
   head.append(h, cerrar);
-  const body = n("div", undefined, "modal-body"), form = n("form"), mensaje = n("div"), pie = n("div", undefined, "modal-footer");
+  const body = n("div", undefined, "modal-body"), form = n("form", undefined, "modal-content ui-modal-desplazable"), mensaje = n("div"), pie = n("div", undefined, "modal-footer");
   mensaje.setAttribute("aria-live", "polite");
   const cancelar = n("button", "Cancelar", "btn btn-secondary"); cancelar.type = "button"; cancelar.setAttribute("data-bs-dismiss", "modal");
   const guardar = n("button", "Guardar", "btn btn-primary"); guardar.type = "submit";
-  pie.append(cancelar, guardar); form.append(body, mensaje, pie); content.append(head, form); dialog.append(content); el.append(dialog); document.body.append(el);
+  pie.append(cancelar, guardar); body.append(mensaje); form.append(head, body, pie); dialog.append(form); el.append(dialog); document.body.append(el);
   const instancia = new bootstrap.Modal(el, { backdrop: "static" });
   const actual = { el, form, body, guardar, instancia, error: mensaje, limpiar: [] }; modal = actual;
-  el.addEventListener("hidden.bs.modal", () => { actual.limpiar.forEach(fn => fn()); instancia.dispose(); el.remove(); if (modal === actual) modal = null; }, { once: true });
+  el.addEventListener("hidden.bs.modal", () => { actual.limpiar.forEach(fn => fn()); instancia.dispose(); el.remove(); if (modal === actual) modal = null; if (origen?.isConnected) origen.focus(); }, { once: true });
   instancia.show(); return actual;
 }
 function guardarFormulario(m, enviar, titulo = "Guardar") {
@@ -390,9 +391,9 @@ async function detalle(v, id) {
   const item = await get(`/${v.recurso}/${id}`), prov = v.recurso === "proveedores", m = abrir(prov ? `Proveedor · ${item.nombre}` : item.numero);
   m.guardar.hidden = true; m.form.addEventListener("submit", e => e.preventDefault());
   if (prov) {
-    informacion(m.body, { Documento: `${item.tipoDocumento} ${item.documento}`, Nombre: item.nombre, Compañía: item.compania, Contacto: item.contacto, Teléfono: item.telefono, Correo: item.email,
-      "Dirección fiscal": item.direccionFiscal, "Dirección de contacto": item.direccionContacto, Estado: etiquetasEstado[item.estado]?.[0], "Productos asociados": item.productos,
-      "Compras recibidas": item.compras.recibidas, "Órdenes pendientes": item.pendientes, "Adquisiciones acumuladas (no pagos)": dinero(item.compras.acumulado), Observaciones: item.observaciones });
+    informacion(m.body, { "RUC / documento histórico": item.documento, "Nombre o razón social": item.nombre, Contacto: item.contacto, Teléfono: item.telefono, Correo: item.email,
+      "Dirección fiscal": item.direccionFiscal, Estado: etiquetasEstado[item.estado]?.[0], "Productos asociados": item.productos,
+      "Compras recibidas": item.compras.recibidas, "Órdenes pendientes": item.pendientes, "Adquisiciones acumuladas (no pagos)": dinero(item.compras.acumulado) });
     if (puede("com:proveedor:gestionar")) m.body.append(boton("Gestionar productos asociados", null, () => {
       m.el.addEventListener("hidden.bs.modal", () => asociaciones(v, id).catch(e => error(e, v.mensaje)), { once: true }); m.instancia.hide();
     }));
@@ -432,30 +433,31 @@ async function detalle(v, id) {
   }
 }
 async function editarProveedor(v, id) {
-  const item = id ? await get(`/proveedores/${id}`) : null, m = abrir(item ? "Editar proveedor" : "Nuevo proveedor"), g = grupo(m.body, "Identificación");
-  const tipo = campo(g, "Tipo de documento", "select", item?.tipoDocumento || "RUC", [["DNI", "DNI"], ["RUC", "RUC"]]);
-  const documento = campo(g, "Número de documento", "text", item?.documento); documento.required = true; documento.inputMode = "numeric"; documento.maxLength = 11;
+  const item = id ? await get(`/proveedores/${id}`) : null, m = abrir(item ? "Editar proveedor" : "Nuevo proveedor", "lg"), g = grupo(m.body, "Identificación fiscal");
+  const documento = campo(g, "RUC", "text", /^[0-9]{11}$/.test(item?.documento || "") ? item.documento : "");
+  documento.required = true; documento.inputMode = "numeric"; documento.maxLength = 11; documento.pattern = "[0-9]{11}";
+  if (item && !/^[0-9]{11}$/.test(item.documento || "")) g.append(n("p", "Registro histórico sin RUC. Introduce el RUC fiscal para actualizarlo; no se eliminarán los datos anteriores.", "small text-muted"));
   const resultado = n("p", "No verificado en esta consulta.", "small text-muted"); resultado.setAttribute("aria-live", "polite");
-  const nombre = campo(g, "Nombres o razón social", "text", item?.nombres || item?.nombre); nombre.required = true; nombre.maxLength = 80;
-  const paterno = campo(g, "Apellido paterno (DNI)", "text", item?.apellidoPaterno); paterno.maxLength = 80;
-  const materno = campo(g, "Apellido materno (DNI)", "text", item?.apellidoMaterno); materno.maxLength = 80;
+  const nombre = campo(g, "Nombre o razón social", "text", item?.nombre); nombre.required = true; nombre.maxLength = 240;
   const direccionFiscal = campo(g, "Dirección fiscal", "text", item?.direccionFiscal); direccionFiscal.maxLength = 150;
   let generacion = 0;
   const invalidar = () => { generacion++; resultado.textContent = "Documento modificado: sin verificación vigente. Puedes completar el registro manualmente."; };
-  documento.addEventListener("input", invalidar); tipo.addEventListener("change", invalidar);
+  documento.addEventListener("input", invalidar);
   const consultar = boton("Consultar", null, async () => {
-    const numero = documento.value.trim(), clase = tipo.value, turno = ++generacion;
-    if (!new RegExp(clase === "DNI" ? "^[0-9]{8}$" : "^[0-9]{11}$").test(numero)) throw new Error("Revisa el formato del documento.");
+    const numero = documento.value.trim(), turno = ++generacion;
+    if (!/^[0-9]{11}$/.test(numero)) throw new Error("El RUC debe contener 11 dígitos.");
     resultado.textContent = "Consultando Factiliza…";
     try {
-      const data = await api("GET", `/api/personas/consultar-${clase.toLowerCase()}/${encodeURIComponent(numero)}`, undefined, { fresco: true });
+      const data = await api("GET", `/api/personas/consultar-ruc/${encodeURIComponent(numero)}`, undefined, { fresco: true });
       if (turno !== generacion || !m.el.isConnected) return;
       if (!data.success || !data.data) throw new Error("Consulta no satisfactoria.");
       const d = data.data;
-      const asignar = (input, valor) => { if (typeof valor === "string" && valor.trim()) input.value = valor.slice(0, input.maxLength); };
-      asignar(nombre, clase === "DNI" ? d.nombres : d.nombre_o_razon_social);
-      if (clase === "DNI") { asignar(paterno, d.apellido_paterno); asignar(materno, d.apellido_materno); }
-      else { paterno.value = ""; materno.value = ""; }
+      const asignar = (input, valor) => {
+        if (typeof valor !== "string" || !valor.trim()) return;
+        if (valor.length > input.maxLength) throw new Error("La respuesta supera el tamaño permitido; completa el dato manualmente.");
+        input.value = valor;
+      };
+      asignar(nombre, d.nombre_o_razon_social);
       asignar(direccionFiscal, d.direccion_completa || d.direccion);
       resultado.textContent = `Consulta satisfactoria para ${numero}.${d.estado ? ` Estado tributario: ${d.estado}.` : ""}${d.condicion ? ` Condición tributaria: ${d.condicion}.` : ""} El estado interno del proveedor es independiente.`;
     } catch (e) {
@@ -464,52 +466,86 @@ async function editarProveedor(v, id) {
     }
   });
   g.append(consultar, resultado);
-  const comercial = grupo(m.body, "Información comercial");
-  const compania = campo(comercial, "Compañía asociada", "text", item?.compania); compania.maxLength = 140;
+  const comercial = grupo(m.body, "Información de contacto");
   const contacto = campo(comercial, "Encargado o representante comercial", "text", item?.contacto); contacto.maxLength = 80;
   const telefono = campo(comercial, "Teléfono", "tel", item?.telefono); telefono.maxLength = 15;
   const email = campo(comercial, "Correo electrónico", "email", item?.email); email.maxLength = 50;
-  const direccionContacto = campo(comercial, "Dirección de contacto", "text", item?.direccionContacto); direccionContacto.maxLength = 150;
-  const observaciones = campo(comercial, "Observaciones", "text", item?.observaciones); observaciones.maxLength = 500;
   guardarFormulario(m, async () => {
-    const body = { tipoDocumento: tipo.value, numeroDocumento: documento.value.trim(), nombre: nombre.value.trim(),
-      apellidoPaterno: tipo.value === "DNI" ? paterno.value.trim() || null : null, apellidoMaterno: tipo.value === "DNI" ? materno.value.trim() || null : null,
-      compania: compania.value.trim() || null, contacto: contacto.value.trim() || null, telefono: telefono.value.trim() || null, email: email.value.trim() || null,
-      direccionFiscal: direccionFiscal.value.trim() || null, direccionContacto: direccionContacto.value.trim() || null, observaciones: observaciones.value.trim() || null,
+    const body = { numeroDocumento: documento.value.trim(), nombre: nombre.value.trim(),
+      contacto: contacto.value.trim() || null, telefono: telefono.value.trim() || null, email: email.value.trim() || null,
+      direccionFiscal: direccionFiscal.value.trim() || null,
       ...(item ? { versionEsperada: item.version } : {}) };
     await api(item ? "PUT" : "POST", `${base}/proveedores${item ? `/${id}` : ""}`, body); await recargar(v);
   }, item ? "Guardar proveedor" : "Registrar proveedor activo");
 }
 async function asociaciones(v, id) {
   const item = await get(`/proveedores/${id}`), m = abrir(`Productos asociados · ${item.nombre}`);
-  const filtros = grupo(m.body, "Seleccionar productos base"), q = campo(filtros, "Buscar producto", "search"), solo = campo(filtros, "Mostrar", "select", "false", [["false", "Todos los activos"], ["true", "Solo asociados"]]);
-  const contador = n("p"), lista = n("div"), pie = n("div", undefined, "com-toolbar"); m.body.append(contador, lista, pie);
-  const cambios = new Map(); let pagina = 0, turno = 0, timer, data;
-  const actualizarContador = () => { contador.textContent = `${Number(item.productos) + [...cambios.values()].reduce((s, x) => s + (x.asociado ? 1 : -1), 0)} productos asociados al guardar`; };
+  const filtros = grupo(m.body, "Buscar productos base"), q = campo(filtros, "Nombre, código comercial o interno", "search"), solo = campo(filtros, "Mostrar", "select", "false", [["false", "Buscar activos"], ["true", "Solo asociados"]]);
+  const lista = n("div"), pie = n("div", undefined, "com-toolbar"), seleccion = grupo(m.body, "Productos seleccionados"), contador = n("p"), elegidos = n("div");
+  // Resultados antes de la selección; esta última no depende de la página ni de la búsqueda.
+  m.body.insertBefore(lista, seleccion); m.body.insertBefore(pie, seleccion); seleccion.append(contador, elegidos);
+  const seleccionados = new Map(), originales = new Set();
+  let pagina = 0, turno = 0, timer, data, cargado = false;
+  function renderSeleccion() {
+    contador.textContent = `${seleccionados.size} productos seleccionados`;
+    elegidos.replaceChildren();
+    seleccionados.forEach(p => {
+      const row = n("div", undefined, "com-linea");
+      row.append(foto(p), n("strong", p.nombre), n("span", p.unidad || "Unidad sin configurar"),
+        boton("Retirar producto", "trash", () => { seleccionados.delete(p.id); renderSeleccion(); renderResultados(); }, "btn-outline-danger"));
+      elegidos.append(row);
+    });
+    if (!seleccionados.size) elegidos.append(n("p", "Sin productos seleccionados.", "small text-muted"));
+  }
+  function renderResultados() {
+    lista.replaceChildren();
+    if (!data) { lista.append(n("p", "Escribe para buscar productos o utiliza Solo asociados.", "small text-muted")); return; }
+    data.items.forEach(p => {
+      const row = n("div", undefined, "com-linea"), agregado = seleccionados.has(p.id);
+      row.append(foto(p), n("strong", p.nombre), n("span", p.categoria), n("span", p.unidad || "Unidad sin configurar"));
+      const agregar = boton(agregado ? "Agregado" : "Agregar", null, () => {
+        if (!seleccionados.has(p.id)) seleccionados.set(p.id, p);
+        renderSeleccion(); renderResultados();
+      }, "btn-outline-primary ms-auto");
+      agregar.disabled = agregado || p.activo === false; row.append(agregar); lista.append(row);
+    });
+    if (!data.items.length) lista.append(n("p", "Sin resultados."));
+  }
   const anterior = boton("Anterior", null, async () => { if (pagina > 0) { pagina--; await cargarProductos(); } });
-  const siguiente = boton("Siguiente", null, async () => { if (pagina + 1 < data.totalPaginas) { pagina++; await cargarProductos(); } }); pie.append(anterior, siguiente);
-  anterior.actualizarEstado = () => { anterior.disabled = pagina === 0; };
+  const siguiente = boton("Siguiente", null, async () => { if (data && pagina + 1 < data.totalPaginas) { pagina++; await cargarProductos(); } }); pie.append(anterior, siguiente);
+  anterior.disabled = siguiente.disabled = true;
+  anterior.actualizarEstado = () => { anterior.disabled = !data || pagina === 0; };
   siguiente.actualizarEstado = () => { siguiente.disabled = !data || pagina + 1 >= data.totalPaginas; };
   async function cargarProductos() {
-    const actual = ++turno; anterior.disabled = siguiente.disabled = true; lista.replaceChildren(skeleton("tabla", { columnas: 5 }));
+    const actual = ++turno; anterior.disabled = siguiente.disabled = true;
+    if (!q.value.trim() && solo.value !== "true") { data = null; renderResultados(); return; }
+    lista.replaceChildren(skeleton("tabla", { columnas: 5 }));
     try {
       const respuesta = await get(`/proveedores/${id}/productos?${new URLSearchParams({ q: q.value, pagina, asociados: solo.value })}`);
-      if (actual !== turno || !m.el.isConnected) return; data = respuesta; lista.replaceChildren();
-      data.items.forEach(p => {
-        const row = n("div", undefined, "com-linea"), check = campo(row, `Asociar ${p.nombre}`, "checkbox");
-        check.className = "form-check-input"; check.checked = cambios.get(p.id)?.asociado ?? p.asociado;
-        check.addEventListener("change", () => { if (check.checked === p.asociado) cambios.delete(p.id); else cambios.set(p.id, { asociado: check.checked }); actualizarContador(); });
-        row.append(foto(p), n("strong", p.nombre), n("span", p.categoria), n("span", p.unidad)); lista.append(row);
-      });
-      if (!data.items.length) lista.append(n("p", "Sin resultados."));
+      if (actual !== turno || !m.el.isConnected) return; data = respuesta; renderResultados();
     } catch (e) { if (actual === turno) error(e, m.error); }
     finally { if (actual === turno) { anterior.disabled = pagina === 0; siguiente.disabled = !data || pagina + 1 >= data.totalPaginas; } }
   }
   q.addEventListener("input", () => { clearTimeout(timer); turno++; timer = setTimeout(() => { pagina = 0; cargarProductos(); }, 300); });
   solo.addEventListener("change", () => { pagina = 0; cargarProductos(); });
-  m.limpiar.push(() => { clearTimeout(timer); turno++; }); actualizarContador(); await cargarProductos();
+  m.limpiar.push(() => { clearTimeout(timer); turno++; });
+  m.guardar.disabled = q.disabled = solo.disabled = true; contador.textContent = "Cargando asociaciones existentes…"; renderResultados();
+  try {
+    // Se recuperan exclusivamente asociaciones existentes, nunca todo el catálogo.
+    let paginaInicial = 0, paginas = 1;
+    while (paginaInicial < paginas && m.el.isConnected) {
+      const asociados = await get(`/proveedores/${id}/productos?asociados=true&pagina=${paginaInicial}`);
+      if (!m.el.isConnected) return;
+      asociados.items.forEach(p => { originales.add(p.id); seleccionados.set(p.id, p); });
+      paginas = asociados.totalPaginas; paginaInicial++;
+    }
+    cargado = true; renderSeleccion(); m.guardar.disabled = false;
+  } catch (e) { error(e, m.error); }
+  finally { q.disabled = solo.disabled = false; }
   guardarFormulario(m, async () => {
-    const agregar = [], retirar = []; cambios.forEach((x, id) => (x.asociado ? agregar : retirar).push(id));
+    if (!cargado) throw new Error("No se cargaron todas las asociaciones; cierra y vuelve a abrir.");
+    const agregar = [...seleccionados.keys()].filter(id => !originales.has(id));
+    const retirar = [...originales].filter(id => !seleccionados.has(id));
     await api("PATCH", `${base}/proveedores/${id}/productos`, { versionEsperada: item.version, agregar, retirar }); await recargar(v);
   }, "Guardar asociaciones");
 }
