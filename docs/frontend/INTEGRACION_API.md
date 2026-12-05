@@ -1,5 +1,11 @@
 # Integración con API
 
+## BOD-INV-09 — cantidades en Inventario, Compras y Ventas
+
+Unidad física fija, sin selector en productos; alta asignada en servidor y cambios ordinarios prohibidos. Cantidades enteras exactas y precios decimales. Compras conserva recepción y asociaciones; Ventas valida entero positivo sin truncar (`Number.isSafeInteger`), usando el mismo cliente HTTP/sesión/CSRF. No se cambian endpoints ni diseño.
+
+Ventas sigue enviando `{idProducto,cantidad,precioUnitario}` por línea (cantidad base). Las presentaciones conservan factor entero positivo/precio independiente en Inventario, pero este contrato no permite seleccionar una versión de pack: su consumo/conversión en Ventas sigue pendiente, sin simulación ni ampliación en INV-09. Detalle funcional vigente en backend `docs/modules/inventario/REGLAS_NEGOCIO.md`, sección INV-09. SQL y validación manual pendientes.
+
 Consolidación BOD-DOC-01-F. Fuentes: informes UI, Seguridad y Caja; consulta puntual de `login/login.js`, `assets/config.js`, proxy y Dockerfile para resolver contradicciones. No define un contrato backend nuevo.
 
 ## Cliente HTTP existente

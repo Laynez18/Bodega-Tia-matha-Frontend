@@ -275,19 +275,19 @@ async function consultar(v, item) {
 // Campos declarativos con whitelist: nunca reenviar la proyección del listado.
 const campo = (key, label, tipo = "text", extra = {}) => ({ key, label, tipo, ...extra });
 const ref = (key, label, recurso, required = false) => campo(key, label, "number", { recurso, required, min: 1, step: 1 });
-const decimal = (key, label, step = "0.001", required = false, max = "999999999.999") => campo(key, label, "number", { step, min: 0, max, required });
+const decimal = (key, label, step = "1", required = false, max = "999999999") => campo(key, label, "number", { step, min: 0, max, required });
 const nombre = max => campo("nombre", "Nombre", "text", { required: true, maxLength: max });
 function camposProducto(item) {
   const campos = [nombre(50), campo("descripcion", "Descripción", "text", { maxLength: 100 }),
     ref("idCategoria", "Categoría", "categorias", true), ref("idSubcategoria", "Subcategoría", "subcategorias"),
-    ref("idMarca", "Marca (opcional)", "marcas"), ref("idUnidadBase", "Unidad base", "unidades", !item),
+    ref("idMarca", "Marca (opcional)", "marcas"),
     campo("codigoComercial", "Código de barras del fabricante (opcional)", "text", { maxLength: 30 }),
-    decimal("stockMinimo", "Stock mínimo", "0.001", true),
+    decimal("stockMinimo", "Stock mínimo (unidades)", "1", true),
     campo("controlVencimiento", "Control de vencimiento", "checkbox")];
   if(puede("inv:precio:modificar")) campos.push(decimal("precioVentaFinal","Precio de venta con IGV incluido","0.01",false,"99999999.99"));
   if(puede("inv:inicial:registrar")) campos.push(decimal("costoUnitario","Precio de compra / costo unitario","0.01",false,"99999999.99"));
   if (!item) {
-    if (puede("inv:inicial:registrar")) campos.push(decimal("cantidadBase","Stock inicial","0.001",false));
+    if (puede("inv:inicial:registrar")) campos.push(decimal("cantidadBase","Stock inicial (unidades)","1",false));
   }
   return campos;
 }
@@ -300,8 +300,8 @@ function camposCatalogo(r, item) {
   return campos;
 }
 function presentacionCampos() {
-  return [ref("idProducto", "Producto", "productos", true), ref("idUnidadMedida", "Unidad de medida", "unidades", true), nombre(80),
-    { ...decimal("factor", "Contenido de la presentación", "0.001", true), min: "0.001" },
+  return [ref("idProducto", "Producto", "productos", true), nombre(80),
+    { ...decimal("factor", "Contenido de la presentación (unidades físicas)", "1", true), min: "1" },
     ...(puede("inv:precio:modificar") ? [decimal("precioVentaFinal", "Precio de venta (IGV incluido)", "0.01", false, "99999999.99")] : []),
     campo("compra", "Uso en compra", "checkbox"), campo("venta", "Uso en venta", "checkbox")];
 }
@@ -343,22 +343,10 @@ function formulario(titulo, campos, valores, enviar) {
       input.addEventListener("keydown",e=>{if(e.key==="Enter")e.preventDefault();});
     }
   });
-  if (inputs.has("idUnidadBase")) {
-    const unidad = inputs.get("idUnidadBase"), ayuda = n("p", "", "small text-muted");
-    (grupos.get("Clasificación") || grid).append(ayuda); unidad.datoSeleccionado = valores.unidadBase || null;
-    const actualizarUnidad = () => {
-      const dato = unidad.datoSeleccionado;
-      const sufijo = dato ? ` (${dato.abreviatura || dato.nombre})` : "";
-      [["stockMinimo", "Stock mínimo"], ["cantidadBase", "Stock inicial"]].forEach(([key, label]) => {
-        const input = inputs.get(key); if (!input) return;
-        input.parentElement.firstChild.textContent = label + sufijo;
-        input.step = dato?.pasoCantidad || "any";
-      });
-      ayuda.textContent = dato ? `Unidad base: ${dato.nombre}. Paso: ${dato.pasoCantidad ?? "sin configurar"}. No puede cambiarse con existencias o historia.` :
-        "Selecciona explícitamente una unidad. Los productos históricos con saldos o documentos requieren revisión antes de asignarla.";
-    };
-    unidad.addEventListener("change", actualizarUnidad); actualizarUnidad();
-  }
+  if(valores._producto) (grupos.get("Clasificación") || grid).append(n("p",
+    valores.unidadBaseValida===false ?
+      `Unidad objetivo: Unidad · factor 1 · paso 1. Configuración actual: ${valores.unidadBase?.nombre || "sin base válida"}; regularización manual pendiente.` :
+      "Unidad base: Unidad · factor 1 · cantidades enteras. kg, g, L y ml describen el contenido, no las existencias.", "small text-muted"));
   if(valores._producto) {
     const foto=editorImagen(form,valores.imagen,error);
     form.append(foto);
@@ -453,7 +441,6 @@ async function editar(v, fila) {
   if(r==="productos")valores._producto=true;
   if (r === "productos" && item) {
     valores.stockMinimo = item.minimo;
-    valores.idUnidadBase = item.unidadBase?.id ?? null;
     valores.precioVentaFinal=item.precioVentaFinal??item.precioVentaLegacy;
     valores.costoUnitario=fila.ultimoCostoBase??null;
   }
@@ -463,7 +450,6 @@ async function editar(v, fila) {
     if (r === "productos") {
       if (item) {
         body.versionEsperada = item.version;
-        if(body.idUnidadBase==null || Number(body.idUnidadBase)===Number(item.unidadBase?.id)) delete body.idUnidadBase;
         if(body.precioVentaFinal==null || String(body.precioVentaFinal)===String(valores.precioVentaFinal))delete body.precioVentaFinal;
         if(body.costoUnitario==null || String(body.costoUnitario)===String(valores.costoUnitario))delete body.costoUnitario;
       }
@@ -505,7 +491,7 @@ async function cambiarEstado(v, fila) {
 function ajusteProducto(v,item) {
   const form=formulario(`Ajustar existencias · ${item.nombre}`,[
     campo("signo","Movimiento","select",{opciones:[["+","Entrada"],["-","Salida"]]}),
-    {...decimal("cantidadBase",`Cantidad (${item.abreviaturaUnidad || item.unidad || "unidad sin configurar"})`,item.pasoCantidad || "any",true),min:item.pasoCantidad || "0.001"},
+    {...decimal("cantidadBase","Cantidad (unidades)","1",true),min:"1"},
     campo("motivo","Motivo del ajuste","text",{required:true,maxLength:200})
   ],{},async(body,uuid)=>{
     await api("POST",`${base}/productos/${encodeURIComponent(item.id)}/ajustes`,
@@ -589,7 +575,7 @@ function ajuste(v) {
   const form = formulario("Ajuste con motivo · solo almacén operativo configurado", [
     ref("idProducto", "Producto (sin lotes; almacén resuelto por el servidor)", "productos", true),
     campo("signo", "Movimiento", "select", { opciones: [["+", "Entrada"], ["-", "Salida"]] }),
-    { ...decimal("cantidadBase", "Cantidad del movimiento", "any", true), min: "0.000001" },
+    { ...decimal("cantidadBase", "Cantidad del movimiento (unidades)", "1", true), min: "1" },
     campo("motivo", "Motivo obligatorio", "text", { required: true, maxLength: 200 }),
   ], {}, async (body, uuid) => {
     // El comando usa almacén operativo configurado; no acepta almacén del cliente.

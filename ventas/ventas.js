@@ -298,9 +298,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnAgregar) {
     btnAgregar.addEventListener("click", () => {
       const idProd = inputProductoId ? inputProductoId.value : null;
-      const cantidad = inputCantidad ? parseInt(inputCantidad.value) : 0;
-      if (!idProd || !cantidad || cantidad <= 0) {
-        mostrarAlerta(alertaVenta, "Seleccione producto y cantidad válida.");
+      const cantidad = inputCantidad ? Number(inputCantidad.value) : 0;
+      if (!idProd || !Number.isSafeInteger(cantidad) || cantidad <= 0) {
+        mostrarAlerta(alertaVenta, "Seleccione producto y una cantidad entera de unidades.");
         return;
       }
       const producto = productos.find(p => String(p.id) === String(idProd));

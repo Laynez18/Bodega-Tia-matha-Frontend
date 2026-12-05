@@ -42,3 +42,6 @@ Revisar dependencias instaladas de Inventario/Seguridad/Caja; aplicar manualment
 8. Adjuntar/sustituir/consultar comprobante e histórico después de recibir sin tocar importes/stock; sin sesión/permiso no hay bytes ni URL permanente. Confirmar almacenamiento Cloudinary **authenticated**, no público.
 
 No se ejecutaron navegador, DDL ni PostgreSQL/Cloudinary/Factiliza reales. Sintaxis JS y regresiones críticas backend con dobles se registran en estado. FEFO/consumo de lotes y descuento por pack en Ventas, así como corte/motor, siguen pendientes fuera de esta intervención.
+# BOD-INV-09 — complemento de cantidades · 05/12/2026
+
+Cantidades de orden/recepción/reparto por lotes enteras, mínimo/paso 1. Suma de repartos exacta, sin tolerancia fraccionaria ni redondeo. Mantiene asociaciones, recepción completa, clientes HTTP y diseño. Backend revalida Unidad/factor 1/paso 1 y cantidades; los documentos anteriores no se alteran. SQL INV-09 preparado en backend, no ejecutado; validación integrada manual pendiente.

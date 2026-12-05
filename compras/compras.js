@@ -299,10 +299,10 @@ async function editarOrden(v, id) {
   const productos = grupo(m.body, "Productos de la orden"), selector = campo(productos, "Buscar producto base", "hidden");
   let elegido, detalles = (item?.detalles || []).map(d => ({ ...d, id: d.idProducto }));
   m.limpiar.push(autocomplete(selector.parentElement, selector, q => `/productos?${q}&idProveedor=${encodeURIComponent(proveedor.value)}`, m.error, p => {
-    elegido = p; if (p) { costo.value = p.costo ?? ""; cantidad.step = p.paso || "0.001"; cantidad.value = p.paso || 1; }
+    elegido = p; if (p) { costo.value = p.costo ?? ""; cantidad.step = "1"; cantidad.value = 1; }
   }));
   productos.append(n("p", "Se muestran primero los productos asociados al proveedor; también puedes seleccionar otros activos. Costos de adquisición finales, sin recargo automático de IGV.", "small text-muted"));
-  const cantidad = campo(productos, "Cantidad", "number", 1); cantidad.min = "0.001"; cantidad.step = "0.001";
+  const cantidad = campo(productos, "Cantidad (unidades)", "number", 1); cantidad.min = "1"; cantidad.step = "1";
   const costo = campo(productos, "Costo unitario de adquisición", "number"); costo.min = 0; costo.step = "0.01"; costo.max = "99999999.99";
   const lista = n("div"); productos.append(boton("Agregar producto", null, () => {
     if (!elegido || !cantidad.reportValidity() || !costo.reportValidity() || !cantidad.value || costo.value === "") throw new Error("Selecciona producto, cantidad y costo válidos.");
@@ -314,7 +314,7 @@ async function editarOrden(v, id) {
     lista.replaceChildren();
     detalles.forEach(d => {
       const row = n("div", undefined, "com-linea"); row.append(foto(d), n("strong", d.nombre), n("span", d.unidad));
-      const q = campo(row, "Cantidad", "number", d.cantidad); q.min = d.paso || "0.001"; q.step = d.paso || "0.001"; q.required = true;
+      const q = campo(row, "Cantidad (unidades)", "number", d.cantidad); q.min = "1"; q.step = "1"; q.required = true;
       const c = campo(row, "Costo unitario", "number", d.costoUnitario); c.min = 0; c.max = "99999999.99"; c.step = "0.01"; c.required = true;
       const sub = n("span", dinero(d.cantidad * d.costoUnitario));
       const actualizar = () => { d.cantidad = Number(q.value); d.costoUnitario = Number(c.value); sub.textContent = dinero(d.cantidad * d.costoUnitario); resumenOrden(); };
@@ -347,7 +347,7 @@ async function recibir(v, id) {
     const grupoLotes = grupo(m.body, `Lotes y vencimientos · ${d.nombre}`), lista = n("div"), registros = []; partidas.set(d.idProducto, registros);
     function agregar() {
       const row = n("div", undefined, "com-linea"), cantidad = campo(row, "Cantidad", "number", registros.length ? "" : d.cantidad);
-      cantidad.required = true; cantidad.min = d.paso || "0.001"; cantidad.step = d.paso || "0.001";
+      cantidad.required = true; cantidad.min = "1"; cantidad.step = "1";
       const vencimiento = campo(row, "Vencimiento", "date"); vencimiento.required = true; vencimiento.min = fecha.value;
       const fabricante = campo(row, "Lote del fabricante (opcional)"); fabricante.maxLength = 30;
       const registro = { cantidad, vencimiento, fabricante }; registros.push(registro);
@@ -361,7 +361,8 @@ async function recibir(v, id) {
     const lotes = [];
     partidas.forEach((registros, producto) => {
       const d = item.detalles.find(d => d.idProducto === producto);
-      if (Math.abs(registros.reduce((s, r) => s + Number(r.cantidad.value), 0) - Number(d.cantidad)) > 0.000001) throw new Error(`Revisa la suma de lotes de ${d.nombre}.`);
+      if (registros.some(r => !Number.isSafeInteger(Number(r.cantidad.value))) ||
+          registros.reduce((s, r) => s + Number(r.cantidad.value), 0) !== Number(d.cantidad)) throw new Error(`Revisa las cantidades enteras y la suma de lotes de ${d.nombre}.`);
       registros.forEach(r => lotes.push({ idProducto: producto, cantidad: Number(r.cantidad.value), vencimiento: r.vencimiento.value, fabricante: r.fabricante.value.trim() || null }));
     });
     const body = { versionEsperada: item.version, idAlmacen: Number(almacen.value), fechaRecepcion: fecha.value, conforme: conforme.checked, lotes, documento: await documento?.() };

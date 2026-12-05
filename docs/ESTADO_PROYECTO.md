@@ -1,5 +1,12 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-INV-09 — Unidad física fija · 05/12/2026
+
+- **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Inventario retira selector de unidad en registro/edición y muestra Unidad/factor 1/paso 1 fijo; cantidades/ajustes/contenido enteros. Clasificación restante, diseño, precios independientes y funcionalidades previas conservados; backend asigna Unidad, sin envío de selección.
+- Compras: orden/recepción/repartos de lotes paso 1 y suma exacta; sin cambios a asociaciones ni flujo de recepción. Ventas: validación entero positivo sin `parseInt`/truncamiento, atributo `step=1`; contrato sigue por producto base, conversión de packs no disponible en ese contrato (pendiente preexistente).
+- `node --check` correcto en `inventario/inventario.js`, `compras/compras.js`, `ventas/ventas.js`, y ambos `git diff --check` correctos. Backend: **82** pruebas dirigidas correctas sin datasource (detalle en su estado); SQL manual INV-09 preparado/no ejecutado y sin cambios JPA/tipos NUMERIC. No equivale a validación PostgreSQL/HTTP o visual.
+- Requiere aprobación y ejecución manual de backend `docs/database/BOD_INV_09_unidad_base.sql`, que bloquea inconsistencias antes de regularizar, y despliegue coordinado autorizado. Conflictos reales/IDs desconocidos; aceptación manual pendiente. Sin motor V2, servicios, pruebas UI automáticas, commits/push/despliegue ni modificaciones Caja/Créditos/Seguridad/Cloudinary/Factiliza.
+
 ## BOD-COM-02 — RUC, scroll, asociaciones y unidad base · 05/12/2026
 
 - **IMPLEMENTADO / EN VALIDACIÓN**, Git inicial limpio. Proveedor solo RUC: dos grupos compactos fiscal/contacto, Consultar RUC explícito/manual ante fallo, razón fiscal/dirección reales, sin campos personales/compañía/dirección de contacto/observaciones/segundo nombre. Listado/detalle/búsqueda/DTO alineados; registros y columnas históricos no eliminados.

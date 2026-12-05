@@ -1,6 +1,13 @@
 # Integración observada y pendiente — Inventario
 
-## Complemento BOD-COM-02 — Unidad base en Clasificación
+## BOD-INV-09 — Unidad fija (vigente, sustituye COM-02)
+
+- Clasificación conserva Categoría/Subcategoría/Marca y muestra Unidad/factor 1/paso 1 como información fija; sin selector ni `idUnidadBase` en alta/edición. Backend asigna la Unidad existente; no corregir históricos desde UI.
+- Stock mínimo/inicial, ajustes y contenido de presentaciones usan paso 1, sin redondear. Presentación nueva omite unidad; backend reutiliza Unidad y conserva el ancla en versiones posteriores. Precio independiente/IGV incluido y diseño actual intactos.
+- Compras: cantidades base y lotes enteros, conservando asociaciones/recepción. Ventas: `Number` + `Number.isSafeInteger`, sin `parseInt` que truncaba fracciones. Cantidades monetarias siguen decimales.
+- Requiere regularización manual backend `docs/database/BOD_INV_09_unidad_base.sql`, preparada/no ejecutada. Históricos incompatibles bloquean con causa/ID, no se convierten. UI/HTTP/Railway pendientes; sin activación V2.
+
+## Antecedente BOD-COM-02 — Unidad base en Clasificación (sustituido por INV-09)
 
 Alta y edición muestran Categoría, Subcategoría, Marca y Unidad base. La edición precarga `unidadBase.id/nombre/abreviatura/pasoCantidad`; no calcula unidades ni pasos desde el nombre. Catálogo real `/unidades/habituales`, activo/con paso y sin filtro hardcodeado de cinco nombres, deduplicado por backend; búsqueda por nombre/abreviatura. Solo existen en el selector unidades realmente configuradas.
 
