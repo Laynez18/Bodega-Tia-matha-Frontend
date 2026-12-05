@@ -21,7 +21,7 @@ const estados = [["ACTIVO", "Activos"], ["INACTIVO", "Inactivos"], ["TODOS", "To
 const booleanos = [["", "Todos"], ["true", "Sí"], ["false", "No"]];
 const recursos = {
   productos: { titulo: "Productos", permiso: "inv:producto:crear", orden: ["nombre", "codigoInterno", "fisico", "disponible", "precioVentaFinal"],
-    columnas: [["codigoInterno", "Código interno"], ["codigoComercial", "Código comercial"], ["nombre", "Producto"], ["categoria", "Categoría"], ["subcategoria", "Subcategoría"], ["marca", "Marca"], ["familia", "Familia"], ["ultimoCostoBase", "Costo", dinero], ["precioVentaFinal", "Precio final", dinero], ["fisico", "Físico / legado"], ["disponible", "Disponible"], ["origenExistencias", "Origen"], ["ventaHabilitada", "Venta habilitada"], ["estado", "Estado", estado]] },
+    columnas: [["codigoInterno", "Código interno"], ["codigoComercial", "Código comercial"], ["nombre", "Producto"], ["categoria", "Categoría"], ["subcategoria", "Subcategoría"], ["marca", "Marca"], ["familia", "Familia"], ["ultimoCostoBase", "Costo / compra legacy", dinero], ["origenCosto", "Origen costo"], ["precioVentaFinal", "Precio final", dinero], ["precioVentaLegacy", "Precio comercial legado", dinero], ["fisico", "Físico / legado"], ["disponible", "Disponible"], ["origenExistencias", "Origen"], ["ventaHabilitada", "Venta habilitada V2"], ["estado", "Estado", estado]] },
   categorias: { titulo: "Categorías", permiso: "inv:clasificacion:gestionar" },
   subcategorias: { titulo: "Subcategorías", permiso: "inv:clasificacion:gestionar" },
   familias: { titulo: "Familias de variantes", permiso: "inv:clasificacion:gestionar" },
@@ -41,7 +41,7 @@ function columnas(r) {
     ...(["familias", "categorias", "marcas"].includes(r) ? [["descripcion", "Descripción"]] : []),
     ...(r === "unidades" ? [["abreviatura", "Abreviatura"], ["pasoCantidad", "Paso de cantidad"]] : []),
     ["estado", "Estado", estado],
-  ]).filter(([campo]) => !["ultimoCostoBase", "costoRealBase"].includes(campo) || puede("inv:costo:ver"));
+  ]).filter(([campo]) => !["ultimoCostoBase", "costoRealBase", "origenCosto"].includes(campo) || puede("inv:costo:ver"));
 }
 function boton(titulo, accion, disabled = false) {
   const b = n("button", titulo, "btn btn-outline-primary btn-sm");
@@ -109,7 +109,7 @@ function crearVista(clave, recurso, variantes) {
   [v.anterior, v.siguiente].forEach(b => { b.dataset.gestionado = "si"; });
   pie.append(v.resumen, v.anterior, v.siguiente, v.exportar);
   cuerpo.append(v.toolbar,
-    n("p", "V2 requiere expansiones 01/02/03. Productos, precios y ajustes requieren además corte válido y motor activo. Sin activación ni escrituras legacy desde esta pantalla.", "inv-note small"),
+    n("p", "Catálogo operativo sin activar el motor. Alta con stock cero, edición, clasificación, precios y estados no mueven existencias. Inicial y ajustes requieren motor autorizado.", "inv-note small"),
     v.controles, v.mensaje, v.contadores, scroll, pie);
   if (clave === "stock") cuerpo.append(n("p", "Precio final V2 incluye IGV; no modifica todavía p_venta ni el cálculo comercial legacy. Sin precio, el alta no queda habilitada para venta. Multimedia e historial de movimientos pendientes.", "small text-muted mt-2"));
   if (clave === "unidades") cuerpo.append(n("p", "Las versiones conservan factores históricos. Administrar presentaciones no habilita todavía conversiones o fracciones nuevas en Compras/Ventas.", "small text-muted mt-2"));
@@ -126,7 +126,7 @@ function configurar(v) {
   filtro(v, "estado", "Estado", estados, "ACTIVO");
   if (r === "productos") {
     [["idCategoria", "Categoría ID"], ["idSubcategoria", "Subcategoría ID"], ["idMarca", "Marca ID"], ["idFamilia", "Familia ID"], ["idAlmacen", "Almacén ID (solo tras corte)"]].forEach(([k, t]) => filtro(v, k, t));
-    filtro(v, "existencias", "Existencias (solo tras corte)", [["", "Todas"], ["SIN_STOCK", "Sin stock"], ["CON_STOCK", "Con stock"], ["SIN_DISPONIBLE", "Sin disponible"]]);
+    filtro(v, "existencias", "Stock (global antes del corte)", [["", "Todas"], ["SIN_STOCK", "Sin stock"], ["CON_STOCK", "Con stock"], ["SIN_DISPONIBLE", "Sin disponible (solo motor)"]]);
     filtro(v, "controlVencimiento", "Control de vencimiento", booleanos);
     filtro(v, "alertaVencimientoDias", "Alerta vencimiento", [["", "Todas"], ["7", "7 días"], ["30", "30 días"]]);
   }
@@ -142,7 +142,7 @@ function configurar(v) {
     filtro(v, "estadoVencimiento", "Vencimiento", [["", "Todos"], ...["VENCIDO", "VIGENTE", "PROXIMO_7", "PROXIMO_30"].map(x => [x, x])]);
     ["desde", "hasta"].forEach(k => { filtro(v, k, k === "desde" ? "Vence desde" : "Vence hasta"); v.filtros.get(k).type = "date"; });
   }
-  if (["productos", "lotes"].includes(r) && puede("inv:costo:ver")) filtro(v, "incluir", "Costos", [["", "No solicitar"], ["costos", "Incluir costos autorizados"]]);
+  if (["productos", "lotes"].includes(r) && puede("inv:costo:ver")) filtro(v, "incluir", "Costos", [["", "No solicitar"], ["costos", "Incluir costos autorizados"]], "costos");
   filtro(v, "orden", "Orden", (config.orden || ["nombre"]).flatMap(k => [[`${k},asc`, `${k} ↑`], [`${k},desc`, `${k} ↓`]]), `${(config.orden || ["nombre"])[0]},asc`);
   v.controles.append(boton("Aplicar búsqueda / filtros", async () => { v.pagina = 0; await cargar(v); }));
   v.controles.querySelectorAll("input").forEach(el => el.addEventListener("keydown", e => {
@@ -269,12 +269,12 @@ function camposProducto(item) {
   }
   return campos;
 }
-function camposCatalogo(r) {
+function camposCatalogo(r, item) {
   const max = { familias: 100, categorias: 50, subcategorias: 50, marcas: 50, unidades: 30 }[r];
   const campos = [nombre(max)];
   if (["familias", "categorias", "marcas"].includes(r)) campos.push(campo("descripcion", "Descripción", "text", { maxLength: r === "familias" ? 200 : 100 }));
   if (r === "subcategorias") campos.push(ref("idCategoria", "Categoría", "categorias", true));
-  if (r === "unidades") campos.push(campo("abreviatura", "Abreviatura", "text", { maxLength: 10 }), { ...decimal("pasoCantidad", "Paso de cantidad", "0.001", true), min: "0.001" });
+  if (r === "unidades") campos.push(campo("abreviatura", "Abreviatura", "text", { maxLength: 10 }), { ...decimal("pasoCantidad", "Paso de cantidad (no cambiar si está referenciada)", "0.001", !item), min: "0.001" });
   campos.push(campo("estado", "Estado", "select", { opciones: estados.slice(0, 2) }));
   return campos;
 }
@@ -371,7 +371,7 @@ async function editar(v, fila) {
   const item = fila ? await detalleRemoto(r, fila) : null;
   const valores = { ...item };
   if (r === "productos" && item) { valores.stockMinimo = item.minimo; valores.stockMaximo = item.maximo; }
-  const campos = r === "productos" ? camposProducto(item) : r === "presentaciones" ? presentacionCampos() : camposCatalogo(r);
+  const campos = r === "productos" ? camposProducto(item) : r === "presentaciones" ? presentacionCampos() : camposCatalogo(r, item);
   if (r === "presentaciones" && item) campos.forEach(c => { if (["idProducto", "idUnidadMedida"].includes(c.key)) c.disabled = true; });
   const form = formulario(`${item ? r === "presentaciones" ? "Nueva versión" : "Editar" : "Registrar"} · ${recursos[r].titulo}`, campos, valores, async (body, uuid) => {
     if (r === "productos") {

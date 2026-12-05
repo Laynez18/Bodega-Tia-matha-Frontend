@@ -1,5 +1,9 @@
 # Integración observada y pendiente — Inventario
 
+## BOD-INV-06 · contrato operativo actualizado
+
+Alta con stock cero, edición comercial, estado y precio V2 funcionan sin activar motor tras instalar el SQL consolidado `docs/database/BOD_INV_06_catalogo_operativo.sql` del backend. No se usa escritura legacy alternativa. Stock inicial/ajustes conservan 409 sin corte. Contadores/paginación real de 20 existentes; CON_STOCK/SIN_STOCK y orden físico ahora sobre stock global antes del corte. `precioVentaLegacy` se muestra separado del final; costo autorizado opt-in predeterminado, con `origenCosto` explícito si procede de p_compra. Edición histórica no exige regularizar unidad para metadatos; nuevas altas requieren unidad con paso configurado. Las referencias inferiores a motor obligatorio para todas las mutaciones son históricas. Validación funcional en Railway pendiente; sin cambio visual/Seguridad, SQL ejecutado o despliegue.
+
 ## Integración vigente BOD-INV-04-F — 04/12/2026
 
 **IMPLEMENTADA en frontend, EN VALIDACIÓN integrada/manual.** Este apartado sustituye las descripciones de integración heredada inferiores, conservadas como antecedentes. No hay certificación HTTP, SQL ni despliegue.

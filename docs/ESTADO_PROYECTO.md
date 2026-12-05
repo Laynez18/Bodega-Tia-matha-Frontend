@@ -1,5 +1,14 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-INV-06 — puesta en funcionamiento · 04/12/2026
+
+- Conservadas seis vistas/UI-08; backend elimina corte obligatorio para alta sin stock, edición, precio y estado. Inicial/ajustes/almacén conciliado/disponible siguen condicionados al motor.
+- Productos muestra precio final separado de precio comercial legado; costos autorizados se solicitan por defecto y señalan origen (último costo V2 o p_compra legacy). Indicadores/contadores/páginas de 20 siguen viniendo del servidor, no de filas locales.
+- CON_STOCK/SIN_STOCK y orden físico operativos sobre stock global legacy. Metadatos históricos editables sin exigir unidad base regularizada; en Unidades se conserva paso desconocido sin inventarlo. Para altas crear/seleccionar unidad activa con paso explícito.
+- Archivo funcional frontend: `inventario/inventario.js`; sin rediseño ni cambios en Seguridad u otros módulos. Sintaxis JS correcta. Backend comprobado con clases dirigidas, sin DB/API/navegador real; checklist funcional a cargo del usuario.
+- SQL exacto en backend `docs/database/BOD_INV_06_catalogo_operativo.sql`: copiar entero al editor Railway y aplicar antes del backend actualizado; no ejecutado por el agente. Desplegar backend/frontend por separado, reiniciar estáticos, logout/login y probar altas/edición/baja sin saldo/filtros/catálogos/precios/costos.
+- Sin commits, push, despliegue o motor activado. Precio V2 no cambia cálculo comercial legacy; FEFO/lotes operativos e inicial siguen pendientes.
+
 ## BOD-SEG-04 — implementación vigente · 04/12/2026
 
 - **Continuación 18:52 -05:00:** revisados únicamente cambios Git, conservando implementación anterior. `seguridad/permisos.js` impide mutaciones simultáneas de privilegio y bloquea también los botones de revocación, sin cambiar el diseño ni conceder permisos.
