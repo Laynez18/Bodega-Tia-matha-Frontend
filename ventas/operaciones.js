@@ -83,7 +83,7 @@ function buscador(p,etiqueta,ruta,elegir,m) {
       if(pagina+1<datos.totalPaginas)pag.append(boton("Siguiente",()=>{pagina++;return cargar();}));
     }catch(e){if(turno===secuencia)error(e,m.error);}
   }
-  entrada.addEventListener("input",()=>{clearTimeout(timer);secuencia++;pagina=0;timer=setTimeout(cargar,300);});
+  entrada.addEventListener("input",()=>{entrada.cancelarBusqueda();pagina=0;timer=setTimeout(cargar,300);});
   entrada.cancelarBusqueda=()=>{clearTimeout(timer);secuencia++;lista.replaceChildren();pag.replaceChildren();};
   m.limpiar.push(()=>{clearTimeout(timer);secuencia++;});
   return entrada;
@@ -249,10 +249,32 @@ async function nuevaVenta() {
   });
   dni.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();asegurarCliente().catch(e=>error(e,m.error));}});
   const seleccion=n("p","Selecciona un resultado de la búsqueda para agregarlo.","small text-muted");
+  let revisionProducto=0;
   const entrada=buscador(pasos[1],"Buscar producto por nombre o código de barras","/productos",f=>{
-    producto=f;seleccion.textContent=f.nombre;agregar.disabled=false;
+    revisionProducto++;producto=f;sincronizarProducto();
   },m);
-  const agregar=boton("Agregar producto",()=>encolar(()=>agregarProducto(producto)),"btn-primary");agregar.disabled=true;
+  const agregar=n("button","Agregar producto","btn btn-sm btn-primary");agregar.type="button";agregar.disabled=true;
+  function sincronizarProducto() {
+    seleccion.textContent=producto?producto.nombre:"Selecciona un resultado de la búsqueda para agregarlo.";
+    agregar.disabled=!producto||agregar.classList.contains("btn-cargando");
+  }
+  function limpiarProducto() {
+    revisionProducto++;entrada.cancelarBusqueda();entrada.value="";producto=null;sincronizarProducto();
+  }
+  function terminarProducto(turno) {
+    if(cerrado||turno!==revisionProducto)return;
+    limpiarProducto();entrada.focus();
+  }
+  entrada.addEventListener("input",()=>{revisionProducto++;producto=null;sincronizarProducto();});
+  agregar.addEventListener("click",async()=>{
+    const elegido=producto,turno=revisionProducto;
+    try {
+      await conBotonCargando(agregar,()=>encolar(async()=>{
+        await agregarProducto(elegido);terminarProducto(turno);
+      }));
+    }catch(e){error(e,m.error);}
+    finally{sincronizarProducto();}
+  });
   const escaneo=n("div",null,"form-check mb-3"),modo=n("input",null,"form-check-input");modo.type="checkbox";modo.id="ven-modo-escaneo";modo.checked=true;
   const etiqueta=n("label","Modo escaneo habilitado · lector USB por teclado, termina con Enter en el buscador.","form-check-label");etiqueta.htmlFor=modo.id;
   escaneo.append(modo,etiqueta);modo.addEventListener("change",()=>{etiqueta.textContent=modo.checked?"Modo escaneo habilitado · Enter en el buscador agrega el código exacto.":"Modo escaneo deshabilitado · búsqueda manual disponible.";});
@@ -260,12 +282,15 @@ async function nuevaVenta() {
   entrada.addEventListener("keydown",e=>{
     if(e.key!=="Enter"||!modo.checked||etapa!==1||e.isComposing||e.repeat)return;
     e.preventDefault();const codigo=entrada.value.trim();if(!codigo)return;
-    entrada.cancelarBusqueda();entrada.value="";producto=null;agregar.disabled=true;
+    limpiarProducto();entrada.focus();const turno=revisionProducto;
     encolar(async()=>{
       const r=await get(`/productos/codigo?${new URLSearchParams({codigo})}`);
       if(!r.encontrado){toast("Código no encontrado.",{tipo:"advertencia",duracion:2500});return;}
       await agregarProducto(r.producto);
-    }).catch(e=>error(e,m.error));
+      terminarProducto(turno);
+    }).catch(e=>error(e,m.error)).finally(()=>{
+      if(!cerrado&&turno===revisionProducto){sincronizarProducto();entrada.focus();}
+    });
   });
   const lista=n("div"),total=n("p",null,"ven-total");pasos[1].append(lista,total);
   function encolar(accion) {
@@ -335,9 +360,12 @@ async function nuevaVenta() {
   const recibido=campo(efectivo,"Efectivo recibido (S/)","number");recibido.min="0";recibido.step="0.01";recibido.max="9999999999.99";
   const cambio=n("p");efectivo.append(cambio);
   if(cfg.qrYape && /^https:\/\/res\.cloudinary\.com\//.test(cfg.qrYape)) {
-    const img=n("img",null,"img-fluid d-block mb-3");img.src=cfg.qrYape;img.alt="QR Yape propio de la bodega";img.width=240;digital.append(img);
+    const img=n("img",null,"img-fluid d-block mx-auto mb-4");img.src=cfg.qrYape;img.alt="QR Yape propio de la bodega";img.width=320;digital.append(img);
   }else digital.append(n("p","QR propio pendiente de configurar. Yape no está disponible.","text-warning"));
-  const confirmado=campo(digital,"Confirmo que verifiqué el abono Yape en la cuenta de la bodega","checkbox");confirmado.checked=false;
+  const confirmacion=n("div",null,"d-flex justify-content-center mb-3"),check=n("div",null,"form-check");
+  const confirmado=n("input",null,"form-check-input");confirmado.type="checkbox";confirmado.id="ven-yape-confirmado";confirmado.checked=false;
+  const etiquetaConfirmado=n("label","Confirmo que he verificado la recepción del pago en Yape","form-check-label");etiquetaConfirmado.htmlFor=confirmado.id;
+  check.append(confirmado,etiquetaConfirmado);confirmacion.append(check);digital.append(confirmacion);
   pasos[2].append(resumen,efectivo,digital,credito);
   let revision=0,creditoDisponible=false;
   async function actualizarCobro() {

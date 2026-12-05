@@ -1,5 +1,17 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-COR-03 — presentación del pago Yape · 05/12/2026
+
+- **IMPLEMENTADO / pendiente de validación manual.** QR dinámico centrado, ancho 320 px y proporción/adaptabilidad mediante Bootstrap `img-fluid`, con separación del control.
+- Confirmación como checkbox Bootstrap convencional y conjunto centrado, etiqueta explícita y desmarcado inicial. Variable `confirmado` y bloqueo existente de venta Yape sin confirmación conservados; sin cambios backend/configuración/reglas.
+- Usuario confirma QR registrado y visible; no se realizaron pruebas, compilaciones ni comprobaciones automatizadas, commits/push/despliegue.
+
+## BOD-COR-02 — búsqueda y escaneo en Ventas · 05/12/2026
+
+- **IMPLEMENTADO / pendiente de validación manual.** Cambiar texto invalida inmediatamente selección, indicador, botón y resultados anteriores; el buscador compartido de clientes conserva su contrato.
+- Agregado manual captura selección antes de encolar; limpieza/foco tras éxito protegidos por revisión para no borrar búsquedas/lecturas nuevas. Enter mantiene consulta exacta y agregado automático por `agregarProducto()`, con estado visual sincronizado. Cola, presentaciones, consolidación, stock y flujo financiero conservados.
+- Backend acepta códigos internos y de fabricante exactos, trim sin alterar guiones/ceros y rechazo de ambigüedad. Sin pruebas de ningún tipo, sintaxis, compilación, servidores, SQL, commits/push/despliegue. Sin bloqueos encontrados; usuario realizará la validación.
+
 ## Continuidad al cierre de sesión · 05/12/2026
 
 Leer `AGENTS.md` → este resumen → [integración y aceptación](modules/ventas/INTEGRACION_VENTAS_CREDITOS.md); Compras en [implementación](modules/compras/IMPLEMENTACION.md). Las secciones inferiores son antecedentes, no órdenes para repetir diagnósticos, pruebas o SQL.
