@@ -1,129 +1,71 @@
-import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
-import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
+import { api } from "../login/login.js";
+import { mostrarSkeletonTabla, botonLimpiarFiltros } from "../assets/componentes-ui.js";
 
 const tbody = document.getElementById("tbody-auditoria");
-const selUsuario = document.getElementById("auditoriaUsuario");
-const selModulo = document.getElementById("auditoriaModulo");
-const inputDesde = document.getElementById("auditoriaDesde");
-const inputHasta = document.getElementById("auditoriaHasta");
-
-let registros = [];
-
-function irALogin(err) {
-  if (err.status === 401) {
-    window.location.href = "../login/login.html";
-    return true;
-  }
-  return false;
+const usuario = document.getElementById("auditoriaUsuario");
+const modulo = document.getElementById("auditoriaModulo");
+const desde = document.getElementById("auditoriaDesde");
+const hasta = document.getElementById("auditoriaHasta");
+const filtros = usuario.closest(".row");
+const busqueda = document.createElement("input");
+busqueda.className = "form-control"; busqueda.type = "search";
+busqueda.placeholder = "Usuario, empleado, DNI o detalle";
+busqueda.setAttribute("aria-label","Buscar actividad");
+// La búsqueda no depende del permiso de administrar usuarios y conserva históricos inactivos.
+usuario.replaceWith(busqueda);
+filtros.querySelector('label[for="auditoriaUsuario"]').textContent = "Usuario o empleado";
+busqueda.id = "auditoriaUsuario";
+const accion = document.createElement("input");
+accion.className = "form-control"; accion.placeholder = "Acción"; accion.setAttribute("aria-label","Acción");
+const grupoAccion = document.createElement("div"); grupoAccion.className = "col-md-3"; grupoAccion.append(accion);
+filtros.append(grupoAccion,botonLimpiarFiltros(() => {
+  busqueda.value=""; modulo.value=""; accion.value=""; desde.value=""; hasta.value=""; pagina=0; return cargar();
+}));
+modulo.replaceChildren(...["","Seguridad","Auditoría","Caja","Inventario","Compras","Ventas","Créditos"].map(m => new Option(m || "Todos los módulos",m)));
+const pie = document.createElement("div"); pie.className = "d-flex gap-2 align-items-center mt-3";
+const anterior = document.createElement("button"), siguiente = document.createElement("button"), estado = document.createElement("span");
+for (const b of [anterior,siguiente]) {b.type="button";b.className="btn btn-outline-secondary btn-sm";}
+anterior.textContent="Anterior"; siguiente.textContent="Siguiente"; pie.append(anterior,estado,siguiente);
+tbody.closest(".table-responsive").after(pie);
+const th=document.createElement("th");th.textContent="Empleado";
+tbody.closest("table").tHead.rows[0].cells[1].after(th);
+let pagina=0, revision=0, espera;
+function celda(texto) {const td=document.createElement("td");td.textContent=texto ?? "—";return td;}
+function mensaje(texto) {
+  const tr=document.createElement("tr"),td=celda(texto);td.colSpan=7;td.className="text-center py-4";tr.append(td);return tr;
 }
-
-function celda(texto) {
-  const td = document.createElement("td");
-  td.textContent = texto === null || texto === undefined ? "-" : texto;
-  return td;
-}
-
-function filaRegistro(r) {
-  const tr = document.createElement("tr");
-  tr.appendChild(celda(r.fEvento || r.fec_cre || ""));
-  tr.appendChild(celda(r.usuario || r.logeo || "-"));
-  tr.appendChild(celda(r.modulo || r.nTabla || "-"));
-  tr.appendChild(celda(r.accion || r.action || "-"));
-  tr.appendChild(celda(r.detalle || (r.valorAnterior !== null || r.valorNuevo !== null ? (r.valorAnterior || "") + " -> " + (r.valorNuevo || "") : "-")));
-  tr.appendChild(celda((r.ip || "") + (r.terminal ? " / " + r.terminal : "")));
-  return tr;
-}
-
-function filaVacia() {
-  const tr = document.createElement("tr");
-  const td = document.createElement("td");
-  td.colSpan = 7;
-  td.className = "text-center text-muted py-4";
-  td.innerHTML = '<i class="bi bi-journal-text fs-3 me-1"></i> Sin registros de auditoría.';
-  tr.appendChild(td);
-  return tr;
-}
-
-function pintar(lista) {
-  tbody.replaceChildren(...(lista.length ? lista.map(filaRegistro) : [filaVacia()]));
-}
-
 async function cargar() {
-  const retirarSkeleton = mostrarSkeletonTabla(tbody);
+  const actual=++revision;
+  const retirar=mostrarSkeletonTabla(tbody);
+  anterior.disabled=true;siguiente.disabled=true;
   try {
-    registros = (await api("GET", "/api/auditoria")) || [];
-    aplicarFiltros();
-  } catch (err) {
-    if (!irALogin(err)) {
-      tbody.replaceChildren([
-        (() => {
-          const tr = document.createElement("tr");
-          const td = document.createElement("td");
-          td.colSpan = 7;
-          td.className = "text-center text-danger py-4";
-          td.textContent = "No se pudo cargar la auditoría: " + (err.mensaje || "Endpoint no disponible.");
-          tr.appendChild(td);
-          return tr;
-        })(),
-      ]);
-    }
-  } finally {
-    retirarSkeleton();
-  }
-}
-
-function aplicarFiltros() {
-  const u = selUsuario.value.toLowerCase();
-  const m = selModulo.value.toLowerCase();
-  const d = inputDesde.value;
-  const h = inputHasta.value;
-
-  const filtrados = registros.filter((r) => {
-    const nom = String(r.usuario || r.logeo || "").toLowerCase();
-    const mod = String(r.modulo || r.nTabla || "").toLowerCase();
-    const fecha = String(r.fEvento || r.fec_cre || "").slice(0, 10);
-
-    const coincideUsuario = !u || nom.includes(u);
-    const coincideModulo = !m || mod.includes(m);
-    const coincideDesde = !d || fecha >= d;
-    const coincideHasta = !h || fecha <= h;
-
-    return coincideUsuario && coincideModulo && coincideDesde && coincideHasta;
-  });
-
-  pintar(filtrados);
-}
-
-async function llenarFiltros() {
-  try {
-    const usuarios = (await api("GET", "/api/usuarios")) || [];
-    const nombres = new Set();
-    usuarios.forEach((us) => {
-      const log = us.logeo || us.usuario || "";
-      if (log) nombres.add(log);
+    if (desde.value && hasta.value && desde.value>hasta.value) throw new Error("La fecha inicial no puede superar la final.");
+    const p=new URLSearchParams({page:String(pagina),size:"20"});
+    if (busqueda.value.trim()) p.set("busqueda",busqueda.value.trim());
+    if (modulo.value) p.set("modulo",modulo.value);
+    if (accion.value.trim()) p.set("accion",accion.value.trim());
+    if (desde.value) p.set("fechaInicio",desde.value+"T00:00:00");
+    if (hasta.value) p.set("fechaFin",hasta.value+"T23:59:59.999999");
+    const datos=await api("GET","/api/auditoria?"+p,undefined,{fresco:true});
+    if (actual!==revision) return;
+    const filas=(datos.content || []).map(r => {
+      const tr=document.createElement("tr");
+      tr.append(...[r.fEvento ? new Date(r.fEvento).toLocaleString("es-PE") : null,r.usuario,r.empleado,r.modulo,r.accion,r.detalle,[r.ip,r.terminal].filter(Boolean).join(" / ")].map(celda));
+      return tr;
     });
-    selUsuario.querySelectorAll('option:not([value=""])').forEach((o) => o.remove());
-    [...nombres].sort().forEach((n) => {
-      const o = document.createElement("option");
-      o.value = n;
-      o.textContent = n;
-      selUsuario.appendChild(o);
-    });
-  } catch (e) {}
+    tbody.replaceChildren(...(filas.length ? filas : [mensaje("No hay actividades para estos filtros.")]));
+    estado.textContent=`${datos.totalElements} registros · Página ${pagina+1} de ${Math.max(1,datos.totalPages)}`;
+    anterior.disabled=pagina===0;siguiente.disabled=pagina+1>=datos.totalPages;
+  } catch(error) {
+    if(actual!==revision)return;
+    if(error.status===401){location.href="../login/login.html";return;}
+    tbody.replaceChildren(mensaje(error.mensaje || error.message || "No se pudo consultar la auditoría."));
+    estado.textContent="Consulta no completada";
+  } finally {if(actual===revision)retirar();}
 }
-
-selUsuario.addEventListener("change", aplicarFiltros);
-selModulo.addEventListener("change", aplicarFiltros);
-inputDesde.addEventListener("change", aplicarFiltros);
-inputHasta.addEventListener("change", aplicarFiltros);
-
-obtenerSesionRemota().then(() => {
-  llenarFiltros();
-  cargar();
-}).catch((err) => {
-  if (err.status === 401 || err.status === 0) {
-    window.location.href = "../login/login.html";
-  } else {
-    cargar();
-  }
+anterior.addEventListener("click",()=>{pagina--;cargar();});
+siguiente.addEventListener("click",()=>{pagina++;cargar();});
+for(const el of [busqueda,modulo,accion,desde,hasta]) el.addEventListener(el===busqueda || el===accion ? "input" : "change",()=>{
+  revision++;clearTimeout(espera);pagina=0;espera=setTimeout(cargar,250);
 });
+cargar();

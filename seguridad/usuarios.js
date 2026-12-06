@@ -1,4 +1,4 @@
-import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
+import { api, tieneCsrf, puede, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 const modal = document.getElementById("modalNuevoUsuario");
@@ -123,7 +123,8 @@ function filaUsuario(u, indice) {
     (activo
       ? '<button class="btn btn-sm btn-outline-primary" title="Editar" data-accion="editar"><i class="bi bi-pencil"></i></button>' +
         '<button class="btn btn-sm btn-outline-primary" title="Desactivar" data-accion="desactivar"><i class="bi bi-toggle-on"></i></button>'
-      : '<button class="btn btn-sm btn-outline-secondary" title="Desactivado" disabled><i class="bi bi-toggle-off opacity-50"></i></button>') +
+      : '<button class="btn btn-sm btn-outline-secondary" title="Activar" data-accion="activar"><i class="bi bi-toggle-off"></i></button>') +
+    '<button class="btn btn-sm btn-outline-secondary" title="Restablecer contraseña" data-accion="clave"><i class="bi bi-key"></i></button>' +
     "</div>";
   tdAcciones.querySelectorAll("button").forEach((b) => {
     b.dataset.id = idUsuario;
@@ -143,13 +144,16 @@ function filaMensaje(texto) {
 
 let usuarios = [];
 let editando = null;
+let restableciendo = false;
+let revisionBusqueda = 0;
+let permisosSesion = [];
 // El backend deja de listar los desactivados; se conservan hasta recargar la página.
 const desactivados = [];
 
 async function listarUsuarios() {
   const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
-    usuarios = (await api("GET", "/api/usuarios")) || [];
+    usuarios = (await api("GET", "/api/usuarios", undefined, { fresco: true })) || [];
     const idDe = (x) => leer(x, ["idUsuario", "id"]);
     const vigentes = new Set(usuarios.map(idDe));
     const visibles = [
@@ -196,6 +200,8 @@ function llenarRoles(roles) {
       input.role = "switch";
       input.id = "usuario-rol-" + id;
       input.value = id;
+      input.disabled = !puede("SEG_ROL", permisosSesion) || rol.asignable === false;
+      if (rol.asignable === false) div.title = "Su autorización o jerarquía no permite modificar esta asignación.";
 
       const label = document.createElement("label");
       label.className = "form-check-label";
@@ -220,24 +226,17 @@ function idsEmpleadosConUsuario() {
 
 async function cargarCatalogos() {
   try {
-    const [tipos, roles, empleados] = await Promise.all([
-      api("GET", "/api/usuarios/tipos"),
-      api("GET", "/api/usuarios/roles"),
-      api("GET", "/api/empleados"),
+    const sesion = await obtenerSesionRemota({ forzar: true });
+    permisosSesion = sesion.permisos || [];
+    const [tipos, roles] = await Promise.all([
+      api("GET", "/api/usuarios/tipos", undefined, { fresco: true }),
+      api("GET", "/api/usuarios/roles", undefined, { fresco: true }),
     ]);
     llenarSelect(selectTipo, tipos || [], ["idTipoUsuario", "id"], (t) =>
       aTexto(leer(t, ["nTipoUsuario", "nombre"])),
     );
     llenarRoles(roles || []);
-    const ocupados = idsEmpleadosConUsuario();
-    llenarSelect(
-      selectEmpleado,
-      (empleados || []).filter(
-        (e) => !ocupados.has(leer(e, ["idEmpleado", "id"])),
-      ),
-      ["idEmpleado", "id"],
-      nombreEmpleado,
-    );
+    await buscarEmpleados("");
     return true;
   } catch (err) {
     if (!irALogin(err)) {
@@ -273,6 +272,7 @@ function validar(payload, clave2) {
   }
   if (editando && !payload.clave) {
     // Se mantiene la contraseña actual.
+    if (clave2) errores.push("Ingrese también la nueva contraseña.");
   } else if (payload.clave.length < 8 || payload.clave.length > 100) {
     errores.push("La contraseña debe tener entre 8 y 100 caracteres.");
   } else if (payload.clave !== clave2) {
@@ -282,10 +282,16 @@ function validar(payload, clave2) {
 }
 
 async function guardarUsuario() {
+  if (btnGuardar.disabled || !form.reportValidity()) return;
   limpiarError();
   const payload = armarPayload();
   const clave2 = document.getElementById("usuario-clave2").value;
   const errores = validar(payload, clave2);
+  if (restableciendo) {
+    errores.length = 0;
+    if (payload.clave.length < 8 || payload.clave.length > 100 || payload.clave !== clave2)
+      errores.push("Ingrese y confirme una contraseña nueva de 8 a 100 caracteres.");
+  }
   if (errores.length) {
     mostrarError(errores.join(" "));
     return;
@@ -296,16 +302,20 @@ async function guardarUsuario() {
     if (!tieneCsrf()) {
       await obtenerSesionRemota();
     }
-    if (editando) {
+    if (restableciendo) {
+      await api("PUT", `/api/usuarios/${editando.idUsuario}/clave`, { clave: payload.clave });
+    } else if (editando) {
       if (!payload.clave) {
         delete payload.clave;
       }
+      if (!puede("SEG_ROL", permisosSesion)) delete payload.idsRol;
       await api(
         "PUT",
         "/api/usuarios/" + leer(editando, ["idUsuario", "id"]),
         payload,
       );
     } else {
+      if (!puede("SEG_ROL", permisosSesion)) delete payload.idsRol;
       await api("POST", "/api/usuarios", payload);
     }
     form.reset();
@@ -327,9 +337,17 @@ const inputClave2 = document.getElementById("usuario-clave2");
 function prepararModo() {
   const edicion = editando !== null;
   titulo.textContent = edicion ? "Editar Usuario" : "Nuevo Usuario";
-  inputClave.required = !edicion;
-  inputClave2.required = !edicion;
-  inputClave.placeholder = edicion
+  if (restableciendo) titulo.textContent = "Restablecer contraseña";
+  inputClave.required = restableciendo || !edicion;
+  inputClave2.required = restableciendo || !edicion;
+  inputClave.value = ""; inputClave2.value = "";
+  form.querySelectorAll(".row > div").forEach(campo => {
+    campo.hidden = restableciendo && !campo.contains(inputClave) && !campo.contains(inputClave2);
+    campo.querySelectorAll("input,select").forEach(el => {
+      if (el !== inputClave && el !== inputClave2) el.disabled = restableciendo;
+    });
+  });
+  inputClave.placeholder = restableciendo ? "Crear una contraseña nueva" : edicion
     ? "Dejar vacío para mantener la actual"
     : "Crear contraseña";
 }
@@ -351,8 +369,12 @@ function cargarDatosEdicion() {
 
 modal.addEventListener("show.bs.modal", async () => {
   limpiarError();
+  form.reset();
   prepararModo();
-  const ok = await cargarCatalogos();
+  btnGuardar.disabled = true;
+  const ok = restableciendo || await cargarCatalogos();
+  btnGuardar.disabled = !ok;
+  if (restableciendo) return;
   if (ok && editando) {
     // El empleado actual puede no estar en la lista filtrada.
     const idEmp = leer(editando, ["idEmpleado"]);
@@ -371,7 +393,10 @@ modal.addEventListener("show.bs.modal", async () => {
 });
 
 modal.addEventListener("hidden.bs.modal", () => {
+  revisionBusqueda++;
+  clearTimeout(espera);
   editando = null;
+  restableciendo = false;
   form.reset();
 });
 
@@ -410,9 +435,66 @@ tbody.addEventListener("click", (e) => {
   if (boton.dataset.accion === "editar") {
     editando = u;
     bootstrap.Modal.getOrCreateInstance(modal).show();
+  } else if (boton.dataset.accion === "clave") {
+    editando = u; restableciendo = true;
+    bootstrap.Modal.getOrCreateInstance(modal).show();
+  } else if (boton.dataset.accion === "activar") {
+    api("PATCH", `/api/usuarios/${u.idUsuario}/activacion`).then(listarUsuarios)
+      .catch(err => { if (!irALogin(err)) window.alert(err.mensaje || "No se pudo activar."); });
   } else {
     desactivarUsuario(u);
   }
 });
 
+const buscador = document.createElement("input");
+buscador.className = "form-control mb-2"; buscador.type = "search";
+buscador.placeholder = "Buscar empleado por DNI o nombre"; buscador.autocomplete = "off";
+buscador.setAttribute("aria-label","Buscar empleado por DNI o nombre");
+selectEmpleado.before(buscador);
+let espera;
+buscador.addEventListener("input", () => {
+  revisionBusqueda++;
+  clearTimeout(espera);
+  espera = setTimeout(() => buscarEmpleados(buscador.value).catch(err => mostrarError(err.mensaje || "No se pudieron buscar empleados.")),250);
+});
+async function buscarEmpleados(texto) {
+  const revision = ++revisionBusqueda;
+  const respuesta = await api("GET", `/api/empleados?busqueda=${encodeURIComponent(texto)}&size=30`, undefined, { fresco: true });
+  if (revision !== revisionBusqueda) return;
+  const ocupados = idsEmpleadosConUsuario();
+  llenarSelect(selectEmpleado,(respuesta.content || []).filter(e => !ocupados.has(e.idEmpleado)),
+    ["idEmpleado"], e => `${e.persona.nDocumento} · ${nombreEmpleado(e)}`);
+  if (editando?.idEmpleado != null) {
+    if (![...selectEmpleado.options].some(o => o.value === String(editando.idEmpleado))) {
+      const op = new Option(editando.nombreEmpleado,editando.idEmpleado); selectEmpleado.append(op);
+    }
+    selectEmpleado.value = String(editando.idEmpleado);
+  }
+}
+function organizarFormulario() {
+  form.autocomplete = "off";
+  document.getElementById("usuario-logeo").autocomplete = "off";
+  document.getElementById("usuario-logeo").maxLength = 30;
+  [inputClave,inputClave2].forEach(el => { el.autocomplete = "new-password"; el.maxLength = 100; });
+  const row = form.querySelector(".row");
+  row.prepend(selectEmpleado.closest(".col-md-12"));
+  const contenido = modal.querySelector(".modal-content");
+  const cabecera = modal.querySelector(".modal-header"), cuerpo = modal.querySelector(".modal-body"), pie = modal.querySelector(".modal-footer");
+  cuerpo.replaceChildren(...form.childNodes);
+  contenido.replaceWith(form);
+  form.className = "modal-content ui-modal-desplazable"; form.append(cabecera,cuerpo,pie);
+  modal.querySelector(".modal-dialog").classList.add("modal-dialog-scrollable");
+  form.addEventListener("submit", e => { e.preventDefault(); guardarUsuario(); });
+}
+organizarFormulario();
+window.addEventListener("focus", async () => {
+  if (!modal.classList.contains("show") || btnGuardar.disabled || restableciendo) return;
+  const seleccionados = new Set([...contenedorRoles.querySelectorAll("input:checked")].map(i => i.value));
+  try {
+    const sesion = await obtenerSesionRemota({ forzar: true });
+    permisosSesion = sesion.permisos || [];
+    llenarRoles(await api("GET","/api/usuarios/roles",undefined,{fresco:true}));
+    contenedorRoles.querySelectorAll("input").forEach(i => { i.checked=seleccionados.has(i.value); });
+  } catch (err) { if (!irALogin(err)) mostrarError(err.mensaje || "No se pudieron actualizar los roles."); }
+});
 listarUsuarios();

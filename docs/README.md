@@ -1,5 +1,7 @@
 # Índice documental — Frontend
 
+BOD-SEG-01 · 05/12/2026: cinco vistas de Seguridad consolidadas, **EN VALIDACIÓN MANUAL**, SQL/backend/despliegue y aceptación reales pendientes. [Contrato y checklist de Seguridad](modules/seguridad/README.md#bod-seg-01--consolidación--05122026), estado actualizado en `ESTADO_PROYECTO.md`; conservar SEG-04 y no repetir auditorías.
+
 BOD-INV-04-F · 2026-12-04: integración V2 implementada en las seis vistas; páginas SQL de 20, contadores y CSV completo, productos/catálogos/presentaciones y lecturas de existencias/lotes. **EN VALIDACIÓN**, motor desactivado y dependencias SQL/permisos/HTTP pendientes. Contrato efectivo cotejado directamente con backend; [integración vigente](modules/inventario/INTEGRACION_API.md) y [checklist manual](modules/inventario/PLAN_IMPLEMENTACION.md). Los estados inferiores son antecedentes.
 
 BOD-UI-08 · 2026-12-04: identidad carmín/Inter/isotipo y componentes consolidados sobre UI-07; contrato permanente en [ESTANDARES_UI.md](frontend/ESTANDARES_UI.md), temas en `assets/themes.css` y checklist único en [PRUEBAS_VISUALES.md](frontend/PRUEBAS_VISUALES.md). IMPLEMENTADO, aceptación humana pendiente.
@@ -39,6 +41,8 @@ Reserva histórica: BOD-SEG-001 describe el antecedente; NAVEGACION ya está con
 
 ## Módulos documentados
 
+- **Inicio y Reportes:** [BOD-DASH-REP-01 — integración, formatos y validación](modules/reportes/INTEGRACION_API.md). Nueve apartados, Dashboard independiente por bloques, fuentes reales y exportaciones completas Excel XML/PDF; EN VALIDACIÓN MANUAL, sin SQL nuevo ni datos ficticios.
+
 - **Ventas y Créditos:** [BOD-VEN-CRE-01: interfaz, integración y aceptación pendiente](modules/ventas/INTEGRACION_VENTAS_CREDITOS.md). Tres secciones por módulo, venta en tres pasos, packs, clientes y deuda/abono; SQL y QR propio pendientes de revisión/configuración.
 
 - **Compras y Proveedores:** [BOD-COM-01](modules/compras/README.md), [interfaz](modules/compras/INTERFAZ.md), [integración y checklist](modules/compras/IMPLEMENTACION.md). Órdenes/recepción/proveedores sin pagos; implementado, validación manual pendiente.
@@ -47,7 +51,7 @@ Reserva histórica: BOD-SEG-001 describe el antecedente; NAVEGACION ya está con
 - **Seguridad:** [README](modules/seguridad/README.md), [inventario de permisos BOD-PER-02](modules/seguridad/INVENTARIO_PERMISOS_FRONTEND.md). Trasladado desde `docs/seguridad/`, sin descartar hallazgos.
 - **Inventario:** [AUDITORIA.md](modules/inventario/AUDITORIA.md) (22 hallazgos y recomendaciones), [INVENTARIO_COMPONENTES.md](modules/inventario/INVENTARIO_COMPONENTES.md) (capacidades y reutilización), [INTEGRACION_API.md](modules/inventario/INTEGRACION_API.md) (solicitudes/campos observados, no contrato backend). Incluye conexiones focalizadas con módulos vecinos, sin auditarlos por completo.
   - BOD-INV-02-F: [REGLAS_NEGOCIO.md](modules/inventario/REGLAS_NEGOCIO.md) (aprobaciones y límites), [INTERFAZ.md](modules/inventario/INTERFAZ.md) (diseño destino, sin rediseño ejecutado), [PLAN_IMPLEMENTACION.md](modules/inventario/PLAN_IMPLEMENTACION.md) (correcciones, fases, verificaciones y checklist). Auditoría/componentes conservan el diagnóstico histórico BOD-INV-01-F; consultar el plan para estado actual de INV-F-01/02.
-- Inicio, Mantenimiento y Reportes tienen código, pero no expedientes modulares completos en `docs/`. No se crean carpetas vacías ni contratos supuestos. Las integraciones comerciales documentadas con Caja siguen en su expediente.
+- Mantenimiento conserva código sin expediente modular completo. Inicio/Reportes cuentan ahora con el contrato BOD-DASH-REP-01 enlazado arriba; no se crean carpetas vacías ni contratos supuestos.
 
 Cuando exista evidencia suficiente, usar `README.md`, `INTERFAZ.md`, `CONTRATO_API.md`, `IMPLEMENTACION.md` y `PRUEBAS.md`. No renombrar informes vigentes solo por uniformidad ni generar expedientes de módulos no revisados.
 

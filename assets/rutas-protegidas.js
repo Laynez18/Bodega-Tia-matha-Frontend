@@ -31,15 +31,20 @@ export const rutas = {
     "pane-cajas": ["caja:ver", "caja:crear", "caja:editar", "caja:estado"],
   } },
   "/reportes/reportes.html": { paneles: {
-    "pane-resumen": ["REP_VENTAS", "REP_CAJA", "REP_INVENTARIO"],
-    "pane-ventas": "REP_VENTAS", "pane-compras": "REP_VENTAS", "pane-caja": "REP_CAJA",
-    "pane-creditos": "CRE_REGISTRAR", "pane-inventario": "REP_INVENTARIO",
-    "pane-empleados": "MAN_EMPLEADO", "pane-auditoria": "SEG_AUDITORIA",
+    "pane-resumen": { todos: ["REP_VENTAS","REP_INVENTARIO","REP_CAJA","com:orden:ver","cuenta-cobrar:ver","pago-cuenta:ver","inv:costo:ver"] },
+    "pane-ventas": "REP_VENTAS", "pane-compras": { todos: ["REP_VENTAS","com:orden:ver"] }, "pane-caja": "REP_CAJA",
+    "pane-creditos": { todos: ["cuenta-cobrar:ver","pago-cuenta:ver"] }, "pane-inventario": "REP_INVENTARIO",
+    "pane-proveedores": { todos: ["REP_VENTAS","com:proveedor:ver","com:orden:ver"] },
+    "pane-clientes": { todos: ["REP_VENTAS","cuenta-cobrar:ver"] },
+    "pane-rentabilidad": { todos: ["REP_VENTAS","inv:costo:ver"] },
   } },
 };
 
 export function tienePermiso(datos, requeridos) {
   const permisos = datos?.permisos || [];
+  if (requeridos && !Array.isArray(requeridos) && typeof requeridos === "object") {
+    return permisos.includes("*") || Array.isArray(requeridos.todos) && requeridos.todos.length > 0 && requeridos.todos.every(p => permisos.includes(p));
+  }
   return permisos.includes("*") || (Array.isArray(requeridos) ? requeridos : [requeridos]).some(p => permisos.includes(p));
 }
 

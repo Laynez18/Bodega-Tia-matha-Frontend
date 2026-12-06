@@ -1,5 +1,30 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-DASH-REP-01 — Inicio y Reportes · 05/12/2026
+
+**EN VALIDACIÓN MANUAL** (estado EN VALIDACIÓN): conectado en código a fuentes reales, no desplegado ni certificado contra Railway. Cambios preexistentes SEG-01 conservados sin modificación funcional ni SQL.
+
+- Inicio: ventas/cantidad/ticket/ganancia con origen, stock bajo/cero y deuda/vencidos, gráficos de siete días, caja/cajero, pendientes/reposición/proximidad de crédito y actividad desde operaciones comerciales. Bloques independientes con permisos/carga/error/vacío/hora propia, botón Actualizar y sin polling.
+- Reportes: nueve apartados solicitados, presets/filtros Lima, búsqueda/opciones remotas/orden/paginación real y detalles paginados. Gráficos de barras accesibles y componentes actuales; identidad/estilos globales sin cambios. Eliminado MOCK_DATA y exportación ficticia del antiguo Reportes.
+- Excel **XML 2003 (.xml, no XLSX)** y PDF multipágina, todo el filtro aplicado con indicadores/metadatos. >50 000 filas falla sin parcial; PDF WinAnsi limita caracteres y ofrece XML Unicode. Costos desconocidos/estimados y estado actual vs histórico se declaran.
+- Archivos: `inicio/inicio.js`, `reportes/reportes.js`, nuevo `assets/analitica-ui.js`, rutas/enlaces de Reportes y manifiesto. No se modifican operaciones, Seguridad, vencimientos de productos ni PWA; V2 desactivado.
+- **15 comprobaciones backend dirigidas correctas**, sin datasource/SQL; compilación incluida. Sintaxis/imports/manifiesto y whitespace revisados; no UI automatizada, navegador/HTTP/PostgreSQL reales, servicios, commits/push/despliegue.
+- **Sin migración nueva**; analítica no depende de tablas/triggers nuevos de Seguridad. El arranque del árbol que conserva SEG previo puede seguir condicionado por sus prerrequisitos: no se modifican ni se dan por aplicados.
+- Contrato y checklist: [Reportes](modules/reportes/INTEGRACION_API.md) y contrato backend enlazado allí. Pendientes del usuario: confirmar entorno/versiones/permisos autorizados, validación financiera y exportaciones reales, temas/móvil/teclado/scroll y despliegue autorizado. La implementación no certifica las consultas PostgreSQL ni cierra otros pendientes.
+
+## BOD-SEG-01 — Seguridad · 05/12/2026
+
+**EN VALIDACIÓN MANUAL** (estado EN VALIDACIÓN): cinco apartados implementados coordinadamente, no CERRADO ni desplegado. Prevalece sobre «BOD-SEG-01 no iniciada» inferior. Ambos Git inicialmente limpios.
+
+- `seguridad/empleados.js`: eliminadas referencias inexistentes y opciones con IDs inventados; API/catálogos reales (también Distrito), consulta DNI Factiliza/manual, formulario existente compacto por identificación/laboral/adicional contraído y scroll común. Fecha de ingreso opcional nueva, requiere SQL backend.
+- `seguridad/usuarios.js`: corregido Page de Empleados tratado como array; búsqueda remota DNI/nombre, roles dinámicos/asignables, tipo conservado por FK obligatoria, credenciales limpias/off/new-password, reset explícito, activación y listado real de inactivos. Asociación única y protección de identidad son autoridad del servidor.
+- `seguridad/roles.js`: GET fresco; formulario de tres campos conservado. Backend protege jerarquía, duplicados, críticos/utilizados y no asigna permisos a roles nuevos.
+- `seguridad/permisos.js`: selector de un rol, agrupación por funcionalidad vigente, Todos/intermedio y especiales sin inventar claves ni borrar históricos. Guarda solo diferencias; roles nuevos se refrescan al volver al foco si no hay cambios pendientes. SEG-04 privilegiado conservado.
+- `seguridad/auditoria.js`: corregidos Page como array y `replaceChildren([tr])`; ahora siete columnas, filtros/búsqueda/páginas reales de 20, carga/error/vacío, sin depender del permiso de administrar usuarios. Backend consulta fuentes existentes y conserva inactivos; cobertura futura de actividad condicionada a migración de triggers, no hay backfill.
+- **35 pruebas críticas backend correctas con dobles**, compilación incluida, sintaxis de los cinco JS/whitespace correctos. Sin pruebas UI automatizadas, navegador/API/PostgreSQL/Factiliza real, SQL, servicios, commits/push/despliegue. No se modifican estilos globales, manifiesto, identidad ni reglas comerciales; V2 desactivado.
+- **Bloqueos:** nuevo SQL backend `V20261205_01__seguridad_consolidacion_REVISION.sql` preparado/no ejecutado y dependencias efectivas por confirmar. Borrador SEG-04 06 corregido por duplicación/truncamiento/autoaprobación: cotejar instalación, no reejecutar si existe. Nombramiento inicial nunca automático. Cambiar permisos/roles/contraseña/estado invalida sesión en siguiente solicitud (401); requiere login nuevo y no basta vaciar caché.
+- Pendientes del usuario: revisión/autorización SQL con respaldo/entorno, despliegue independiente autorizado, login nuevo y aceptación manual funcional/visual/móvil/temas según [checklist de Seguridad](modules/seguridad/README.md#bod-seg-01--consolidación--05122026). Se conservan la incidencia «A cuenta» y demás pendientes previos fuera de alcance.
+
 ## Continuidad vigente tras COR-03 — cierre para `/clear` · 05/12/2026
 
 Prevalece sobre pendientes/próximas tareas históricos inferiores. Confirmaciones del usuario, no pruebas nuevas del agente ni aprobación financiera exhaustiva:

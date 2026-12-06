@@ -1,5 +1,15 @@
 # Integración con API
 
+## BOD-DASH-REP-01 · 05/12/2026
+
+`/api/reportes/analitica/{tipo}` centraliza nueve reportes con indicadores/gráficos/páginas coherentes; opciones/detalles/exportación y Dashboard independiente en la misma base. Contrato backend hermano `docs/modules/reportes/INTEGRACION_API.md`, cotejado en código en esta intervención, no verificado contra servidor real. [Integración y límites](../modules/reportes/INTEGRACION_API.md). HTTP central con GET fresco/no-store y respuesta Blob para Excel XML/PDF; sin claves públicas ni persistencia ficticia. Inventario mantiene stock global y permiso de costos/exportación, sin activar V2. No migración nueva ni dependencia analítica de Seguridad pendiente.
+
+## BOD-SEG-01 — Seguridad · 05/12/2026
+
+Contrato coordinado con backend hermano `docs/modules/seguridad/DIAGNOSTICO_PERMISOS.md`, sección BOD-SEG-01, y matriz actualizada en la misma fecha; no verificado en servidor real. Empleados y Auditoría consumen `Page.content`, catálogos reales/frescos y búsquedas/filtros remotos. Usuarios añade estado, activación/reset; Roles de catálogo añade `asignable` orientativo; detalles en [Seguridad](../modules/seguridad/README.md#bod-seg-01--consolidación--05122026). Matriz conserva contrato y limita cada escritura a un rol.
+
+Backend ahora verifica huella de credenciales/roles/concesiones/estado por solicitud: un cambio produce 401/login nuevo en la siguiente petición. Refrescar caché no mantiene ni otorga privilegios. SEG-04, HTTP central, API key de proxy y CSRF conservados. SQL aditivo pendiente antes del backend nuevo; implementación no equivale a validación PostgreSQL/HTTP.
+
 ## BOD-INV-09 — cantidades en Inventario, Compras y Ventas
 
 Unidad física fija, sin selector en productos; alta asignada en servidor y cambios ordinarios prohibidos. Cantidades enteras exactas y precios decimales. Compras conserva recepción y asociaciones; Ventas valida entero positivo sin truncar (`Number.isSafeInteger`), usando el mismo cliente HTTP/sesión/CSRF. No se cambian endpoints ni diseño.

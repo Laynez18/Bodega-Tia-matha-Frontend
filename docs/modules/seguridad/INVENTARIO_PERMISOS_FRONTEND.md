@@ -1,5 +1,9 @@
 # BOD-PER-02 — Inventario de permisos del frontend
 
+## BOD-SEG-01 · 05/12/2026
+
+Cinco vistas consolidadas sin nuevas claves ni concesiones automáticas. Empleados y Usuarios usan `SEG_USUARIO`; asignación de roles/matriz `SEG_ROL`; Auditoría `SEG_AUDITORIA`. Agrupación funcional de matriz es solo presentación, con un rol seleccionado/CRUD disponible/especiales; no cambia módulos/códigos históricos. Backend protege jerarquía/delegación/identidad y exige login nuevo al cambiar credenciales/roles/estado/matriz. Catálogos frescos y `asignable` orientativo en roles de Usuarios, nunca autoridad frontend. Contrato/checklist vigentes en README BOD-SEG-01 y diagnóstico del backend; SQL/validación real pendientes. Antecedentes inferiores de Guardar roto o permisos ordinarios perpetuamente fotografiados ya no describen esta implementación.
+
 ## Actualización BOD-SEG-04 — 04/12/2026
 
 - Catálogo central backend de 109 claves sincronizado al inicio, sin nuevos SQL manuales por clave; las 36 claves frontend del inventario permanecen. SEG-03 manual confirmado por usuario: 113 registrados (28+85), 0 requeridas faltantes, 12 Inventario activos, 85 nuevos asignados a ADMINISTRADOR; 03/04 pendientes.

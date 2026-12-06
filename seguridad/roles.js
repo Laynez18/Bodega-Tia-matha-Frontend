@@ -125,7 +125,7 @@ async function listarRoles() {
   };
   mostrarEstado(skeleton("tabla", { columnas: 5 }));
   try {
-    roles = (await api("GET", "/api/roles")) || [];
+    roles = (await api("GET", "/api/roles", undefined, { fresco: true })) || [];
     if (!roles.length) {
       mostrarEstado(estadoInterfaz("vacio", { mensaje: "No hay roles registrados." }));
       return;

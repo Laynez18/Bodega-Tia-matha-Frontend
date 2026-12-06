@@ -1,4 +1,4 @@
-import { api, tieneCsrf, yo } from "../login/login.js";
+import { api, tieneCsrf, obtenerSesion as obtenerSesionRemota } from "../login/login.js";
 import { mostrarSkeletonTabla } from "../assets/componentes-ui.js";
 
 const modal = document.getElementById("modalNuevoEmpleado");
@@ -12,12 +12,11 @@ const btnPaginaAnterior = document.getElementById("btn-pagina-anterior");
 const btnPaginaSiguiente = document.getElementById("btn-pagina-siguiente");
 const textoPagina = document.getElementById("texto-pagina-actual");
 
-console.log("[Empleados] JS cargado, modal encontrado:", !!modal);
-
 const CATALOGOS = [
   { ruta: "/api/tipos-identidad", select: "empleado-tipo-doc", id: ["idTipoIdentidad", "id"], texto: ["nTipoIdentidad", "nombre"] },
   { ruta: "/api/cargos", select: "empleado-cargo", id: ["idCargo", "id"], texto: ["nCargo", "nombre"] },
   { ruta: "/api/contratos", select: "empleado-contrato", id: ["idContrato", "id"], texto: ["nContrato", "nombre"] },
+  { ruta: "/api/distritos", select: "empleado-distrito", id: ["idDistrito", "id"], texto: ["nDistrito", "nombre"] },
 ];
 
 const alerta = document.createElement("div");
@@ -71,43 +70,16 @@ function llenarSelect(select, items, catalogo) {
       tieneOpciones = true;
     }
   });
-  console.log("[Empleados] Cargado", catalogo.select, "->", tieneOpciones ? "opciones" : "sin opciones");
-  if (!tieneOpciones) {
-    if (catalogo.select === "empleado-tipo-doc") {
-      [{ id: 1, texto: "DNI" }, { id: 2, texto: "Carnet de Extranjería" }, { id: 3, texto: "Pasaporte" }].forEach((o) => {
-        const opcion = document.createElement("option");
-        opcion.value = o.id;
-        opcion.textContent = o.texto;
-        select.appendChild(opcion);
-      });
-    } else if (catalogo.select === "empleado-cargo") {
-      ["ADMINISTRADOR", "CAJERO", "ALMACENERO"].forEach((nombre, i) => {
-        const opcion = document.createElement("option");
-        opcion.value = i + 1;
-        opcion.textContent = nombre;
-        select.appendChild(opcion);
-      });
-    } else if (catalogo.select === "empleado-contrato") {
-      ["PLAZO FIJO", "PLAZO INDETERMINADO", "POR HORAS"].forEach((nombre, i) => {
-        const opcion = document.createElement("option");
-        opcion.value = i + 1;
-        opcion.textContent = nombre;
-        select.appendChild(opcion);
-      });
-    }
-  }
+  if (!tieneOpciones && select.required) throw new Error("No hay opciones configuradas para " + catalogo.select.replace("empleado-", "") + ".");
 }
 
 async function cargarCatalogo(catalogo) {
   const select = document.getElementById(catalogo.select);
   try {
-    console.log("[Empleados] Solicitando", catalogo.ruta);
-    // ✅ Usar obtenerURL en lugar de ruta directa
-    const items = await api("GET", obtenerURL(catalogo.ruta));
+    const items = await api("GET", catalogo.ruta, undefined, { fresco: true });
     llenarSelect(select, items || [], catalogo);
     return true;
   } catch (err) {
-    console.error("[Empleados] Error cargando", catalogo.ruta, "status:", err.status, "mensaje:", err.mensaje);
     if (err.status === 0) {
       mostrarError("No se pudo conectar con el backend. Verifica la consola del navegador (F12).");
     } else if (!irALogin(err)) {
@@ -125,7 +97,6 @@ let totalPaginas = 0;
 
 async function cargarCatalogos() {
   if (catalogosCargados) return true;
-  console.log("[Empleados] Cargando catálogos...");
   const resultados = await Promise.all(CATALOGOS.map(cargarCatalogo));
   catalogosCargados = resultados.every(Boolean);
   return catalogosCargados;
@@ -256,6 +227,7 @@ function armarPayload() {
     fondoPension: textoONulo("empleado-fondo-pension"),
     nHps: textoONulo("empleado-hps"),
     essalud: textoONulo("empleado-essalud"),
+    fechaIngreso: textoONulo("empleado-ingreso"),
   };
 }
 
@@ -268,6 +240,7 @@ function validar(payload) {
 }
 
 async function guardarEmpleado() {
+  if (btnGuardar.disabled || !form.reportValidity()) return;
   limpiarError();
   const payload = armarPayload();
   const errores = validar(payload);
@@ -304,7 +277,6 @@ async function desactivarEmpleado(idEmp) {
 }
 
 function cargarDatosEdicion(emp) {
-  console.log("[Empleados] Cargando datos de edición:", emp);
   const persona = emp.persona || emp;
   const tipoDocSel = document.getElementById("empleado-tipo-doc");
   const cargoSel = document.getElementById("empleado-cargo");
@@ -330,12 +302,14 @@ function cargarDatosEdicion(emp) {
   document.getElementById("empleado-fondo-pension").value = aTexto(leer(emp, ["fondoPension"]));
   document.getElementById("empleado-hps").value = aTexto(leer(emp, ["nHps"]));
   document.getElementById("empleado-essalud").value = aTexto(leer(emp, ["essalud"]));
+  document.getElementById("empleado-ingreso").value = emp.fechaIngreso || "";
 }
 
 modal.addEventListener("show.bs.modal", async () => {
-  console.log("[Empleados] Modal show.bs.modal, editando:", editando);
   limpiarError();
-  await cargarCatalogos();
+  btnGuardar.disabled = true;
+  const ok = await cargarCatalogos();
+  btnGuardar.disabled = !ok;
   if (editando) {
     titulo.textContent = "Editar Empleado";
     try {
@@ -347,6 +321,9 @@ modal.addEventListener("show.bs.modal", async () => {
   } else {
     titulo.textContent = "Nuevo Empleado";
     form.reset();
+    const tipo = document.getElementById("empleado-tipo-doc");
+    const dni = [...tipo.options].find(o => o.textContent.trim().toUpperCase() === "DNI");
+    if (dni) tipo.value = dni.value;
   }
 });
 
@@ -395,7 +372,11 @@ function convertirFecha(fecha) {
 
 async function constatarDni() {
   const dni = document.getElementById("empleado-documento").value.trim();
-  if (!dni) { mostrarError("Ingrese un DNI para constatar."); return; }
+  if (!/^\d{8}$/.test(dni)) { mostrarError("Ingrese un DNI de ocho dígitos. Puede registrar los datos manualmente."); return; }
+  const tipo = document.getElementById("empleado-tipo-doc");
+  if (tipo.selectedOptions[0]?.textContent.trim().toUpperCase() !== "DNI") {
+    mostrarError("La consulta está disponible para DNI."); return;
+  }
 
   const textoOriginal = btnConstatarDni.innerHTML;
   btnConstatarDni.disabled = true;
@@ -403,8 +384,10 @@ async function constatarDni() {
 
   try {
     const data = await api("GET", "/api/personas/consultar-dni/" + encodeURIComponent(dni));
-    if (!data || !data.success || !data.data) throw new Error(data && data.message ? data.message : "No se encontraron datos para ese DNI.");
-    const d = data.data;
+    if (!data || data.success === false) throw new Error(data?.message || "No se encontraron datos para ese DNI.");
+    const d = data.data || data;
+    if (!d.nombres) throw new Error("No se encontraron datos para ese DNI.");
+    if (document.getElementById("empleado-documento").value.trim() !== dni) return;
     document.getElementById("empleado-nombre").value = d.nombres || "";
     document.getElementById("empleado-ap-paterno").value = d.apellido_paterno || "";
     document.getElementById("empleado-ap-materno").value = d.apellido_materno || "";
@@ -419,7 +402,7 @@ async function constatarDni() {
     }
     limpiarError();
   } catch (err) {
-    mostrarError(err.mensaje || "No se pudo constatar el DNI.");
+    if (!irALogin(err)) mostrarError((err.mensaje || "No se pudo consultar el DNI.") + " Puede completar los datos manualmente.");
   } finally {
     btnConstatarDni.disabled = false;
     btnConstatarDni.innerHTML = textoOriginal;
@@ -428,4 +411,40 @@ async function constatarDni() {
 
 btnConstatarDni.addEventListener("click", constatarDni);
 
+// Reorganiza los controles existentes, sin duplicar formularios ni perder campos históricos.
+function organizarFormulario() {
+  const contenido = modal.querySelector(".modal-content");
+  const cabecera = modal.querySelector(".modal-header");
+  const cuerpo = modal.querySelector(".modal-body");
+  const pie = modal.querySelector(".modal-footer");
+  const campos = new Map([...form.querySelectorAll("input,select")].map(el => [el.id, el.closest('[class*="col-md-"]')]));
+  form.replaceChildren(alerta);
+  function grupo(titulo, ids, destino = form) {
+    const h = document.createElement("h6"); h.className = "fw-semibold mt-3"; h.textContent = titulo;
+    const row = document.createElement("div"); row.className = "row g-3";
+    ids.forEach(id => { const campo = campos.get(id); if (campo) row.append(campo); });
+    destino.append(h, row); return row;
+  }
+  grupo("Identificación", ["empleado-tipo-doc","empleado-documento","empleado-nombre","empleado-ap-paterno","empleado-ap-materno"]);
+  const doc = document.getElementById("empleado-documento");
+  const etiqueta = document.createElement("label"); etiqueta.htmlFor = doc.id; etiqueta.className = "form-label"; etiqueta.textContent = "DNI / documento";
+  doc.parentElement.className = "col-md-8";
+  const bloque = doc.parentElement;
+  const entrada = document.createElement("div"); entrada.className = "input-group"; entrada.append(doc,btnConstatarDni);
+  bloque.append(etiqueta,entrada);
+  btnConstatarDni.textContent = "Consultar DNI";
+  const laboral = grupo("Información laboral", ["empleado-cargo","empleado-contrato","empleado-turno"]);
+  const ingreso = document.createElement("div"); ingreso.className = "col-md-4";
+  ingreso.innerHTML = '<label for="empleado-ingreso" class="form-label">Fecha de ingreso</label><input id="empleado-ingreso" type="date" class="form-control">';
+  laboral.append(ingreso);
+  const extra = document.createElement("details"); extra.className = "mt-3";
+  const resumen = document.createElement("summary"); resumen.className = "fw-semibold"; resumen.textContent = "Información adicional (opcional)"; extra.append(resumen);
+  grupo("", ["empleado-nacimiento","empleado-genero","empleado-celular","empleado-email","empleado-direccion","empleado-distrito","empleado-salario","empleado-fondo-pension","empleado-hps","empleado-essalud"], extra);
+  form.append(extra);
+  cuerpo.replaceChildren(...form.childNodes);
+  contenido.replaceWith(form);
+  form.className = "modal-content ui-modal-desplazable"; form.append(cabecera,cuerpo,pie);
+  form.addEventListener("submit", e => { e.preventDefault(); guardarEmpleado(); });
+}
+organizarFormulario();
 listarEmpleados(0);

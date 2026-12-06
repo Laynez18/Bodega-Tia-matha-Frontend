@@ -11,7 +11,7 @@ const files = [
   "assets/ilustraciones/bodega-login.svg",
   "assets/marca/isotipo.svg",
   ...[
-    "btn-loading.js", "componentes-ui.js", "componentes-ui.css", "ui-demo.js", "exportar-tabla.js",
+    "btn-loading.js", "componentes-ui.js", "componentes-ui.css", "ui-demo.js", "exportar-tabla.js", "analitica-ui.js",
     "caja-notificacion-global.js", "caja-api.js", "operacion-financiera.js", "config.js",
     "constatar-documento.js", "fonts.css", "global.css",
     "inject-sidebar.js", "navegacion-persistente.js", "marco-navegacion.js", "pestanas.js",
