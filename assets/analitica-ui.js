@@ -48,28 +48,117 @@ export function formato(v,campo=""){
   return String(v).replace("T"," ");
 }
 export function indicadores(datos) {
-  const row=el("div",null,"row g-3 mb-3");
+  const row=el("div",null,"row g-3 mb-3 ana-indicadores");
   Object.entries(datos || {}).forEach(([k,v])=>{
-    const col=el("div",null,"col-12 col-sm-6 col-lg-3"),card=el("div",null,"card h-100 shadow-sm"),body=el("div",null,"card-body");
-    body.append(el("div",titulo(k),"text-muted small"),el("div",formato(v,k),"fw-semibold fs-5"));card.append(body);col.append(card);row.append(col);
+    const col=el("div",null,"col-12 col-sm-6 col-lg-3"),card=el("div",null,"card h-100 shadow-sm ana-indicador"),body=el("div",null,"card-body");
+    const icono=/margen|ganancia|costo/.test(k)?"bi-graph-up":/stock|unidades|producto|reposicion/.test(k)?"bi-box-seam":
+      /credito|saldo|pendiente|abono|otorgado/.test(k)?"bi-wallet2":/compra|orden/.test(k)?"bi-bag-check":
+      /cantidad|ventas$/.test(k)?"bi-receipt":/cliente/.test(k)?"bi-people":"bi-cash-stack";
+    const encabezado=el("div",null,"ana-indicador-cabecera"),icon=el("i",null,`bi ${icono} ana-indicador-icono`);
+    icon.setAttribute("aria-hidden","true");
+    encabezado.append(el("div",titulo(k),"text-muted small"),icon);
+    const valor=el("div",formato(v,k),"fw-semibold ana-indicador-valor");
+    if(typeof v!=="number")valor.classList.add("ana-indicador-texto");
+    body.append(encabezado,valor);card.append(body);col.append(card);row.append(col);
   });return row;
 }
+// Presentación SVG compartida: las magnitudes y su orden siguen siendo del backend.
+// No hay nuevas consultas, métricas financieras, porcentajes ni datos de respaldo.
+function svg(tag,atributos={},texto){
+  const nodo=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  Object.entries(atributos).forEach(([k,v])=>nodo.setAttribute(k,String(v)));
+  if(texto!=null)nodo.textContent=texto;
+  return nodo;
+}
+const colorSerie=i=>`var(--color-chart-${i%5+1})`;
+const valorGrafico=(item,unidad)=>formato(item.valor,unidad.startsWith("PEN")?"importe":"");
+function describirMarca(nodo,item,unidad){
+  const texto=`${item.etiqueta || "Sin identificar"}: ${valorGrafico(item,unidad)}`;
+  nodo.setAttribute("tabindex","0");nodo.setAttribute("role","img");nodo.setAttribute("aria-label",texto);
+  nodo.append(svg("title",{},texto));
+  return nodo;
+}
+function lineaTemporal(grafico){
+  const items=grafico.items,valores=items.map(i=>i.valor).filter(Number.isFinite);
+  const min=Math.min(0,...valores),max=Math.max(0,...valores),amplitud=max-min || 1;
+  const fechas=items.map(i=>Date.parse(i.etiqueta+"T12:00:00Z")),inicio=fechas[0],fin=fechas[fechas.length-1];
+  const x=i=>fin===inicio?330:80+(fechas[i]-inicio)/(fin-inicio)*500,y=v=>200-(v-min)/amplitud*166;
+  const dibujo=svg("svg",{viewBox:"0 0 640 240",class:"ana-linea",role:"img","aria-label":`${grafico.titulo}. Valores exactos en la lista inferior.`});
+  for(let i=0;i<=4;i++){
+    const v=min+(max-min)*i/4,pos=y(v);
+    dibujo.append(svg("line",{x1:80,x2:580,y1:pos,y2:pos,class:"ana-eje"}),
+      svg("text",{x:70,y:pos+4,"text-anchor":"end",class:"ana-eje-etiqueta"},new Intl.NumberFormat("es-PE",{notation:"compact",maximumFractionDigits:1}).format(v)));
+  }
+  const segmentos=[];let puntos=[];
+  items.forEach((item,i)=>{
+    if(Number.isFinite(item.valor))puntos.push(`${x(i)},${y(item.valor)}`);
+    else if(puntos.length){segmentos.push(puntos);puntos=[];}
+  });
+  if(puntos.length)segmentos.push(puntos);
+  segmentos.forEach(p=>dibujo.append(svg("polyline",{points:p.join(" "),class:"ana-trazo"})));
+  items.forEach((item,i)=>{
+    if(Number.isFinite(item.valor))dibujo.append(describirMarca(svg("circle",{cx:x(i),cy:y(item.valor),r:4,class:"ana-punto"}),item,grafico.unidad));
+  });
+  [...new Set([0,Math.floor((items.length-1)/2),items.length-1])].forEach(i=>{
+    dibujo.append(svg("text",{x:x(i),y:228,"text-anchor":i===0?"start":i===items.length-1?"end":"middle",class:"ana-eje-etiqueta"},items[i].etiqueta));
+  });
+  const marco=el("div",null,"ana-linea-marco");
+  marco.append(dibujo);
+  return marco;
+}
+function dona(grafico){
+  const dibujo=svg("svg",{viewBox:"0 0 200 200",class:"ana-dona",role:"img","aria-label":`${grafico.titulo}. Distribución de los importes enviados por el servidor; valores en la leyenda.`});
+  dibujo.append(svg("circle",{cx:100,cy:100,r:76,class:"ana-dona-base"}));
+  const total=grafico.items.reduce((s,i)=>s+i.valor,0);let offset=0;
+  grafico.items.forEach((item,i)=>{
+    const longitud=item.valor/total*100;
+    if(longitud>0){
+      const arco=svg("circle",{cx:100,cy:100,r:76,pathLength:100,fill:"none","stroke-width":26,stroke:colorSerie(i),
+        "stroke-dasharray":`${longitud} ${100-longitud}`,"stroke-dashoffset":-offset,transform:"rotate(-90 100 100)",class:"ana-arco"});
+      dibujo.append(describirMarca(arco,item,grafico.unidad));
+    }
+    offset+=longitud;
+  });
+  return dibujo;
+}
 export function graficos(datos) {
-  const row=el("div",null,"row g-3 mb-3");
+  const row=el("div",null,"row g-3 mb-3 ana-graficos");
   for(const grafico of datos || []){
-    const col=el("div",null,"col-12 col-xl-6"),fig=el("figure",null,"card h-100 shadow-sm mb-0"),body=el("div",null,"card-body");
+    const col=el("div",null,"col-12 col-xl-6"),fig=el("figure",null,"card h-100 shadow-sm mb-0 ana-grafico"),body=el("div",null,"card-body");
     body.append(el("figcaption",grafico.titulo,"fw-semibold mb-1"),el("p",`Unidad: ${grafico.unidad}`,"text-muted small"));
     if(!grafico.items?.length)body.append(estadoInterfaz("vacio",{mensaje:"Sin registros para el filtro."}));
     else {
-      const max=Math.max(0,...grafico.items.filter(i=>i.valor!=null).map(i=>Math.abs(Number(i.valor))));
-      const lista=el("ul",null,"list-unstyled mb-0");
-      for(const item of grafico.items){
-        const li=el("li",null,"mb-2"),text=el("div",null,"d-flex justify-content-between gap-2 small");
-        text.append(el("span",item.etiqueta || "Sin identificar"),el("strong",formato(item.valor,grafico.unidad.startsWith("PEN")?"importe":"")));
-        const barra=el("div",null,"progress"),relleno=el("div",null,"progress-bar "+(Number(item.valor)<0?"bg-danger":"bg-primary"));
-        barra.style.height="8px";barra.setAttribute("aria-hidden","true");
-        relleno.style.width=(item.valor==null||max===0?0:100*Math.abs(Number(item.valor))/max)+"%";barra.append(relleno);li.append(text,barra);lista.append(li);
-      }body.append(lista);
+      const items=grafico.items,valores=items.map(i=>i.valor).filter(Number.isFinite);
+      const temporal=/^Evolución/.test(grafico.titulo)&&items.every(i=>/^\d{4}-\d{2}-\d{2}$/.test(i.etiqueta)&&Number.isFinite(Date.parse(i.etiqueta+"T12:00:00Z")))&&
+        items.every((i,n)=>n===0||i.etiqueta>items[n-1].etiqueta);
+      const circular=/^Métodos de pago$/.test(grafico.titulo)&&items.every(i=>Number.isFinite(i.valor)&&i.valor>=0)&&valores.some(v=>v>0);
+      const conMagnitud=valores.some(v=>v!==0);
+      const tipo=circular?"dona":temporal&&conMagnitud?"linea":"barras";
+      const contenido=el("div",null,`ana-grafico-contenido ana-grafico-${tipo}`);
+      if(tipo==="linea")contenido.append(lineaTemporal(grafico));
+      if(tipo==="dona")contenido.append(dona(grafico));
+      if(!valores.length)body.append(el("p","No hay magnitudes verificables para representar.","text-muted small"));
+      else if(!conMagnitud)body.append(el("p","Los valores verificables del conjunto son cero.","text-muted small"));
+      const minimo=Math.min(0,...valores),maximo=Math.max(0,...valores),amplitud=maximo-minimo || 1,cero=-minimo/amplitud*100;
+      const lista=el("ul",null,"list-unstyled mb-0 ana-leyenda");
+      items.forEach((item,i)=>{
+        const li=el("li",null,"ana-leyenda-item"),text=el("div",null,"ana-leyenda-dato");
+        const etiqueta=el("span",null,"ana-leyenda-etiqueta"),marca=el("span",null,"ana-marca");
+        marca.style.backgroundColor=tipo==="barras"&&item.valor<0?"var(--color-danger)":colorSerie(i);marca.setAttribute("aria-hidden","true");
+        etiqueta.append(marca,document.createTextNode(item.etiqueta || "Sin identificar"));
+        text.append(etiqueta,el("strong",valorGrafico(item,grafico.unidad)));
+        li.append(text);
+        if(tipo==="barras"&&Number.isFinite(item.valor)){
+          const pista=el("div",null,"ana-barra-pista"),relleno=el("span",null,"ana-barra"),eje=el("span",null,"ana-barra-cero");
+          pista.setAttribute("aria-hidden","true");
+          const extremo=(item.valor-minimo)/amplitud*100;
+          relleno.style.left=Math.min(cero,extremo)+"%";relleno.style.width=Math.abs(extremo-cero)+"%";
+          relleno.style.backgroundColor=item.valor<0?"var(--color-danger)":colorSerie(i);
+          eje.style.left=cero+"%";pista.append(relleno,eje);li.append(pista);
+        }
+        lista.append(li);
+      });
+      contenido.append(lista);body.append(contenido);
     }
     fig.append(body);col.append(fig);row.append(col);
   }return row;

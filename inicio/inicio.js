@@ -3,7 +3,7 @@ import { conBotonCargando } from "../assets/componentes-ui.js";
 import { nombres,permite,el,indicadores,graficos,tabla,errorVisible,carga } from "../assets/analitica-ui.js";
 
 const main=document.querySelector("main"),movil=main.querySelector("header");
-const header=el("div",null,"d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3");
+const header=el("div",null,"d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 ana-encabezado");
 const actualizar=el("button","Actualizar Dashboard","btn btn-primary btn-sm");actualizar.type="button";
 const tiempo=el("p","Sin actualizar","small text-muted");
 header.append(el("h1","Inicio · Estado del negocio","h4 mb-0"),actualizar);
@@ -55,7 +55,7 @@ try{
   for(const tipo of ["ventas","rentabilidad","inventario","creditos","compras","caja","actividad"]){
     if(tipo!=="actividad"&&!permite(sesion,tipo))continue;
     if(tipo==="actividad"&&!["REP_VENTAS","REP_INVENTARIO","REP_CAJA","pago-cuenta:ver","*"].some(p=>sesion.permisos?.includes(p)))continue;
-    const col=el("section",null,"col-12"),card=el("div",null,"card card-body shadow-sm");
+    const col=el("section",null,"col-12"),card=el("div",null,"card card-body shadow-sm ana-bloque");
     card.setAttribute("aria-live","polite");col.append(card);paneles.append(col);bloques.set(tipo,card);
   }
   if(!bloques.size)paneles.append(el("p","No hay indicadores autorizados para esta cuenta. Los accesos operativos disponibles se muestran arriba."));

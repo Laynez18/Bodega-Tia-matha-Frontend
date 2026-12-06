@@ -1,5 +1,13 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-FINAL-01 — acabado visual de entrega 1.0 · 05/12/2026
+
+**IMPLEMENTADO / EN VALIDACIÓN visual humana**, no CERRADO ni desplegado. Paleta comercial aprobada en esta solicitud, sidebar oscuro, controles/estados compartidos e indicadores/gráficos analíticos mejorados sin reorganizar pantallas. Evolución SVG, dona de métodos y barras con valores reales; datos desconocidos/ceros/negativos preservados. Resumen: [BOD_FINAL_01.md](BOD_FINAL_01.md).
+
+- Solo frontend/presentación y documentación. Mismos endpoints, permisos, nueve reportes, filtros, exportaciones y actualización manual. Controladores operativos, backend, SQL, motor y reglas intactos.
+- Sintaxis de tres JS y whitespace comprobados; CSS revisado estáticamente. Sin pruebas automatizadas, navegador, build, servicios, SQL, commits/push/despliegue. Aceptación visual/móvil/temas y validaciones funcionales previas pendientes.
+- Manuales y archivos de conversión preexistentes preservados; no se interfiere con su generación. La preparación visual no certifica versión publicada ni resuelve la incidencia «A cuenta».
+
 ## BOD-DOC-01 — manuales oficiales · 05/12/2026
 
 **IMPLEMENTADO documentalmente / EN VALIDACIÓN humana.** Elaborado [Manual de usuario](manuales/MANUAL_USUARIO.md), con 17 capítulos desarrollados, procedimientos de todos los módulos y nueve reportes, requisitos/resultados/advertencias y 50 figuras pendientes numeradas, sin imágenes simuladas. Manual de programador en el backend: 25 capítulos y cuatro diagramas Mermaid.

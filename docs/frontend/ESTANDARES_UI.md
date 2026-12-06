@@ -1,5 +1,23 @@
 # Estándares UI
 
+## Actualización vigente — BOD-FINAL-01 · 05/12/2026
+
+Esta solicitud aprobada sustituye **solo la paleta y el acabado** históricos inferiores, sin cambiar estructura, navegación, marca gráfica, procedimientos ni métricas táctiles. Inter, radios 6–8 px y dimensiones UI-08 se conservan.
+
+| Rol | Claro | Oscuro |
+|---|---|---|
+| Fondo / tarjeta | #F5F6F8 / #FFFFFF | #18191E / #24262D |
+| Sidebar, también móvil | #252126 | #252126 |
+| Principal / hover | #C62828 / #991B1B | Iguales, texto blanco |
+| Acento comercial | #F59E0B | #FBBF24 |
+| Texto / secundario | #1F2937 / #64748B | #F1F5F9 / #B1BED0 |
+| Borde decorativo | #E5E7EB | #404652 |
+| Funcionales | Éxito #16A34A, advertencia #D97706, error #DC2626, información #2563EB | Tintas claras sobre fondos semánticos oscuros |
+
+Para texto pequeño se mantienen tintas reforzadas (`*-ink` y `--color-text-muted`); éxito/advertencia rellenos usan texto oscuro, no blanco de contraste insuficiente. Bordes identificadores y foco no se reducen al divisor decorativo.
+
+Dashboard/Reportes conservan regiones y datos: renderer compartido con indicadores compactos/iconos, evolución SVG, dona solo para métodos completos no negativos y barras firmadas. Leyendas exactas sin porcentajes añadidos; desconocidos no son cero, puntos ausentes interrumpen la línea. Temas mediante tokens, sin recargar negocio. Detalle y límites: [BOD_FINAL_01.md](../BOD_FINAL_01.md). IMPLEMENTADO, aceptación visual humana pendiente; no certificación de contraste renderizado ni despliegue.
+
 **Contrato visual permanente BOD-UI-08 · 2026-12-04**, consolidado sobre BOD-UI-07. IMPLEMENTADO; aceptación visual humana pendiente, no CERRADO. No modifica contratos ni reglas de negocio.
 
 BOD-UI-08 sustituye paleta, tipografía y medidas de BOD-UI-07 sin reconstruir archivos. Tokens/temas: `assets/themes.css`; familia: `fonts.css`; base: `global.css`; helpers/shell: `componentes-ui.css`; aliases legacy: `style-modular.css`. Las vistas usan `html.ui-visual`. No crear paletas locales, preferencias de densidad nuevas ni otro framework.

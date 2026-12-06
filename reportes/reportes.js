@@ -5,11 +5,14 @@ import { nombres,campos,permite,el,titulo,hoyLima,rango,indicadores,graficos,tab
 const main=document.querySelector("main"),cabeceraMovil=main.querySelector("header");
 const nav=el("nav",null,"nav nav-tabs flex-nowrap overflow-auto mb-3");
 nav.setAttribute("aria-label","Apartados de Reportes");
-const encabezado=el("div",null,"d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"),tituloReporte=el("h1","Reportes","h4 mb-0"),exportaciones=el("div",null,"d-flex gap-2");
-const excel=el("button","Excel (XML)","btn btn-outline-secondary btn-sm"),pdf=el("button","PDF","btn btn-outline-secondary btn-sm");
+const encabezado=el("div",null,"d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 ana-encabezado"),tituloReporte=el("h1","Reportes","h4 mb-0"),exportaciones=el("div",null,"d-flex flex-wrap gap-2");
+const excel=el("button","Excel (XML)","btn btn-outline-secondary btn-sm ana-exportar-excel"),pdf=el("button","PDF","btn btn-outline-secondary btn-sm ana-exportar-pdf");
 for(const b of [excel,pdf])b.type="button";
+for(const [b,icono] of [[excel,"bi-file-earmark-spreadsheet"],[pdf,"bi-file-earmark-pdf"]]){
+  const i=el("i",null,`bi ${icono}`);i.setAttribute("aria-hidden","true");b.prepend(i);
+}
 exportaciones.append(excel,pdf);encabezado.append(tituloReporte,exportaciones);
-const formulario=el("form",null,"card card-body shadow-sm mb-3"),controles=el("div",null,"row g-3 align-items-end"),resultado=el("section");
+const formulario=el("form",null,"card card-body shadow-sm mb-3 ana-filtros"),controles=el("div",null,"row g-3 align-items-end"),resultado=el("section");
 resultado.setAttribute("aria-live","polite");formulario.append(controles);
 main.replaceChildren(...[cabeceraMovil,encabezado,nav,formulario,resultado].filter(Boolean));
 main.classList.remove("overflow-hidden");
@@ -80,7 +83,7 @@ async function cargar(){
     const fecha=el("p",`Consulta: ${datos.generadoEn} · ${datos.totalElementos} resultados. Las exportaciones usan esta última consulta aplicada, no filtros sin aplicar.`,"small text-muted");
     const detalle=["ventas","clientes","compras","proveedores"].includes(tipo)?verDetalle:null;
     const tablaDatos=tabla(datos.columnas,datos.items,{ordenar:tipo==="resumen"?null:col=>{orden=col;direccion=direccion==="desc"?"asc":"desc";pagina=0;cargar();},detalle});
-    const pie=el("div",null,"d-flex justify-content-between align-items-center gap-2 mt-3");
+    const pie=el("div",null,"d-flex justify-content-between align-items-center gap-2 mt-3 ana-paginacion");
     const ant=el("button","Anterior","btn btn-outline-secondary btn-sm"),sig=el("button","Siguiente","btn btn-outline-secondary btn-sm");
     ant.type=sig.type="button";ant.disabled=pagina===0;sig.disabled=pagina+1>=datos.totalPaginas;
     ant.addEventListener("click",()=>{pagina--;cargar();});sig.addEventListener("click",()=>{pagina++;cargar();});
@@ -100,7 +103,7 @@ async function verDetalle(row,boton){
       const cerrar=el("button","Cerrar","btn btn-secondary btn-sm");cerrar.type="button";cerrar.dataset.bsDismiss="modal";
       header.append(el("h2",`Detalle · ${nombres[solicitud.tipo]} #${row.id}`,"h5 mb-0"),cerrar);
       function pintarDetalle(d){
-        const pie=el("div",null,"d-flex justify-content-between align-items-center gap-2 mt-3");
+        const pie=el("div",null,"d-flex justify-content-between align-items-center gap-2 mt-3 ana-paginacion");
         const ant=el("button","Anterior","btn btn-outline-secondary btn-sm"),sig=el("button","Siguiente","btn btn-outline-secondary btn-sm");
         ant.type=sig.type="button";ant.disabled=d.pagina===0;sig.disabled=d.pagina+1>=d.totalPaginas;
         const cargarPagina=async p=>{carga(body);try{const nuevo=await consultar(p);if(modal.isConnected)pintarDetalle(nuevo);}catch(e){if(modal.isConnected)errorVisible(e,body,()=>cargarPagina(p));}};

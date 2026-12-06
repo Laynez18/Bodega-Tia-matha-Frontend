@@ -1,5 +1,7 @@
 # Índice documental — Frontend
 
+- [BOD-FINAL-01 — acabado visual de entrega 1.0](BOD_FINAL_01.md): paleta/sidebar y presentación de Dashboard/Reportes, sin cambios de operación; IMPLEMENTADO, aceptación visual pendiente y sin despliegue. Manuales preservados.
+
 ## Manual oficial
 
 - [Manual de usuario — BOD-DOC-01](manuales/MANUAL_USUARIO.md): 17 capítulos desarrollados y 50 figuras pendientes; procedimientos, nueve reportes, solución de problemas y glosario. Revisión humana y datos editoriales pendientes, sin certificación de despliegue. Manual técnico en `docs/manuales/MANUAL_PROGRAMADOR.md` del repositorio backend.

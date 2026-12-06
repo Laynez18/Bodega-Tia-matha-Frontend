@@ -1,5 +1,7 @@
 # Componentes UI compartidos — BOD-UI-001
 
+**BOD-FINAL-01 · 05/12/2026:** acabado y paleta actualizados en [estándares](ESTANDARES_UI.md#actualización-vigente--bod-final-01--05122026), conservando APIs y geometría. `analitica-ui.js` presenta valores existentes con iconos, barras y SVG temporal/dona, sin dependencias ni cambios financieros; estilos compartidos en `global.css`. Sidebar oscuro también en móvil/skeleton. Los antecedentes de sidebar neutral y paleta carmín anterior siguientes no prevalecen sobre esta actualización. Aceptación visual pendiente.
+
 ## Contrato vigente BOD-UI-08
 
 - Construido sobre UI-07; tokens/temas y medidas permanentes en [ESTANDARES_UI.md](ESTANDARES_UI.md). Inter, primario carmín, secundario/edición neutros, destructivo semántico; hover/active/focus/disabled/loading conservados. Bootstrap Icons sin dependencia nueva.

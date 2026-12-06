@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MANUAL_USUARIO.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> or <div class="page"></div> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="manual-de-usuario">MANUAL DE USUARIO</h1>
+<h2 id="sistema-de-gestión-comercial-bodega-tía-martha">Sistema de gestión comercial Bodega Tía Martha</h2>
+<p><strong>Institución:</strong> [COMPLETAR NOMBRE DE LA INSTITUCIÓN]<br>
+<strong>Facultad o escuela:</strong> [COMPLETAR]<br>
+<strong>Carrera profesional:</strong> [COMPLETAR]<br>
+<strong>Asignatura:</strong> [COMPLETAR]<br>
+<strong>Docente:</strong> [COMPLETAR]<br>
+<strong>Autores e integrantes:</strong> [COMPLETAR NOMBRES Y CÓDIGOS]<br>
+<strong>Periodo académico y sección:</strong> [COMPLETAR]<br>
+<strong>Ciudad y país:</strong> [COMPLETAR]<br>
+<strong>Fecha de entrega:</strong> [COMPLETAR]<br>
+<strong>Versión documental:</strong> 1.0 — BOD-DOC-01<br>
+<strong>Fecha de corte de la información:</strong> 5 de diciembre de 2026<br>
+<strong>Responsable de aprobación:</strong> [COMPLETAR]</p>
+<hr>
+<h2 id="índice">Índice</h2>
+<ol>
+<li><a href="#1-introducci%C3%B3n">Introducción</a></li>
+<li><a href="#2-objetivo-del-sistema">Objetivo del sistema</a></li>
+<li><a href="#3-requisitos-de-acceso">Requisitos de acceso</a></li>
+<li><a href="#4-inicio-y-cierre-de-sesi%C3%B3n">Inicio y cierre de sesión</a></li>
+<li><a href="#5-navegaci%C3%B3n-general">Navegación general</a></li>
+<li><a href="#6-dashboard">Dashboard</a></li>
+<li><a href="#7-seguridad">Seguridad</a></li>
+<li><a href="#8-inventario">Inventario</a></li>
+<li><a href="#9-compras">Compras</a></li>
+<li><a href="#10-ventas">Ventas</a></li>
+<li><a href="#11-cr%C3%A9ditos">Créditos</a></li>
+<li><a href="#12-caja">Caja</a></li>
+<li><a href="#13-reportes">Reportes</a></li>
+<li><a href="#14-soluci%C3%B3n-de-problemas-frecuentes">Solución de problemas frecuentes</a></li>
+<li><a href="#15-glosario">Glosario</a></li>
+<li><a href="#16-capturas-y-preparaci%C3%B3n-de-la-entrega">Capturas y preparación de la entrega</a></li>
+<li><a href="#17-fuentes-y-datos-por-confirmar">Fuentes y datos por confirmar</a></li>
+</ol>
+<p>Al convertir el documento a Word, actualizar el índice automático y la numeración de páginas. Los números de las capturas son referencias editoriales, no imágenes ya producidas.</p>
+<hr>
+<h2 id="1-introducción">1. Introducción</h2>
+<p>El presente manual explica el uso del sistema Bodega Tía Martha para organizar la información comercial de una bodega: productos, proveedores, compras, ventas, clientes, créditos, caja y accesos del personal. Está dirigido al propietario, responsables de administración, cajeros y personal autorizado, sin exigir conocimientos de programación.</p>
+<p>Las instrucciones corresponden a la documentación vigente y a comprobaciones estáticas puntuales del código. En esta intervención no se ingresó al sistema, no se efectuaron operaciones reales ni se verificó el entorno publicado. Por ello, una función descrita como implementada no se considera automáticamente disponible en la dirección de acceso del establecimiento.</p>
+<h3 id="11-estado-y-alcance-de-la-edición">1.1. Estado y alcance de la edición</h3>
+<table>
+<thead>
+<tr>
+<th>Área</th>
+<th>Evidencia al corte</th>
+<th>Consecuencia para el usuario</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inventario y presentaciones</td>
+<td>Operatividad confirmada anteriormente por el responsable</td>
+<td>Conservar el flujo existente; respetar permisos y restricciones de existencias</td>
+</tr>
+<tr>
+<td>Compras y proveedores</td>
+<td>Aprobación funcional comunicada por el responsable</td>
+<td>No equivale a verificación de todos los errores o casos simultáneos</td>
+</tr>
+<tr>
+<td>Ventas, clientes, escáner de celular y QR Yape</td>
+<td>Funcionamiento comunicado por el responsable</td>
+<td>Las correcciones posteriores pueden requerir publicación; versión exacta no confirmada</td>
+</tr>
+<tr>
+<td>Créditos, deudas y abonos</td>
+<td>Autorización e historiales comunicados como funcionales</td>
+<td>«A cuenta» presenta una incidencia intermitente de causa desconocida</td>
+</tr>
+<tr>
+<td>Caja</td>
+<td>Operatividad comunicada por el responsable</td>
+<td>Validaciones financieras exhaustivas y versión exacta no certificadas aquí</td>
+</tr>
+<tr>
+<td>Seguridad consolidada</td>
+<td>IMPLEMENTADO, EN VALIDACIÓN; sin despliegue confirmado</td>
+<td>Procedimientos sujetos a instalación y aprobación del responsable técnico</td>
+</tr>
+<tr>
+<td>Dashboard y nueve reportes nuevos</td>
+<td>IMPLEMENTADO, EN VALIDACIÓN; no desplegado según estado vigente</td>
+<td>Utilizar estos apartados cuando se publique y habilite la versión correspondiente</td>
+</tr>
+<tr>
+<td>Control avanzado de vencimientos y motor nuevo de Inventario</td>
+<td>Ampliación aplazada; motor desactivado</td>
+<td>No se ofrece como administración avanzada terminada; las protecciones existentes se mantienen</td>
+</tr>
+</tbody>
+</table>
+<p>La aplicación no se presenta como pasarela bancaria, sistema de facturación electrónica SUNAT, PWA ni APK terminada. No se documenta Izipay como medio de cobro disponible.</p>
+<h3 id="12-cómo-utilizar-los-procedimientos">1.2. Cómo utilizar los procedimientos</h3>
+<p>Cada procedimiento indica propósito, requisitos previos, pasos, resultado esperado y advertencias. Si una acción no aparece, no intente habilitarla mediante enlaces alternativos: solicite revisión de permisos y versión al administrador.</p>
+<p>Los ejemplos de importes son ilustrativos, no resultados de pruebas. Los datos definitivos son los que confirma el servidor. Ante una operación financiera sin resultado claro, consulte el registro antes de repetirla.</p>
+<h2 id="2-objetivo-del-sistema">2. Objetivo del sistema</h2>
+<p>Centralizar el registro y consulta de las actividades de la bodega, mejorar la trazabilidad de mercancías y dinero, reducir duplicidades y proporcionar información para decisiones operativas.</p>
+<p>En particular, permite:</p>
+<ul>
+<li>Mantener productos y sus presentaciones comerciales.</li>
+<li>Registrar proveedores, órdenes y recepciones.</li>
+<li>Registrar ventas con efectivo, Yape confirmado manualmente o crédito autorizado.</li>
+<li>Consultar clientes, deudas y abonos.</li>
+<li>Administrar turnos y movimientos de caja.</li>
+<li>Restringir operaciones mediante usuarios, roles y permisos.</li>
+<li>Consultar indicadores y reportes cuando su versión esté habilitada.</li>
+</ul>
+<p>El sistema no sustituye el conteo físico, la comprobación bancaria, la revisión de documentos externos ni las obligaciones tributarias del establecimiento.</p>
+<h2 id="3-requisitos-de-acceso">3. Requisitos de acceso</h2>
+<p>Se necesita un equipo con navegador actualizado, conexión al sistema y cookies y JavaScript habilitados. La dirección oficial de acceso será <strong>[CONFIRMAR URL DEL FRONTEND]</strong>. No se utiliza una dirección de archivos del equipo ni se abre directamente un archivo HTML.</p>
+<p>El administrador debe entregar una cuenta activa y los permisos apropiados. La cuenta no debe compartirse. Para vender, cobrar abonos o registrar movimientos se requiere además un turno propio vigente de caja.</p>
+<h3 id="31-recursos-opcionales">3.1. Recursos opcionales</h3>
+<table>
+<thead>
+<tr>
+<th>Recurso</th>
+<th>Utilidad y condición</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lector USB</td>
+<td>Introduce el código como teclado; para el agregado automático en Ventas debe terminar con Enter</td>
+</tr>
+<tr>
+<td>Celular con Barcode to PC</td>
+<td>Envía lecturas al equipo como teclado, una vez configurado externamente</td>
+</tr>
+<tr>
+<td>Cámara del navegador</td>
+<td>Captura de código de fabricante en Inventario, solo con soporte y autorización de cámara</td>
+</tr>
+<tr>
+<td>Impresora</td>
+<td>Impresión de comprobantes internos y etiquetas desde las opciones disponibles</td>
+</tr>
+<tr>
+<td>Aplicación o acceso del responsable a Yape</td>
+<td>Comprobar realmente el ingreso antes de confirmar la venta</td>
+</tr>
+<tr>
+<td>Excel o aplicación compatible con XML de hoja de cálculo</td>
+<td>Abrir la exportación Excel XML 2003; no es un archivo XLSX</td>
+</tr>
+<tr>
+<td>Lector PDF</td>
+<td>Abrir comprobantes y reportes descargados</td>
+</tr>
+</tbody>
+</table>
+<p>No se garantiza compatibilidad de cámara con todos los navegadores. El uso web desde celular no significa que exista una aplicación APK o una modalidad sin conexión.</p>
+<h2 id="4-inicio-y-cierre-de-sesión">4. Inicio y cierre de sesión</h2>
+<h3 id="41-iniciar-sesión">4.1. Iniciar sesión</h3>
+<p><strong>Propósito:</strong> ingresar con una identidad autorizada.</p>
+<p><strong>Requisitos previos:</strong> dirección correcta, usuario y contraseña entregados por el administrador; cuenta y empleado asociado habilitados cuando corresponda.</p>
+<ol>
+<li>Abra la dirección oficial del sistema.</li>
+<li>En <strong>Iniciar sesión</strong>, escriba <strong>Usuario</strong> y <strong>Contraseña</strong>.</li>
+<li>En un equipo compartido, deje desmarcada la opción <strong>Recordar usuario y contraseña (gestor de Edge)</strong>.</li>
+<li>Pulse <strong>Ingresar</strong>.</li>
+<li>Espere la carga de la pantalla y compruebe que corresponda a su cuenta y accesos.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> sesión iniciada y navegación disponible de acuerdo con los permisos.</p>
+<p><strong>Advertencias:</strong> la opción de recordar utiliza el gestor del navegador; no es una garantía de acceso permanente. No guarde contraseñas en equipos de uso público. Un mensaje de credenciales incorrectas requiere revisión, no creación de otra cuenta por iniciativa propia.</p>
+<blockquote>
+<p><strong>[CAPTURA 01 PENDIENTE]</strong> Pantalla real «Iniciar sesión», con los campos vacíos, la opción de recordar y el botón «Ingresar». No mostrar credenciales.</p>
+</blockquote>
+<h3 id="42-cerrar-sesión">4.2. Cerrar sesión</h3>
+<p><strong>Propósito:</strong> terminar el acceso al finalizar la atención.</p>
+<p><strong>Requisitos previos:</strong> operaciones financieras confirmadas o revisadas; no dejar un envío con resultado incierto.</p>
+<ol>
+<li>Compruebe que terminó o aclaró cualquier venta o abono en curso.</li>
+<li>Abra el menú de la cuenta.</li>
+<li>Seleccione <strong>Cerrar sesión</strong>.</li>
+<li>Compruebe el retorno a la pantalla de ingreso.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> acceso autenticado finalizado.</p>
+<p><strong>Advertencias:</strong> cerrar sesión no cierra el turno de caja. La interfaz contempla salida por inactividad de 15 minutos; el servidor productivo configura una caducidad de sesión de 30 minutos. No dependa de estos tiempos para proteger un equipo desatendido. Los cambios de contraseña, estado, roles o permisos pueden exigir ingresar nuevamente.</p>
+<h2 id="5-navegación-general">5. Navegación general</h2>
+<h3 id="51-acceder-a-un-módulo-y-consultar-listados">5.1. Acceder a un módulo y consultar listados</h3>
+<p><strong>Propósito:</strong> localizar las tareas permitidas y revisar información.</p>
+<p><strong>Requisitos previos:</strong> sesión activa y permisos del módulo.</p>
+<ol>
+<li>Abra el grupo correspondiente en el menú lateral; en pantallas pequeñas utilice <strong>Menú</strong>.</li>
+<li>Seleccione el apartado: Inicio, Seguridad, Inventario, Compras, Ventas, Créditos, Caja o Reportes.</li>
+<li>Espere la finalización de la carga. Una zona con error no representa ausencia de registros.</li>
+<li>Use los filtros de la pantalla. Cuando exista <strong>Aplicar filtros</strong>, púlselo.</li>
+<li>Recorra las páginas con <strong>Anterior</strong> y <strong>Siguiente</strong> cuando estén disponibles.</li>
+<li>Utilice <strong>Limpiar filtros</strong> para regresar a los criterios iniciales de las vistas que lo incluyen.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> registros correspondientes al módulo y a los criterios seleccionados.</p>
+<p><strong>Advertencias:</strong> no todos los listados tienen el mismo formato de paginación. Inventario, Compras, Ventas/Créditos y Reportes disponen de consultas paginadas; algunas búsquedas de Movimientos de Caja solo filtran la página cargada. Los contadores globales deben interpretarse según la indicación de cada pantalla, no contando filas visibles.</p>
+<blockquote>
+<p><strong>[CAPTURA 02 PENDIENTE]</strong> Menú lateral compartido desplegado, con los módulos autorizados y el menú de cuenta; anonimizar el nombre si corresponde.</p>
+</blockquote>
+<h3 id="52-reconocer-estados-y-mensajes">5.2. Reconocer estados y mensajes</h3>
+<p>«Cargando» o una estructura provisional indica que todavía se está consultando. «Sin resultados» indica que la consulta finalizó sin coincidencias para los filtros aplicados. «Sin permiso» exige revisión administrativa. Un valor desconocido no equivale a cero.</p>
+<p>En formularios extensos, desplácese dentro del contenido para revisar todos los campos. No cierre una ventana financiera bloqueada por un envío pendiente. Si el sistema advierte que el resultado es incierto, siga el procedimiento de la sección 14.</p>
+<h2 id="6-dashboard">6. Dashboard</h2>
+<h3 id="61-consultar-la-situación-general">6.1. Consultar la situación general</h3>
+<p><strong>Propósito:</strong> revisar indicadores operativos sin modificar operaciones.</p>
+<p><strong>Requisitos previos:</strong> versión BOD-DASH-REP-01 publicada y permisos para las fuentes de cada bloque.</p>
+<ol>
+<li>Abra <strong>Inicio → Dashboard</strong>.</li>
+<li>Revise ventas, cantidad de ventas, ticket promedio y rentabilidad, observando su origen.</li>
+<li>Consulte productos con stock bajo o cero, deuda y vencimientos crediticios.</li>
+<li>Revise las series de siete días, compras pendientes, caja/cajero y actividad reciente que su cuenta pueda consultar.</li>
+<li>Observe la hora de actualización de cada bloque.</li>
+<li>Pulse <strong>Actualizar</strong> cuando necesite una consulta nueva.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> bloques independientes con información del servidor, su hora y, si corresponde, avisos de falta de permiso, vacío o error.</p>
+<p><strong>Advertencias:</strong> el Dashboard no se actualiza continuamente de forma automática. Un bloque fallido no invalida necesariamente los demás. La actividad reciente procede de operaciones comerciales y no sustituye Auditoría. La ganancia puede ser estimada; no equivale a utilidad neta. Los avisos de vencimiento aquí descritos incluyen créditos, no una administración avanzada de caducidad de productos.</p>
+<blockquote>
+<p><strong>[CAPTURA 03 PENDIENTE]</strong> Dashboard real de la versión nueva, con horas por bloque, indicadores y control «Actualizar»; evitar datos personales.</p>
+</blockquote>
+<h2 id="7-seguridad">7. Seguridad</h2>
+<p>Esta sección corresponde a la consolidación implementada y EN VALIDACIÓN. Su disponibilidad requiere que el responsable técnico confirme instalación, permisos y publicación. Registrar un empleado, crear su usuario y asignar un rol son acciones distintas.</p>
+<h3 id="71-registrar-y-mantener-empleados">7.1. Registrar y mantener empleados</h3>
+<p><strong>Propósito:</strong> conservar los datos de las personas que trabajan en la bodega.</p>
+<p><strong>Requisitos previos:</strong> permiso de administración de usuarios/empleados; datos identificatorios y catálogos laborales disponibles.</p>
+<ol>
+<li>Abra <strong>Seguridad → Empleados</strong> y revise el listado.</li>
+<li>Pulse <strong>Nuevo Empleado</strong>.</li>
+<li>Complete tipo y número de documento. Para DNI, la consulta externa disponible permite recuperar datos; si falla, complete los datos manualmente.</li>
+<li>Revise nombres y apellidos antes de continuar.</li>
+<li>Complete la información laboral que corresponda: cargo, contrato, salario, turno y fecha de ingreso conocida.</li>
+<li>Abra los datos adicionales solo si necesita consignarlos. Seleccione opciones reales de los catálogos.</li>
+<li>Guarde y compruebe el registro en la lista.</li>
+<li>Para corregir datos, use la acción de edición de la fila. Para retirar al empleado de la operación, use la baja disponible y confirme.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> empleado registrado o actualizado; la baja es lógica y conserva antecedentes.</p>
+<p><strong>Advertencias:</strong> no invente fecha de ingreso para completar históricos. Un documento duplicado requiere revisión. No se permite desactivar la identidad laboral de una cuenta privilegiada protegida. La consulta DNI no crea el empleado por sí sola.</p>
+<blockquote>
+<p><strong>[CAPTURA 04 PENDIENTE]</strong> Listado real de Empleados, incluyendo estado y acciones, con información anonimizada.<br>
+<strong>[CAPTURA 05 PENDIENTE]</strong> Formulario de Empleado de la versión consolidada, mostrando identificación, información laboral y fecha de ingreso sin datos personales reales.</p>
+</blockquote>
+<h3 id="72-crear-editar-y-activar-usuarios">7.2. Crear, editar y activar usuarios</h3>
+<p><strong>Propósito:</strong> proporcionar acceso individual al sistema.</p>
+<p><strong>Requisitos previos:</strong> permiso administrativo; empleado disponible si se asociará; tipo y roles reales configurados.</p>
+<ol>
+<li>Abra <strong>Seguridad → Usuarios</strong>.</li>
+<li>Abra el formulario de nuevo usuario.</li>
+<li>Busque el empleado por DNI o nombre; si no aparece inicialmente, utilice la búsqueda remota.</li>
+<li>Complete el nombre de usuario y el tipo solicitado.</li>
+<li>Introduzca y confirme la contraseña, con una longitud de 8 a 100 caracteres.</li>
+<li>Seleccione únicamente los roles que el sistema permita asignar.</li>
+<li>Guarde y compruebe el usuario.</li>
+<li>Para actualizarlo, use <strong>Editar</strong>. Para cambiar su disponibilidad, utilice <strong>Activar</strong> o <strong>Desactivar</strong>, según el estado mostrado.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> cuenta registrada o modificada con sus asociaciones y estado.</p>
+<p><strong>Advertencias:</strong> tipo de usuario y rol no son equivalentes. Un empleado no admite otra cuenta solo porque la anterior esté inactiva. Una opción de rol bloqueada no debe retirarse arbitrariamente de una cuenta histórica. No se autoriza administrar la propia jerarquía ni cuentas privilegiadas fuera de la política del servidor.</p>
+<h3 id="73-restablecer-una-contraseña">7.3. Restablecer una contraseña</h3>
+<p><strong>Propósito:</strong> asignar una contraseña nueva sin conocer ni consultar la anterior.</p>
+<p><strong>Requisitos previos:</strong> permiso administrativo, identidad verificada y cuenta no protegida contra esa operación.</p>
+<ol>
+<li>Localice la cuenta en <strong>Usuarios</strong>.</li>
+<li>Seleccione <strong>Restablecer contraseña</strong>.</li>
+<li>Complete y confirme la nueva contraseña.</li>
+<li>Guarde y comuníquela por un canal privado autorizado.</li>
+<li>Solicite al afectado que vuelva a iniciar sesión.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> contraseña sustituida y sesiones anteriores invalidadas en su siguiente solicitud.</p>
+<p><strong>Advertencias:</strong> el sistema no muestra la contraseña actual. No incluya contraseñas en capturas, mensajes de soporte ni documentos académicos.</p>
+<blockquote>
+<p><strong>[CAPTURA 06 PENDIENTE]</strong> Pantalla real de Usuarios con estados y acciones de editar, activar/desactivar y restablecer contraseña; no abrir campos con una contraseña escrita.</p>
+</blockquote>
+<h3 id="74-administrar-roles">7.4. Administrar roles</h3>
+<p><strong>Propósito:</strong> organizar conjuntos de responsabilidades.</p>
+<p><strong>Requisitos previos:</strong> permiso de roles y capacidad administrativa suficiente.</p>
+<ol>
+<li>Abra <strong>Seguridad → Roles</strong>.</li>
+<li>Abra el formulario de alta e indique nombre, descripción y nivel.</li>
+<li>Seleccione un nivel válido: 1 superior, 2 operativo o 3 restringido.</li>
+<li>Guarde.</li>
+<li>Configure los permisos posteriormente en <strong>Permisos</strong>.</li>
+<li>Para editar o cambiar el estado de un rol, use las acciones permitidas del listado.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> rol disponible conforme a la jerarquía; los nuevos roles nacen sin permisos.</p>
+<p><strong>Advertencias:</strong> un administrador ordinario solo administra niveles inferiores y no delega capacidades que no posee. El rol crítico ADMINISTRADOR tiene protecciones específicas. No se desactiva un rol con usuarios vigentes ni se borra físicamente por este procedimiento.</p>
+<blockquote>
+<p><strong>[CAPTURA 07 PENDIENTE]</strong> Listado y formulario real de Roles con nombre, descripción y nivel.</p>
+</blockquote>
+<h3 id="75-asignar-permisos">7.5. Asignar permisos</h3>
+<p><strong>Propósito:</strong> habilitar solo las acciones necesarias para un rol.</p>
+<p><strong>Requisitos previos:</strong> permiso para administrar roles y autoridad para delegar cada capacidad.</p>
+<ol>
+<li>Abra <strong>Seguridad → Permisos</strong>.</li>
+<li>Seleccione un solo rol.</li>
+<li>Revise los grupos funcionales y marque o desmarque las operaciones existentes.</li>
+<li>Compruebe las operaciones especiales por separado; una selección parcial puede mostrarse con estado intermedio.</li>
+<li>Guarde las diferencias.</li>
+<li>Informe a los usuarios afectados que deben iniciar sesión nuevamente.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> cambios del rol elegido guardados, sin alterar otros roles.</p>
+<p><strong>Advertencias:</strong> una casilla no crea una función nueva. No se obtiene privilegio de superadministrador mediante esta matriz. Ante un error se conservan los cambios pendientes; revise el mensaje antes de reenviar.</p>
+<h3 id="76-gestión-excepcional-de-superadministradores">7.6. Gestión excepcional de superadministradores</h3>
+<p><strong>Propósito:</strong> conceder o revocar la capacidad privilegiada independiente.</p>
+<p><strong>Requisitos previos:</strong> función instalada y usuario ya reconocido por el servidor como superadministrador; autorización organizativa.</p>
+<ol>
+<li>Acceda a la sección privilegiada de <strong>Permisos</strong>, solo si aparece para su cuenta.</li>
+<li>Seleccione otro usuario activo para la concesión, o la relación correspondiente para revocarla.</li>
+<li>Introduzca su propia contraseña para confirmar la acción.</li>
+<li>Confirme y revise el resultado.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> concesión o revocación auditada.</p>
+<p><strong>Advertencias:</strong> no se permite autoelevación ni autorrevocación. El primer nombramiento es una tarea técnica separada y autorizada, no un botón de registro ordinario. El privilegio no evita restricciones de caja, stock o crédito.</p>
+<blockquote>
+<p><strong>[CAPTURA 08 PENDIENTE]</strong> Matriz real de Permisos con un rol seleccionado y grupos funcionales; si se incluye gestión privilegiada, hacerlo sin contraseña ni información sensible.</p>
+</blockquote>
+<h3 id="77-consultar-auditoría">7.7. Consultar auditoría</h3>
+<p><strong>Propósito:</strong> revisar las acciones que efectivamente quedaron registradas.</p>
+<p><strong>Requisitos previos:</strong> permiso de Auditoría y fuentes de registro disponibles.</p>
+<ol>
+<li>Abra <strong>Seguridad → Auditoría</strong>.</li>
+<li>Indique búsqueda, módulo, acción y fechas cuando necesite acotar la consulta.</li>
+<li>Revise usuario, empleado, módulo, acción, detalle y metadatos disponibles.</li>
+<li>Recorra las páginas para consultar otros resultados.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> eventos registrados que cumplen los filtros, incluidos actores actualmente inactivos cuando existan.</p>
+<p><strong>Advertencias:</strong> la cobertura comercial ampliada depende de una migración pendiente de confirmación. No se reconstruyen eventos anteriores ni actor, IP o equipo ausentes. Un espacio vacío no demuestra que no ocurrió una acción. Es una vista de lectura, no de modificación de eventos.</p>
+<blockquote>
+<p><strong>[CAPTURA 09 PENDIENTE]</strong> Auditoría real con filtros y siete columnas, usando registros anonimizados.</p>
+</blockquote>
+<h2 id="8-inventario">8. Inventario</h2>
+<p>La navegación actual presenta <strong>Productos, Presentaciones, Categorías, Subcategorías y Marcas</strong>. Las existencias y ajustes se gestionan desde Productos. No se instruye al usuario a buscar un submenú avanzado de Lotes o de Unidades que fue retirado de la navegación.</p>
+<h3 id="81-consultar-productos">8.1. Consultar productos</h3>
+<p><strong>Propósito:</strong> localizar artículos, precios y existencias.</p>
+<p><strong>Requisitos previos:</strong> permiso de lectura de Inventario.</p>
+<ol>
+<li>Abra <strong>Inventario → Productos</strong>.</li>
+<li>Busque por nombre o códigos y combine los filtros disponibles.</li>
+<li>Revise estado, clasificación, precio y stock.</li>
+<li>Use las páginas para recorrer los resultados.</li>
+<li>Abra la consulta de una fila para revisar su información.</li>
+<li>Si cuenta con autorización, utilice <strong>Exportar todos los filtrados</strong> para descargar el CSV del conjunto completo.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> listado filtrado del servidor y detalle del producto.</p>
+<p><strong>Advertencias:</strong> actualmente el stock operativo procede del saldo global. No lo interprete como disponibilidad conciliada de múltiples almacenes. Los costos requieren permiso adicional; un costo o precio desconocido no debe suponerse cero.</p>
+<blockquote>
+<p><strong>[CAPTURA 10 PENDIENTE]</strong> Productos con búsqueda, filtros, contadores, paginación y acciones.</p>
+</blockquote>
+<h3 id="82-registrar-o-editar-un-producto">8.2. Registrar o editar un producto</h3>
+<p><strong>Propósito:</strong> mantener el catálogo comercial.</p>
+<p><strong>Requisitos previos:</strong> permiso de crear o editar; categoría activa; permisos adicionales para precio, costo o inicial cuando se incluyan.</p>
+<ol>
+<li>En <strong>Productos</strong>, pulse <strong>Registrar</strong>, o <strong>Editar</strong> en la fila correspondiente.</li>
+<li>Complete <strong>Nombre</strong> y, si corresponde, <strong>Descripción</strong>.</li>
+<li>Busque y seleccione la categoría; seleccione subcategoría compatible y marca cuando corresponda.</li>
+<li>Registre el código del fabricante si lo conoce, conservando ceros y caracteres.</li>
+<li>Indique el stock mínimo en unidades enteras.</li>
+<li>Revise el indicador de <strong>Unidad base: Unidad · factor 1 · cantidades enteras</strong>.</li>
+<li>Complete precio de venta con IGV incluido y costo solo si los campos están autorizados y conoce sus valores.</li>
+<li>En un alta, consigne stock inicial únicamente si procede y tiene costo y autorización.</li>
+<li>Seleccione una imagen si la necesita y guarde.</li>
+<li>Compruebe el registro confirmado en el listado.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> producto creado o actualizado; código interno generado automáticamente en el alta.</p>
+<p><strong>Advertencias:</strong> kg, g, L y ml pueden describir contenido, pero las existencias operativas son unidades enteras. Un producto sin precio aprobado no queda habilitado para venderse. No cambie el control de vencimiento para evitar un rechazo; con historia o stock puede requerir revisión. El stock inicial no sustituye la recepción de una compra y puede bloquearse por datos distribuidos o lotes no conciliados.</p>
+<blockquote>
+<p><strong>[CAPTURA 11 PENDIENTE]</strong> Formulario real de producto con identificación, clasificación, precios, existencias y leyenda de Unidad fija.</p>
+</blockquote>
+<h3 id="83-cambiar-precio-o-estado">8.3. Cambiar precio o estado</h3>
+<p><strong>Propósito:</strong> actualizar condiciones comerciales sin borrar antecedentes.</p>
+<p><strong>Requisitos previos:</strong> permiso específico y producto revisado.</p>
+<ol>
+<li>Localice el producto.</li>
+<li>Para precio, pulse <strong>Precio</strong>, introduzca el importe final con IGV incluido y guarde.</li>
+<li>Para estado, seleccione <strong>Desactivar</strong> o <strong>Reactivar</strong>, según corresponda.</li>
+<li>Revise la confirmación y el dato actualizado.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> precio o estado actualizado con trazabilidad.</p>
+<p><strong>Advertencias:</strong> no se desactiva un producto con existencias, reservas o lotes con cantidad. Si otro usuario modificó el registro, vuelva a consultar antes de intentar guardar. Cambiar un precio actual no modifica comprobantes pasados.</p>
+<blockquote>
+<p><strong>[CAPTURA 12 PENDIENTE]</strong> Ventana real de cambio de precio de un producto, sin información financiera sensible.</p>
+</blockquote>
+<h3 id="84-usar-fotografías-y-etiquetas">8.4. Usar fotografías y etiquetas</h3>
+<p><strong>Propósito:</strong> identificar visualmente productos y facilitar lectura de códigos.</p>
+<p><strong>Requisitos previos:</strong> permiso de producto; archivo JPG, PNG o WebP de hasta 4 MB; servicio de imágenes configurado.</p>
+<ol>
+<li>Abra el formulario del producto.</li>
+<li>Cargue el archivo o utilice <strong>Elegir de la biblioteca</strong>.</li>
+<li>Revise la vista previa; seleccione la imagen y guarde el producto para asociarla.</li>
+<li>Use <strong>Sin fotografía</strong> si desea retirar la asociación, y guarde.</li>
+<li>Desde la fila del producto, pulse <strong>Etiqueta</strong>.</li>
+<li>Utilice <strong>Descargar SVG</strong> o <strong>Imprimir</strong>, según necesite.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> fotografía asociada o etiqueta del código interno disponible.</p>
+<p><strong>Advertencias:</strong> cargar una imagen no equivale a guardar el producto. Retirar la asociación no borra automáticamente el archivo remoto. La etiqueta debe probarse con el lector real antes de utilizarla en operación.</p>
+<blockquote>
+<p><strong>[CAPTURA 13 PENDIENTE]</strong> Editor real de fotografía con vista previa y biblioteca, sin archivos privados.<br>
+<strong>[CAPTURA 14 PENDIENTE]</strong> Ventana real de Etiqueta, código interno y acciones de descarga SVG e impresión.</p>
+</blockquote>
+<h3 id="85-registrar-presentaciones-comerciales">8.5. Registrar presentaciones comerciales</h3>
+<p><strong>Propósito:</strong> vender un mismo producto por Unidad o agrupaciones con precio propio.</p>
+<p><strong>Requisitos previos:</strong> producto y base válidos; permiso de presentaciones y, para fijar precio, permiso de precio.</p>
+<ol>
+<li>Abra <strong>Inventario → Presentaciones</strong>.</li>
+<li>Pulse <strong>Registrar</strong> y seleccione el producto.</li>
+<li>Indique nombre y contenido en unidades físicas enteras positivas.</li>
+<li>Marque el uso en compra o venta que corresponda; al menos uno debe estar seleccionado.</li>
+<li>Si está autorizado, indique el precio final independiente con IGV incluido.</li>
+<li>Guarde y compruebe el resultado.</li>
+<li>Para cambiar una presentación, use su edición: el sistema conserva versiones anteriores.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> presentación versionada asociada al producto.</p>
+<p><strong>Advertencias:</strong> un pack de 6 consume 6 unidades por cada pack vendido. El precio del pack no se deduce automáticamente del precio unitario. Registrar uso en compra no significa que la orden actual permita comprar por pack: el flujo vigente de órdenes recibe unidades base. No se crea stock separado ni conversión entre productos distintos.</p>
+<blockquote>
+<p><strong>[CAPTURA 15 PENDIENTE]</strong> Presentaciones: formulario real con producto, contenido entero, precio y usos.</p>
+</blockquote>
+<h3 id="86-administrar-categorías">8.6. Administrar categorías</h3>
+<p><strong>Propósito:</strong> clasificar productos en grupos generales.</p>
+<p><strong>Requisitos previos:</strong> permiso de clasificación.</p>
+<ol>
+<li>Abra <strong>Inventario → Categorías</strong>.</li>
+<li>Pulse <strong>Registrar</strong> y escriba nombre y descripción cuando corresponda.</li>
+<li>Guarde y compruebe la categoría.</li>
+<li>Use <strong>Editar</strong> para corregirla, o la acción de estado para desactivarla/reactivarla.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> categoría disponible para selección en productos.</p>
+<p><strong>Advertencias:</strong> no se admiten nombres duplicados ignorando mayúsculas y espacios exteriores. Las referencias activas pueden impedir desactivarla.</p>
+<blockquote>
+<p><strong>[CAPTURA 16 PENDIENTE]</strong> Categorías: listado y formulario real.</p>
+</blockquote>
+<h3 id="87-administrar-subcategorías">8.7. Administrar subcategorías</h3>
+<p><strong>Propósito:</strong> organizar un segundo nivel de clasificación.</p>
+<p><strong>Requisitos previos:</strong> categoría padre activa y permiso de clasificación.</p>
+<ol>
+<li>Abra <strong>Inventario → Subcategorías</strong>.</li>
+<li>Pulse <strong>Registrar</strong>, indique el nombre y seleccione la categoría padre.</li>
+<li>Guarde y compruebe la relación.</li>
+<li>Para actualizar, use la acción de edición del listado.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> subcategoría vinculada al grupo correcto.</p>
+<p><strong>Advertencias:</strong> no cambie el padre de una subcategoría utilizada para forzar una clasificación incompatible. El sistema puede rechazarlo.</p>
+<blockquote>
+<p><strong>[CAPTURA 17 PENDIENTE]</strong> Subcategorías: formulario real con selección de categoría padre.</p>
+</blockquote>
+<h3 id="88-administrar-marcas">8.8. Administrar marcas</h3>
+<p><strong>Propósito:</strong> identificar la marca comercial de los productos.</p>
+<p><strong>Requisitos previos:</strong> permiso de clasificación.</p>
+<ol>
+<li>Abra <strong>Inventario → Marcas</strong>.</li>
+<li>Pulse <strong>Registrar</strong> y complete nombre y descripción cuando corresponda.</li>
+<li>Guarde.</li>
+<li>Use las acciones de edición o estado para mantener el catálogo.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> marca disponible para asociar a productos.</p>
+<p><strong>Advertencias:</strong> una marca no es un proveedor. Desactivarla puede bloquearse si mantiene referencias activas.</p>
+<blockquote>
+<p><strong>[CAPTURA 18 PENDIENTE]</strong> Marcas: listado y formulario real.</p>
+</blockquote>
+<h3 id="89-gestionar-existencias-mediante-ajuste">8.9. Gestionar existencias mediante ajuste</h3>
+<p><strong>Propósito:</strong> registrar una corrección justificada del stock actual.</p>
+<p><strong>Requisitos previos:</strong> permiso de ajuste, conteo verificado, motivo documentado y producto compatible con el flujo de stock global.</p>
+<ol>
+<li>Abra <strong>Productos</strong> y localice el artículo.</li>
+<li>Compare el stock mostrado con el conteo físico.</li>
+<li>Pulse <strong>Ajustar</strong>.</li>
+<li>Seleccione entrada o salida e indique la cantidad entera de diferencia, no un saldo arbitrario.</li>
+<li>Escriba el motivo.</li>
+<li>Revise y confirme.</li>
+<li>Compruebe el nuevo stock confirmado por el servidor.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> ajuste y evento de existencias registrados conjuntamente.</p>
+<p><strong>Advertencias:</strong> no se admiten stock negativo ni inconsistencias con lotes, reservas o almacenes. Si el sistema bloquea la operación, no use otro formulario para reemplazar saldos. Para una compra recibida utilice Recepción, no un ajuste. El control avanzado de lotes y vencimientos sigue aplazado; ello no autoriza vender mercancía vencida.</p>
+<blockquote>
+<p><strong>[CAPTURA 19 PENDIENTE]</strong> Ajuste real desde Productos, con signo, cantidad y motivo.</p>
+</blockquote>
+<h2 id="9-compras">9. Compras</h2>
+<p>El flujo vigente separa la orden pendiente de la recepción. Crear una orden no aumenta stock ni registra pagos. Recibirla tampoco equivale a pagar al proveedor.</p>
+<h3 id="91-registrar-o-mantener-proveedores">9.1. Registrar o mantener proveedores</h3>
+<p><strong>Propósito:</strong> conservar identificación fiscal y contacto comercial.</p>
+<p><strong>Requisitos previos:</strong> permiso de proveedores; RUC de 11 dígitos y razón social conocida.</p>
+<ol>
+<li>Abra <strong>Compras → Proveedores</strong>.</li>
+<li>Abra el formulario de registro.</li>
+<li>Complete el RUC; use la consulta RUC si desea recuperar datos externos.</li>
+<li>Revise nombre o razón social y dirección fiscal.</li>
+<li>Complete contacto, teléfono y correo si dispone de ellos.</li>
+<li>Guarde y revise la fila.</li>
+<li>Para mantenerlo, use edición o cambio de estado según la acción disponible.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> proveedor registrado o actualizado con información comercial.</p>
+<p><strong>Advertencias:</strong> la consulta externa no es obligatoria para guardar datos manuales válidos. Los proveedores históricos con DNI no se borran; su actualización al formulario RUC requiere revisión explícita. No se deben inventar RUC ni datos fiscales para salvar un error.</p>
+<blockquote>
+<p><strong>[CAPTURA 20 PENDIENTE]</strong> Formulario vigente de Proveedor con identificación fiscal RUC e información de contacto.</p>
+</blockquote>
+<h3 id="92-asociar-productos-a-un-proveedor">9.2. Asociar productos a un proveedor</h3>
+<p><strong>Propósito:</strong> determinar qué productos se pueden seleccionar en sus órdenes.</p>
+<p><strong>Requisitos previos:</strong> proveedor registrado, permiso de gestión y productos existentes.</p>
+<ol>
+<li>Abra la gestión de productos asociados del proveedor.</li>
+<li>Busque por nombre o código; utilice <strong>Solo asociados</strong> para revisar los existentes.</li>
+<li>Pulse <strong>Agregar</strong> en los artículos correspondientes.</li>
+<li>Revise la lista inferior y retire únicamente las asociaciones que realmente desea quitar.</li>
+<li>Guarde los cambios.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> relaciones comerciales actualizadas sin duplicar selecciones.</p>
+<p><strong>Advertencias:</strong> las selecciones se conservan entre búsquedas y páginas. La asociación no modifica stock, costo ni precio; un producto asociado con base inválida no queda automáticamente habilitado para recibir mercancía.</p>
+<blockquote>
+<p><strong>[CAPTURA 21 PENDIENTE]</strong> Productos asociados: búsqueda, botón Agregar y lista inferior de seleccionados.</p>
+</blockquote>
+<h3 id="93-crear-o-editar-una-orden-de-compra">9.3. Crear o editar una orden de compra</h3>
+<p><strong>Propósito:</strong> registrar la solicitud de mercancía antes de recibirla.</p>
+<p><strong>Requisitos previos:</strong> permiso de órdenes; proveedor activo y productos activos asociados.</p>
+<ol>
+<li>Abra <strong>Compras → Órdenes de Compra</strong> y el formulario de nueva orden.</li>
+<li>Busque y seleccione primero al proveedor.</li>
+<li>Complete fecha de emisión, entrega estimada, referencia y observaciones que correspondan.</li>
+<li>Busque y agregue sus productos asociados.</li>
+<li>Indique cantidades enteras en unidades base y costo unitario por línea.</li>
+<li>Revise subtotales y total.</li>
+<li>Adjunte el comprobante opcional si dispone de permiso y archivo admitido.</li>
+<li>Guarde y compruebe el estado <strong>PENDIENTE</strong>.</li>
+<li>Para corregirla antes de la recepción, abra la edición y guarde los cambios.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> orden pendiente sin incremento de stock ni movimiento de caja.</p>
+<p><strong>Advertencias:</strong> cambiar de proveedor puede requerir confirmar el retiro de líneas. No se ofrecen productos ajenos al proveedor para salvar una asociación faltante. El servidor determina los importes finales; no agregue IGV nuevamente por iniciativa propia.</p>
+<blockquote>
+<p><strong>[CAPTURA 22 PENDIENTE]</strong> Orden pendiente real con proveedor seleccionado, productos asociados, cantidades, costos y total.</p>
+</blockquote>
+<h3 id="94-recibir-una-orden">9.4. Recibir una orden</h3>
+<p><strong>Propósito:</strong> registrar el ingreso completo de la mercancía y sus existencias.</p>
+<p><strong>Requisitos previos:</strong> orden pendiente correcta, permiso de recepción, mercancía revisada y un almacén principal activo inequívoco.</p>
+<ol>
+<li>Localice la orden y abra su recepción.</li>
+<li>Compare productos y cantidades con la entrega física.</li>
+<li>Si hay diferencias, no confirme: corrija primero la orden pendiente mediante su flujo autorizado.</li>
+<li>Indique la fecha de recepción y revise el almacén.</li>
+<li>Complete las partidas de lote y vencimiento cuando el producto lo requiera; la suma debe coincidir con la cantidad pedida.</li>
+<li>Adjunte el documento si corresponde.</li>
+<li>Marque la conformidad de recepción completa y confirme.</li>
+<li>Compruebe estado <strong>RECIBIDA</strong>, fecha, responsable y stock actualizado.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> recepción, costos y movimientos de inventario registrados en una misma operación.</p>
+<p><strong>Advertencias:</strong> no existe recepción parcial en este flujo. Una recepción no registra un pago ni un egreso de Caja. Si la respuesta es incierta, no cree otra orden para repetir el ingreso.</p>
+<blockquote>
+<p><strong>[CAPTURA 23 PENDIENTE]</strong> Recepción real con cantidades no editables, fecha, almacén, lotes y conformidad.</p>
+</blockquote>
+<h3 id="95-cancelar-una-orden-pendiente">9.5. Cancelar una orden pendiente</h3>
+<p><strong>Propósito:</strong> retirar una solicitud que no se recibirá.</p>
+<p><strong>Requisitos previos:</strong> orden pendiente y permiso de cancelación.</p>
+<ol>
+<li>Localice la orden y seleccione su cancelación.</li>
+<li>Revise número y proveedor.</li>
+<li>Indique el motivo y confirme.</li>
+<li>Compruebe el estado <strong>CANCELADA</strong>.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> orden cancelada sin ingresar mercancía.</p>
+<p><strong>Advertencias:</strong> cancelar una pendiente no es devolver una compra recibida. No se ofrece un reverso financiero o de inventario de una recepción por este procedimiento.</p>
+<blockquote>
+<p><strong>[CAPTURA 24 PENDIENTE]</strong> Cancelación real de orden pendiente con motivo y referencia de la orden.</p>
+</blockquote>
+<h2 id="10-ventas">10. Ventas</h2>
+<p>Las secciones son <strong>Ventas del Día, Clientes y Comprobantes</strong>. La operación se desarrolla en tres etapas: <strong>Cliente → Productos → Pago</strong>. Todas las ventas exigen turno propio vigente, incluso Yape y crédito.</p>
+<h3 id="101-identificar-al-cliente">10.1. Identificar al cliente</h3>
+<p><strong>Propósito:</strong> asociar correctamente la venta o utilizar el cliente general.</p>
+<p><strong>Requisitos previos:</strong> permiso de venta y turno propio.</p>
+<ol>
+<li>Abra <strong>Ventas del Día</strong> y pulse <strong>Nueva venta</strong>.</li>
+<li>En <strong>Cliente</strong>, deje el DNI vacío si la operación corresponde al cliente general.</li>
+<li>Si debe asociarse a una persona registrada, escriba sus ocho dígitos de DNI.</li>
+<li>Espere la búsqueda y compruebe el nombre seleccionado.</li>
+<li>Si no existe registro, utilice el alta descrita en 10.2.</li>
+<li>Continúe solo después de verificar la identidad o la elección consciente del cliente general.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> cliente seleccionado y conservado entre etapas.</p>
+<p><strong>Advertencias:</strong> una búsqueda incompleta no debe asumirse como selección correcta. Si se decide continuar sin registrar a una persona no encontrada, la operación será general y no sumará a su historial individual. No se reasignan automáticamente ventas históricas.</p>
+<blockquote>
+<p><strong>[CAPTURA 25 PENDIENTE]</strong> Nueva venta, etapa Cliente, con el estado de identificación y las tres etapas visibles; anonimizar DNI y nombre.</p>
+</blockquote>
+<h3 id="102-registrar-clientes">10.2. Registrar clientes</h3>
+<p><strong>Propósito:</strong> crear el registro necesario para historial individual y eventual crédito.</p>
+<p><strong>Requisitos previos:</strong> permiso de creación, DNI válido y datos conocidos.</p>
+<ol>
+<li>Use <strong>Nuevo cliente</strong> desde la venta o el registro de <strong>Clientes</strong>.</li>
+<li>Indique DNI, nombres, apellido paterno y apellido materno cuando corresponda.</li>
+<li>La opción <strong>Consultar DNI · Factiliza</strong>, cuando se ofrece, recupera información externa; revise lo devuelto.</li>
+<li>Ante fallo de consulta, complete datos reales manualmente.</li>
+<li>Guarde y espere la confirmación.</li>
+<li>Si se registra dentro de la venta, compruebe que quedó seleccionado antes de continuar.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> cliente persistido, con identidad utilizable en ventas.</p>
+<p><strong>Advertencias:</strong> este formulario no requiere teléfono. Registrar al cliente no autoriza crédito. Un documento existente no debe duplicarse.</p>
+<blockquote>
+<p><strong>[CAPTURA 26 PENDIENTE]</strong> Formulario real de alta de Cliente, sin teléfono y con campos identificatorios anonimizados.</p>
+</blockquote>
+<h3 id="103-buscar-productos-y-definir-presentaciones-y-cantidades">10.3. Buscar productos y definir presentaciones y cantidades</h3>
+<p><strong>Propósito:</strong> preparar las líneas de venta.</p>
+<p><strong>Requisitos previos:</strong> etapa Cliente revisada; productos activos, precio aprobado y stock compatible.</p>
+<ol>
+<li>Avance a <strong>Productos</strong>.</li>
+<li>Escriba el nombre o código y seleccione una coincidencia.</li>
+<li>Pulse <strong>Agregar</strong>.</li>
+<li>En la línea, seleccione Unidad o la presentación comercial disponible.</li>
+<li>Ajuste la cantidad con sus controles o escriba un entero positivo.</li>
+<li>Revise precio, subtotal y total.</li>
+<li>Repita con otros productos y retire líneas incorrectas.</li>
+<li>Espere a que terminen las búsquedas o lecturas antes de avanzar a Pago.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> carrito con las líneas y cantidades elegidas.</p>
+<p><strong>Advertencias:</strong> se consolidan producto y presentación iguales, no versiones distintas. El consumo de stock se acumula entre todas las presentaciones del mismo producto. Por ejemplo, dos packs de seis y tres Unidades consumen quince unidades base. El precio definitivo y la disponibilidad se revalidan al confirmar; no se edita libremente el precio para salvar un cambio.</p>
+<blockquote>
+<p><strong>[CAPTURA 27 PENDIENTE]</strong> Etapa Productos con búsqueda y tabla de presentación, cantidad, precio y subtotal; usar datos demostrativos autorizados.</p>
+</blockquote>
+<h3 id="104-leer-códigos-de-barras">10.4. Leer códigos de barras</h3>
+<p><strong>Propósito:</strong> agregar productos mediante código exacto.</p>
+<p><strong>Requisitos previos:</strong> lector USB o Barcode to PC previamente configurado como entrada de teclado, código reconocido y sufijo Enter.</p>
+<ol>
+<li>Abra <strong>Productos</strong> dentro de la nueva venta.</li>
+<li>Compruebe <strong>Modo escaneo habilitado</strong>.</li>
+<li>Coloque el cursor en el buscador de productos.</li>
+<li>Lea la etiqueta con el lector o celular.</li>
+<li>Espere el agregado automático tras Enter y verifique producto, presentación y cantidad.</li>
+<li>Si no se encuentra, revise el código o use la búsqueda manual.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> producto incorporado por coincidencia exacta de código interno o de fabricante.</p>
+<p><strong>Advertencias:</strong> no se detecta físicamente el lector ni se capturan lecturas desde cualquier campo. Barcode to PC es una herramienta externa; instalación, emparejamiento y versión dependen del equipo. No confunda esta lectura con la cámara de Inventario. Ante código ambiguo, revise el catálogo; no elija arbitrariamente.</p>
+<blockquote>
+<p><strong>[CAPTURA 28 PENDIENTE]</strong> Buscador de Ventas con «Modo escaneo habilitado» y resultado de una lectura real autorizada, sin mostrar datos de emparejamiento.</p>
+</blockquote>
+<h3 id="105-cobrar-en-efectivo">10.5. Cobrar en efectivo</h3>
+<p><strong>Propósito:</strong> registrar una venta pagada en su totalidad con efectivo.</p>
+<p><strong>Requisitos previos:</strong> carrito revisado, turno propio vigente y dinero recibido contado.</p>
+<ol>
+<li>Avance a <strong>Pago</strong>.</li>
+<li>Seleccione <strong>Efectivo</strong>.</li>
+<li>Revise el total e introduzca el importe recibido.</li>
+<li>Compruebe el vuelto y entregue la diferencia correspondiente.</li>
+<li>Pulse <strong>Confirmar venta y emitir comprobante</strong>.</li>
+<li>Espere el comprobante y verifique el registro en el listado.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> venta confirmada, stock descontado, ingreso por el total neto y comprobante interno.</p>
+<p><strong>Advertencias:</strong> el efectivo recibido y el vuelto se conservan separados; si el total es S/ 18.00 y recibe S/ 20.00, el ingreso comercial es S/ 18.00, no S/ 20.00. Los precios finales ya incluyen IGV cuando corresponde; no se suma otro 18 %.</p>
+<blockquote>
+<p><strong>[CAPTURA 29 PENDIENTE]</strong> Pago en efectivo con total, recibido y vuelto, antes de confirmar una operación de demostración autorizada.</p>
+</blockquote>
+<h3 id="106-cobrar-mediante-yape">10.6. Cobrar mediante Yape</h3>
+<p><strong>Propósito:</strong> registrar un cobro digital verificado por el cajero.</p>
+<p><strong>Requisitos previos:</strong> QR propio configurado, acceso para comprobar recepción, turno propio vigente y carrito correcto.</p>
+<ol>
+<li>En Pago seleccione <strong>Yape</strong>.</li>
+<li>Muestre el QR propio de la bodega al cliente.</li>
+<li>Solicite el pago por el importe exacto.</li>
+<li>Verifique realmente la recepción y el importe en el medio autorizado del establecimiento.</li>
+<li>Marque <strong>Confirmo que he verificado la recepción del pago en Yape</strong>.</li>
+<li>Pulse <strong>Confirmar venta y emitir comprobante</strong>.</li>
+<li>Compruebe el comprobante y su método.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> venta digital registrada, sin aumentar el efectivo físico de caja.</p>
+<p><strong>Advertencias:</strong> una imagen presentada por el cliente no sustituye la comprobación del ingreso. El sistema no consulta automáticamente Yape, no certifica una transferencia bancaria ni utiliza Izipay. Si falta el QR propio o no se recibió el pago, no marque la confirmación ni seleccione efectivo como sustituto.</p>
+<blockquote>
+<p><strong>[CAPTURA 30 PENDIENTE]</strong> Pantalla real de pago Yape con QR propio autorizado y casilla inicialmente desmarcada; confirmar autorización para reproducir el QR en la entrega.</p>
+</blockquote>
+<h3 id="107-vender-a-crédito">10.7. Vender a crédito</h3>
+<p><strong>Propósito:</strong> registrar una venta cuyo total quedará pendiente de cobro.</p>
+<p><strong>Requisitos previos:</strong> cliente registrado y autorizado, límite suficiente, plazo vigente, ausencia de deuda vencida o incompatible y turno propio.</p>
+<ol>
+<li>Seleccione al cliente, prepare los productos y avance a Pago.</li>
+<li>Si el servidor lo permite, seleccione <strong>A cuenta</strong>.</li>
+<li>Revise total y cliente antes de confirmar.</li>
+<li>Pulse <strong>Confirmar venta y emitir comprobante</strong>.</li>
+<li>Compruebe el importe pendiente y la cuenta creada en Créditos.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> venta y deuda por el total registradas conjuntamente; sin ingreso inicial de efectivo.</p>
+<p><strong>Advertencias:</strong> no se permite crédito al cliente general ni un pago parcial inicial en este flujo. La opción presenta intermitencia documentada; si no aparece, no atribuya automáticamente el problema a permisos o límites. Consulte al responsable y no registre efectivo o Yape para simular una deuda.</p>
+<blockquote>
+<p><strong>[CAPTURA 31 PENDIENTE]</strong> Etapa Pago con «A cuenta» disponible para un cliente elegible real de demostración; anonimizar la identidad.</p>
+</blockquote>
+<h3 id="108-consultar-y-entregar-comprobantes-internos">10.8. Consultar y entregar comprobantes internos</h3>
+<p><strong>Propósito:</strong> recuperar la constancia de la operación.</p>
+<p><strong>Requisitos previos:</strong> venta confirmada y permiso de consulta.</p>
+<ol>
+<li>Abra el comprobante tras la venta o desde <strong>Comprobantes</strong>.</li>
+<li>Revise número, fecha, cliente/DNI cuando existan, líneas, presentación, importes y método.</li>
+<li>Use <strong>Descargar PDF</strong> o <strong>Imprimir</strong>.</li>
+<li>Compruebe el documento antes de entregarlo.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> documento interno con datos históricos de la venta.</p>
+<p><strong>Advertencias:</strong> no tiene validez tributaria SUNAT. No se recalcula con el catálogo actual ni se modifica para corregir una venta emitida. No existe anulación ordinaria de venta/comprobante como sustituto de un reverso autorizado.</p>
+<blockquote>
+<p><strong>[CAPTURA 32 PENDIENTE]</strong> Comprobante interno real con leyenda de naturaleza interna y acciones PDF/Imprimir; anonimizar datos personales.</p>
+</blockquote>
+<h2 id="11-créditos">11. Créditos</h2>
+<p>Las secciones son <strong>Cuentas por cobrar, Clientes autorizados e Historial de abonos</strong>. La autorización no es una deuda; la deuda nace al confirmar una venta a cuenta.</p>
+<h3 id="111-autorizar-crédito-límite-y-plazo">11.1. Autorizar crédito, límite y plazo</h3>
+<p><strong>Propósito:</strong> establecer una decisión individual de crédito.</p>
+<p><strong>Requisitos previos:</strong> permiso de autorización, cliente registrado y decisión expresa del responsable.</p>
+<ol>
+<li>Abra <strong>Créditos → Clientes autorizados</strong>.</li>
+<li>Utilice <strong>Autorizar cliente</strong> y seleccione al cliente.</li>
+<li>Revise su perfil y compras válidas.</li>
+<li>Indique el estado autorizado, <strong>Límite individual (S/)</strong> y <strong>Plazo individual (días)</strong>.</li>
+<li>Pulse <strong>Guardar autorización</strong>.</li>
+<li>Compruebe la autorización actualizada.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> autorización guardada con límite, plazo y trazabilidad del responsable.</p>
+<p><strong>Advertencias:</strong> cinco compras válidas identifican a un candidato, no conceden crédito automáticamente ni son una exigencia adicional para la decisión manual del responsable. No hay intereses. El plazo se cuenta en días calendario desde la fecha comercial de Lima; vence hoy no significa mora. Una modificación concurrente requiere volver a consultar.</p>
+<blockquote>
+<p><strong>[CAPTURA 33 PENDIENTE]</strong> Autorización manual de crédito con estado, límite, plazo y explicación de candidato.</p>
+</blockquote>
+<h3 id="112-consultar-deudas-e-historial-del-cliente">11.2. Consultar deudas e historial del cliente</h3>
+<p><strong>Propósito:</strong> conocer las cuentas pendientes y compras vinculadas.</p>
+<p><strong>Requisitos previos:</strong> permiso de cuentas y cliente identificado.</p>
+<ol>
+<li>Abra <strong>Cuentas por cobrar</strong>.</li>
+<li>Busque al cliente y seleccione pendientes, vencidas o todas.</li>
+<li>Revise venta de origen, emisión, vencimiento y saldo.</li>
+<li>Abra el perfil del cliente para revisar compras, autorización y deuda informada.</li>
+<li>Recorra las páginas cuando haya más registros.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> identificación de las obligaciones realmente asociadas al cliente.</p>
+<p><strong>Advertencias:</strong> deuda antigua no conciliada se señala por separado y puede bloquear nuevo crédito. No se fusiona ni elimina desde la interfaz. Un saldo pendiente sin vencimiento requiere revisión.</p>
+<blockquote>
+<p><strong>[CAPTURA 34 PENDIENTE]</strong> Cuentas por cobrar con filtros de pendientes/vencidas y saldo por cuenta, anonimizado.</p>
+</blockquote>
+<h3 id="113-registrar-abonos">11.3. Registrar abonos</h3>
+<p><strong>Propósito:</strong> disminuir una deuda con dinero efectivamente recibido.</p>
+<p><strong>Requisitos previos:</strong> cuenta pendiente, permiso de abono, turno propio vigente y efectivo contado.</p>
+<ol>
+<li>Localice la cuenta correcta.</li>
+<li>Abra la acción de abono.</li>
+<li>Compare cliente, venta y saldo.</li>
+<li>Indique <strong>Importe recibido en efectivo</strong>, positivo y no superior al saldo.</li>
+<li>Pulse <strong>Registrar abono</strong>.</li>
+<li>Espere la confirmación y compruebe el saldo actualizado.</li>
+<li>Revise el movimiento en <strong>Historial de abonos</strong>.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> pago, reducción de cuenta y saldo del cliente e ingreso de caja registrados conjuntamente.</p>
+<p><strong>Advertencias:</strong> los abonos del flujo vigente son exclusivamente en efectivo. No se admite sobrepago ni se modifican los importes originales de la venta. Una pérdida de respuesta exige revisar/reintentar la misma intención, no registrar otro abono.</p>
+<blockquote>
+<p><strong>[CAPTURA 35 PENDIENTE]</strong> Ventana real de Abono en efectivo con referencia de cuenta y saldo, sin datos personales.</p>
+</blockquote>
+<h3 id="114-revisar-historial-de-abonos">11.4. Revisar historial de abonos</h3>
+<p><strong>Propósito:</strong> comprobar los cobros registrados.</p>
+<p><strong>Requisitos previos:</strong> permiso de consulta de pagos o registro de abonos.</p>
+<ol>
+<li>Abra <strong>Historial de abonos</strong>.</li>
+<li>Busque al cliente o referencia.</li>
+<li>Revise cuenta, venta, fecha e importe recibido.</li>
+<li>Recorra las páginas y contraste con la cuenta si necesita aclarar una diferencia.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> relación de cobros confirmados.</p>
+<p><strong>Advertencias:</strong> no sume abonos a ventas para medir ventas del día: son cobros de obligaciones, posiblemente de periodos anteriores. La trazabilidad de autorización existe en backend; no se presupone una pantalla independiente de historial de autorizaciones.</p>
+<blockquote>
+<p><strong>[CAPTURA 36 PENDIENTE]</strong> Historial real de abonos con fecha, cuenta, venta e importe.</p>
+</blockquote>
+<h2 id="12-caja">12. Caja</h2>
+<p>Las pestañas vigentes son <strong>Estado de caja, Movimientos, Historial y Cajas físicas</strong>. Una caja física identifica el puesto; una apertura identifica un turno del cajero.</p>
+<h3 id="121-abrir-caja">12.1. Abrir caja</h3>
+<p><strong>Propósito:</strong> iniciar un turno con efectivo declarado.</p>
+<p><strong>Requisitos previos:</strong> permisos de caja, caja habilitada y ausencia de turnos propios o de esa caja pendientes de cierre.</p>
+<ol>
+<li>Abra <strong>Caja → Estado de caja</strong>.</li>
+<li>Seleccione la caja y consulte su estado.</li>
+<li>Revise si corresponde primera apertura o relevo.</li>
+<li>Cuente el <strong>fondo de sencillo</strong> en la primera apertura, o el <strong>efectivo recibido</strong> en relevo.</li>
+<li>Introduzca el importe; se permite cero.</li>
+<li>Marque la confirmación de haber verificado el dinero y confirme la apertura.</li>
+<li>Compruebe jornada, turno, responsable y monto inicial.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> turno propio abierto.</p>
+<p><strong>Advertencias:</strong> no copie ni sume automáticamente el saldo anterior. Solo puede existir un turno activo por caja y uno por usuario. Un turno de ayer no desaparece al cambiar la fecha y bloquea nuevas operaciones hasta cerrarse.</p>
+<blockquote>
+<p><strong>[CAPTURA 37 PENDIENTE]</strong> Estado de caja y formulario de apertura real con fondo/efectivo recibido y confirmación.</p>
+</blockquote>
+<h3 id="122-registrar-movimientos-manuales">12.2. Registrar movimientos manuales</h3>
+<p><strong>Propósito:</strong> documentar ingresos o egresos autorizados que no nacen automáticamente de una venta o abono.</p>
+<p><strong>Requisitos previos:</strong> permiso de movimientos y turno propio vigente.</p>
+<ol>
+<li>Abra <strong>Movimientos</strong>.</li>
+<li>Abra el formulario de movimiento manual.</li>
+<li>Seleccione tipo, concepto y método de los catálogos.</li>
+<li>Introduzca monto positivo, descripción y referencias cuando correspondan.</li>
+<li>Revise y confirme.</li>
+<li>Compruebe el movimiento y su clasificación como efectivo o digital.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> movimiento registrado en el turno propio.</p>
+<p><strong>Advertencias:</strong> no duplique manualmente el ingreso de una venta o abono. El concepto de monto inicial está reservado. No se editan movimientos; los automáticos son inmutables. La anulación de manuales está restringida al turno propio vigente y la interfaz solo la ofrece en los casos que puede identificar con seguridad, normalmente manuales creados en la página actual.</p>
+<blockquote>
+<p><strong>[CAPTURA 38 PENDIENTE]</strong> Movimientos de Caja y formulario real con tipo, concepto, método y monto.</p>
+</blockquote>
+<h3 id="123-cerrar-un-turno">12.3. Cerrar un turno</h3>
+<p><strong>Propósito:</strong> comparar el efectivo contado con el esperado.</p>
+<p><strong>Requisitos previos:</strong> permiso de cierre, turno identificado y conteo físico concluido.</p>
+<ol>
+<li>Abra el estado del turno que va a cerrar.</li>
+<li>Revise el saldo esperado actualizado.</li>
+<li>Cuente el efectivo físico e indique el monto declarado, incluso si es cero.</li>
+<li>Escriba una observación cuando necesite explicar una diferencia.</li>
+<li>Confirme el cierre.</li>
+<li>Compruebe monto declarado y diferencia definitiva.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> turno cerrado con responsable y fecha de cierre.</p>
+<p><strong>Advertencias:</strong> diferencia = declarado − esperado; una diferencia negativa representa faltante y una positiva, sobrante. Con permiso de cierre puede cerrarse un turno ajeno o anterior, pero debe identificarse expresamente. Cerrar sesión no cierra caja. Un turno cerrado no admite nuevos movimientos ni edición de sus movimientos.</p>
+<blockquote>
+<p><strong>[CAPTURA 39 PENDIENTE]</strong> Cierre real con saldo esperado, monto declarado y diferencia; usar una demostración autorizada.</p>
+</blockquote>
+<h3 id="124-consultar-historial-y-administrar-cajas-físicas">12.4. Consultar historial y administrar cajas físicas</h3>
+<p><strong>Propósito:</strong> revisar turnos y mantener puestos de atención.</p>
+<p><strong>Requisitos previos:</strong> permisos de historial y, para cambios administrativos, permisos específicos de cajas.</p>
+<ol>
+<li>Abra <strong>Historial</strong>, elija caja y fechas y consulte los turnos.</li>
+<li>Revise el detalle permitido de una apertura; avance por páginas si corresponde.</li>
+<li>Para administración, abra <strong>Cajas físicas</strong>.</li>
+<li>Use las acciones de crear o editar para mantener nombre y metadatos.</li>
+<li>Para habilitar o deshabilitar, revise la caja y confirme su estado.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> historial consultado o datos administrativos actualizados.</p>
+<p><strong>Advertencias:</strong> habilitar no abre turno; deshabilitar no cierra turno ni borra historia. No se deshabilita una caja abierta. Nombre e ID no deben reciclarse. El monto base administrativo no ingresa efectivo. El resumen diario excluye fondos iniciales y no debe sumar saldos de relevos como ingresos.</p>
+<blockquote>
+<p><strong>[CAPTURA 40 PENDIENTE]</strong> Historial real por caja con rango de fechas y acceso a Cajas físicas; si se requieren dos vistas, componer una figura con subfiguras 40a y 40b sin alterar pantallas.</p>
+</blockquote>
+<h2 id="13-reportes">13. Reportes</h2>
+<p>Los nueve apartados nuevos están implementados y EN VALIDACIÓN, no desplegados según el estado vigente. Las instrucciones siguientes aplican cuando el responsable habilite esa versión. Solo aparecen los reportes autorizados.</p>
+<h3 id="131-procedimiento-común-de-filtros-y-consulta">13.1. Procedimiento común de filtros y consulta</h3>
+<p><strong>Propósito:</strong> obtener información con criterios explícitos.</p>
+<p><strong>Requisitos previos:</strong> permiso de cada reporte y versión analítica habilitada.</p>
+<ol>
+<li>Abra <strong>Reportes</strong> y seleccione un apartado.</li>
+<li>Elija <strong>Hoy</strong>, <strong>Ayer</strong>, <strong>Últimos siete días</strong>, <strong>Últimos treinta días</strong>, <strong>Este mes</strong>, <strong>Mes anterior</strong> o <strong>Rango personalizado</strong>.</li>
+<li>Revise <strong>Desde</strong> y <strong>Hasta / corte</strong>. Las fechas comerciales corresponden a Lima.</li>
+<li>Busque y seleccione las dimensiones disponibles: producto, categoría, cliente, proveedor, cajero, método o estado, según el reporte.</li>
+<li>Pulse <strong>Aplicar filtros</strong>.</li>
+<li>Lea la nota de alcance, fecha de consulta, indicadores, gráficos y tabla.</li>
+<li>Ordene por una columna permitida y utilice la paginación.</li>
+<li>Abra el detalle de las filas que lo ofrezcan: Ventas, Clientes, Compras o Proveedores.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> indicadores y registros del conjunto filtrado.</p>
+<p><strong>Advertencias:</strong> no se aceptan fechas futuras ni rangos superiores a 3660 días. Un filtro escrito pero no aplicado no cambia la última consulta ni su exportación. Las opciones se buscan remotamente; no ver un elemento en las primeras opciones no significa que no exista. El stock y las autorizaciones indicados como actuales no se convierten en históricos por cambiar las fechas.</p>
+<h3 id="132-resumen">13.2. Resumen</h3>
+<p><strong>Propósito:</strong> comparar los principales dominios sin confundir sus magnitudes.</p>
+<p><strong>Requisitos previos:</strong> permisos combinados de resumen y acceso a costos.</p>
+<ol>
+<li>Seleccione <strong>Resumen</strong> y aplique periodo y agrupación.</li>
+<li>Compare ventas, compras recibidas, créditos otorgados, abonos y saldo al corte.</li>
+<li>Revise rentabilidad y gráficos con sus avisos de origen.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> panorama consolidado de fuentes consultadas separadamente.</p>
+<p><strong>Advertencias:</strong> ventas más abonos no constituye ventas totales; recepciones no son egresos. El resumen no ofrece todos los filtros por dimensión de los otros apartados.</p>
+<blockquote>
+<p><strong>[CAPTURA 41 PENDIENTE]</strong> Reporte Resumen real con periodo, indicadores y notas de alcance.</p>
+</blockquote>
+<h3 id="133-ventas">13.3. Ventas</h3>
+<p><strong>Propósito:</strong> analizar las ventas registradas.</p>
+<p><strong>Requisitos previos:</strong> permiso de reporte de ventas.</p>
+<ol>
+<li>Seleccione <strong>Ventas</strong>.</li>
+<li>Aplique fechas y filtros de productos/clasificación, cliente, cajero o método.</li>
+<li>Revise cantidad, total y ticket promedio; consulte detalle de líneas cuando corresponda.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> ventas y atribución de importes para los criterios elegidos.</p>
+<p><strong>Advertencias:</strong> ticket = importe / cantidad de ventas. Al filtrar líneas por producto o categoría, el importe y ticket son atribuibles al subconjunto, no necesariamente a toda la cesta. No se ofrece análisis de ventas anuladas. Unidades históricas desconocidas no se convierten con factores actuales.</p>
+<blockquote>
+<p><strong>[CAPTURA 42 PENDIENTE]</strong> Reporte Ventas con filtros, indicadores y detalle real paginado.</p>
+</blockquote>
+<h3 id="134-inventario">13.4. Inventario</h3>
+<p><strong>Propósito:</strong> revisar stock actual y necesidades de reposición.</p>
+<p><strong>Requisitos previos:</strong> permiso de reporte de inventario; permiso adicional para costos.</p>
+<ol>
+<li>Seleccione <strong>Inventario</strong>.</li>
+<li>Aplique clasificación, producto y estado.</li>
+<li>Revise stock bajo, cero, reposición y valorización disponible.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> lectura del stock global actual y datos comerciales del periodo.</p>
+<p><strong>Advertencias:</strong> bajo = stock mayor que cero y menor o igual al mínimo; reposición incluye cero. La valorización usa costo/precio actual y puede ser desconocida. No es stock físico certificado ni stock a una fecha pasada.</p>
+<blockquote>
+<p><strong>[CAPTURA 43 PENDIENTE]</strong> Reporte Inventario con stock actual, reposición y origen de valorización.</p>
+</blockquote>
+<h3 id="135-compras">13.5. Compras</h3>
+<p><strong>Propósito:</strong> diferenciar solicitudes de mercancía recibida.</p>
+<p><strong>Requisitos previos:</strong> permisos de reporte y lectura de órdenes.</p>
+<ol>
+<li>Seleccione <strong>Compras</strong>.</li>
+<li>Aplique proveedor, producto/clasificación, responsable y estado cuando corresponda.</li>
+<li>Compare pendientes, recibidas, canceladas y comprometido; consulte el detalle.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> información de órdenes y recepciones según las fechas aplicables.</p>
+<p><strong>Advertencias:</strong> las recibidas usan fecha de recepción; pendientes/canceladas se consideran por registro, conforme al alcance mostrado. Comprometido corresponde a pendientes. Ningún total representa automáticamente pagos.</p>
+<blockquote>
+<p><strong>[CAPTURA 44 PENDIENTE]</strong> Reporte Compras con estado y separación de órdenes/recepciones.</p>
+</blockquote>
+<h3 id="136-proveedores">13.6. Proveedores</h3>
+<p><strong>Propósito:</strong> revisar adquisiciones por proveedor.</p>
+<p><strong>Requisitos previos:</strong> permisos de reporte, proveedores y órdenes.</p>
+<ol>
+<li>Seleccione <strong>Proveedores</strong> y aplique proveedor, producto y estado.</li>
+<li>Revise frecuencia, volumen y última recepción.</li>
+<li>Para comparar costos, seleccione un mismo producto y consulte sus adquisiciones.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> actividad de suministro del periodo.</p>
+<p><strong>Advertencias:</strong> frecuencia significa número de compras recibidas. La comparación ponderada de costos no es una evaluación automática de calidad ni un promedio entre productos distintos.</p>
+<blockquote>
+<p><strong>[CAPTURA 45 PENDIENTE]</strong> Reporte Proveedores con producto elegido y datos comparables de adquisición.</p>
+</blockquote>
+<h3 id="137-clientes">13.7. Clientes</h3>
+<p><strong>Propósito:</strong> analizar compras e historial de clientes identificados.</p>
+<p><strong>Requisitos previos:</strong> permisos de reporte y cuentas por cobrar.</p>
+<ol>
+<li>Seleccione <strong>Clientes</strong> y aplique periodo, cliente y estado.</li>
+<li>Revise compras, importe, ticket y última compra.</li>
+<li>Consulte el detalle de su historial.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> actividad de clientes distintos del cliente general configurado.</p>
+<p><strong>Advertencias:</strong> recurrente significa al menos dos compras en el periodo. Candidato se basa en cinco ventas positivas válidas acumuladas al corte; no es autorización. La autorización mostrada es actual y no se reconstruye como histórica.</p>
+<blockquote>
+<p><strong>[CAPTURA 46 PENDIENTE]</strong> Reporte Clientes con recurrentes/candidatos e historial, anonimizado.</p>
+</blockquote>
+<h3 id="138-créditos">13.8. Créditos</h3>
+<p><strong>Propósito:</strong> distinguir otorgamiento, cobro y deuda al corte.</p>
+<p><strong>Requisitos previos:</strong> permisos de cuentas y pagos.</p>
+<ol>
+<li>Seleccione <strong>Créditos</strong>.</li>
+<li>Aplique fechas, cliente y estado.</li>
+<li>Revise otorgados, abonos, saldo al corte y antigüedad de deudas.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> análisis crediticio con datos verificables o avisos de falta de conciliación.</p>
+<p><strong>Advertencias:</strong> el saldo al corte pasado se reconstruye solo cuando concilia con pagos y saldo actual. «NO VERIFICABLE» no significa cero. Un crédito que vence hoy aún no está vencido.</p>
+<blockquote>
+<p><strong>[CAPTURA 47 PENDIENTE]</strong> Reporte Créditos con corte, estados y bandas de antigüedad, sin identidades reales.</p>
+</blockquote>
+<h3 id="139-caja">13.9. Caja</h3>
+<p><strong>Propósito:</strong> revisar turnos y separar efectivo de digital.</p>
+<p><strong>Requisitos previos:</strong> permiso de reporte de caja.</p>
+<ol>
+<li>Seleccione <strong>Caja</strong> y aplique fechas, cajero y estado.</li>
+<li>Revise ingresos y egresos físicos/digitales.</li>
+<li>Compare esperado, declarado y diferencias de turnos cerrados.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> análisis de movimientos del periodo y estado del turno al corte.</p>
+<p><strong>Advertencias:</strong> esperado = fondo + ingresos físicos − egresos físicos acumulados. El fondo no es ingreso; un abono ya incluido no se suma de nuevo. No sume saldos esperados de varios turnos como venta o ingreso.</p>
+<blockquote>
+<p><strong>[CAPTURA 48 PENDIENTE]</strong> Reporte Caja con separación físico/digital, turnos y diferencias.</p>
+</blockquote>
+<h3 id="1310-rentabilidad">13.10. Rentabilidad</h3>
+<p><strong>Propósito:</strong> comparar ingreso atribuible y costo documentado o estimado.</p>
+<p><strong>Requisitos previos:</strong> permiso de ventas y de ver costos.</p>
+<ol>
+<li>Seleccione <strong>Rentabilidad</strong> y aplique periodo y filtros.</li>
+<li>Revise ingresos, costo, ganancia y margen.</li>
+<li>Identifique si el costo es histórico conciliado, estimado con costo actual o desconocido.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> análisis con procedencia del costo explícita.</p>
+<p><strong>Advertencias:</strong> ganancia = ingreso − costo; margen = ganancia / ingreso × 100. No es utilidad neta ni estado contable. Faltantes de evidencia pueden impedir calcular los totales; no los complete manualmente como cero.</p>
+<blockquote>
+<p><strong>[CAPTURA 49 PENDIENTE]</strong> Rentabilidad con origen de costo y advertencia de estimación/desconocido.</p>
+</blockquote>
+<h3 id="1311-exportar-excel-xml-y-pdf">13.11. Exportar Excel XML y PDF</h3>
+<p><strong>Propósito:</strong> obtener un documento del conjunto filtrado completo.</p>
+<p><strong>Requisitos previos:</strong> consulta aplicada, permiso del reporte y autorización adicional de exportar Inventario cuando corresponda.</p>
+<ol>
+<li>Aplique los filtros y compruebe la fecha de consulta.</li>
+<li>Pulse <strong>Excel (XML)</strong> o <strong>PDF</strong>.</li>
+<li>Espere la descarga y abra el archivo.</li>
+<li>Compare periodo, filtros, indicadores y número de registros con la consulta.</li>
+<li>Si necesita otro rango, aplíquelo antes de volver a exportar.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> archivo con todos los resultados filtrados, no solo la página visible.</p>
+<p><strong>Advertencias:</strong> Excel produce <strong>XML 2003 con extensión .xml</strong>, no XLSX; no cambie la extensión para aparentar otro formato. El PDF es multipágina y no incluye imágenes de los gráficos ni firma tributaria. Más de 50 000 filas bloquea la exportación sin generar un parcial: reduzca el conjunto con filtros. Si el PDF rechaza caracteres no representables, use XML, que conserva Unicode.</p>
+<blockquote>
+<p><strong>[CAPTURA 50 PENDIENTE]</strong> Cabecera real de Reportes con botones Excel (XML)/PDF y una exportación abierta mostrando periodo y filtros; puede presentarse como subfiguras 50a/50b.</p>
+</blockquote>
+<h2 id="14-solución-de-problemas-frecuentes">14. Solución de problemas frecuentes</h2>
+<h3 id="141-resolver-una-operación-sin-confirmación-clara">14.1. Resolver una operación sin confirmación clara</h3>
+<p><strong>Propósito:</strong> evitar duplicar ventas, ingresos de stock o abonos.</p>
+<p><strong>Requisitos previos:</strong> identificar pantalla, referencia, hora e intención original.</p>
+<ol>
+<li>No cree otra venta, orden o pago mientras el resultado sea desconocido.</li>
+<li>Conserve la ventana si permite reintentar la misma operación.</li>
+<li>Consulte el listado, comprobante, cuenta o turno asociado para comprobar el resultado.</li>
+<li>Use el reintento conservado por el sistema, cuando corresponda.</li>
+<li>Si ya cerró o recargó la página, solicite al responsable la comprobación del registro antes de iniciar otra intención.</li>
+</ol>
+<p><strong>Resultado esperado:</strong> resultado aclarado sin registrar dos veces la misma operación.</p>
+<p><strong>Advertencias:</strong> una pérdida de conexión no demuestra que el servidor rechazó la operación. La intención de reintento vive en memoria de la página; forzar su cierre puede perderla.</p>
+<h3 id="142-tabla-de-incidencias">14.2. Tabla de incidencias</h3>
+<table>
+<thead>
+<tr>
+<th>Situación</th>
+<th>Acción recomendada</th>
+<th>Qué no hacer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No puede ingresar</td>
+<td>Revisar dirección, escritura y estado de cuenta con administrador</td>
+<td>Compartir la contraseña o crear otra identidad</td>
+</tr>
+<tr>
+<td>Regresa al login</td>
+<td>Ingresar nuevamente; informar si hubo cambio de rol/clave/estado</td>
+<td>Interpretar el menú antiguo como autorización vigente</td>
+</tr>
+<tr>
+<td>No aparece un módulo</td>
+<td>Consultar permisos y versión publicada</td>
+<td>Acceder mediante enlaces alternativos para evadir restricciones</td>
+</tr>
+<tr>
+<td>Consulta DNI/RUC falla</td>
+<td>Revisar formato; esperar ante límite; completar datos reales manualmente si está permitido</td>
+<td>Dar por inexistente el documento solo por fallo externo</td>
+</tr>
+<tr>
+<td>Producto no aparece en una orden</td>
+<td>Revisar proveedor seleccionado y asociación activa</td>
+<td>Cambiar un ID o producto para forzar recepción</td>
+</tr>
+<tr>
+<td>Código no agrega en Ventas</td>
+<td>Revisar foco del buscador, modo escaneo y Enter; probar búsqueda manual</td>
+<td>Escanear en el campo de dinero o asumir detección USB</td>
+</tr>
+<tr>
+<td>Cámara no disponible</td>
+<td>Revisar permiso y soporte del navegador; usar teclado/lector</td>
+<td>Afirmar soporte en todo celular</td>
+</tr>
+<tr>
+<td>Precio o versión cambió</td>
+<td>Volver a consultar y revisar la intención</td>
+<td>Forzar el precio anterior o sobrescribir cambios ajenos</td>
+</tr>
+<tr>
+<td>Stock insuficiente o inconsistente</td>
+<td>Revisar demanda total, presentaciones y conteo con responsable</td>
+<td>Desactivar controles o reemplazar saldo directamente</td>
+</tr>
+<tr>
+<td>«A cuenta» no aparece</td>
+<td>Confirmar cliente/total y registrar evidencia de la incidencia intermitente</td>
+<td>Atribuir una causa no diagnosticada o simular cobro</td>
+</tr>
+<tr>
+<td>QR Yape ausente</td>
+<td>Solicitar configuración del QR propio</td>
+<td>Usar QR ajeno o marcar recepción no verificada</td>
+</tr>
+<tr>
+<td>No permite vender o abonar</td>
+<td>Revisar turno propio vigente y mensaje del servidor</td>
+<td>Usar el turno de otro cajero</td>
+</tr>
+<tr>
+<td>Turno del día anterior abierto</td>
+<td>Solicitar cierre autorizado tras conteo</td>
+<td>Abrir otro turno o esperar que desaparezca solo</td>
+</tr>
+<tr>
+<td>Falta un dato en Auditoría</td>
+<td>Consultar cobertura instalada; informar la ausencia</td>
+<td>Inventar actor, fecha o reconstruir un evento</td>
+</tr>
+<tr>
+<td>Reporte no disponible</td>
+<td>Confirmar publicación de BOD-DASH-REP-01 y permisos</td>
+<td>Tomar una pantalla antigua como evidencia de la implementación nueva</td>
+</tr>
+<tr>
+<td>PDF falla por caracteres</td>
+<td>Elegir Excel XML</td>
+<td>Sustituir nombres o acentos sin autorización</td>
+</tr>
+<tr>
+<td>Exportación supera límite</td>
+<td>Reducir rango o filtrar explícitamente</td>
+<td>Entregar una página como si fuera el conjunto íntegro</td>
+</tr>
+<tr>
+<td>Archivo de imagen rechazado</td>
+<td>Usar formato admitido, ≤4 MB y tamaño compatible</td>
+<td>Renombrar la extensión de un archivo distinto</td>
+</tr>
+</tbody>
+</table>
+<p>Para soporte, comunique módulo, acción, fecha/hora, mensaje y referencia no secreta. Las capturas deben ocultar nombres, DNI, contactos y saldos cuando no sean indispensables. Nunca envíe contraseñas, cookies o tokens.</p>
+<h2 id="15-glosario">15. Glosario</h2>
+<table>
+<thead>
+<tr>
+<th>Término</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Abono</td>
+<td>Pago aplicado a una cuenta por cobrar</td>
+</tr>
+<tr>
+<td>Apertura o turno</td>
+<td>Periodo operativo de una caja asignado a un cajero</td>
+</tr>
+<tr>
+<td>Arqueo</td>
+<td>Comparación entre efectivo contado y esperado</td>
+</tr>
+<tr>
+<td>Auditoría</td>
+<td>Consulta de acciones que quedaron registradas</td>
+</tr>
+<tr>
+<td>Candidato a crédito</td>
+<td>Cliente identificado por compras válidas; no está autorizado automáticamente</td>
+</tr>
+<tr>
+<td>Cliente general</td>
+<td>Identidad configurada para ventas sin cliente individual</td>
+</tr>
+<tr>
+<td>Comprobante interno</td>
+<td>Constancia comercial del sistema, sin validez tributaria SUNAT</td>
+</tr>
+<tr>
+<td>Crédito o A cuenta</td>
+<td>Venta cuyo total origina una obligación pendiente</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>Panel de indicadores operativos</td>
+</tr>
+<tr>
+<td>Diferencia de caja</td>
+<td>Efectivo declarado menos efectivo esperado</td>
+</tr>
+<tr>
+<td>Egreso</td>
+<td>Salida de dinero según naturaleza y movimiento</td>
+</tr>
+<tr>
+<td>Estado administrativo</td>
+<td>Habilitación o deshabilitación de un registro</td>
+</tr>
+<tr>
+<td>Existencias o stock</td>
+<td>Cantidad registrada de un producto</td>
+</tr>
+<tr>
+<td>IGV</td>
+<td>Impuesto General a las Ventas; los precios finales del flujo vigente ya lo incluyen cuando corresponde</td>
+</tr>
+<tr>
+<td>Límite de crédito</td>
+<td>Importe individual autorizado para evaluar nueva deuda</td>
+</tr>
+<tr>
+<td>Lote</td>
+<td>Partida identificada de mercancía, con fechas cuando corresponde</td>
+</tr>
+<tr>
+<td>Pack o presentación</td>
+<td>Agrupación comercial de unidades de un mismo producto, con precio propio</td>
+</tr>
+<tr>
+<td>Permiso</td>
+<td>Autorización para una acción concreta</td>
+</tr>
+<tr>
+<td>Plazo</td>
+<td>Días calendario para el vencimiento de una nueva deuda</td>
+</tr>
+<tr>
+<td>Recepción</td>
+<td>Confirmación del ingreso completo de una orden</td>
+</tr>
+<tr>
+<td>Relevo</td>
+<td>Apertura posterior de la caja en la misma jornada, con efectivo recibido explícito</td>
+</tr>
+<tr>
+<td>Rol</td>
+<td>Conjunto administrado de responsabilidades y permisos</td>
+</tr>
+<tr>
+<td>Saldo</td>
+<td>Importe o cantidad pendiente según el contexto</td>
+</tr>
+<tr>
+<td>Stock mínimo</td>
+<td>Umbral configurado para reposición</td>
+</tr>
+<tr>
+<td>Ticket promedio</td>
+<td>Importe de ventas dividido por su cantidad, según el alcance del filtro</td>
+</tr>
+<tr>
+<td>Unidad base</td>
+<td>Unidad física de existencias; operativamente Unidad, factor 1 y cantidades enteras</td>
+</tr>
+<tr>
+<td>Vencido</td>
+<td>En crédito, saldo positivo con vencimiento anterior al corte; en mercancía, lote cuya fecha pasó</td>
+</tr>
+<tr>
+<td>Versión</td>
+<td>Identificador de cambio que evita sobrescribir modificaciones concurrentes</td>
+</tr>
+<tr>
+<td>XML</td>
+<td>Formato de datos empleado en la hoja de cálculo exportada</td>
+</tr>
+</tbody>
+</table>
+<h2 id="16-capturas-y-preparación-de-la-entrega">16. Capturas y preparación de la entrega</h2>
+<p>Hay <strong>50 figuras pendientes</strong>, identificadas de CAPTURA 01 a CAPTURA 50 junto al procedimiento correspondiente. No se generaron ni simularon capturas.</p>
+<p>Para insertarlas:</p>
+<ol>
+<li>Utilice una versión identificada del sistema y un entorno autorizado.</li>
+<li>Capture exactamente la pantalla indicada; no exponga credenciales ni datos personales.</li>
+<li>Mantenga el número y agregue un pie descriptivo con versión/fecha cuando se confirme.</li>
+<li>No ejecute operaciones productivas solo para obtener una ilustración.</li>
+<li>Si una función sigue sin publicar, conserve el marcador y su estado; no sustituya por un diseño ficticio.</li>
+<li>En Word, use estilos de títulos, tablas y pies de figura; genere índice y paginación automáticos.</li>
+<li>Antes del PDF final, compruebe cortes de tablas, legibilidad y referencias a las figuras.</li>
+</ol>
+<p>Las subfiguras propuestas para 40 y 50 pertenecen al mismo número de figura. Pueden requerir más de un archivo de imagen, sin alterar el conteo de 50 figuras pendientes.</p>
+<h2 id="17-fuentes-y-datos-por-confirmar">17. Fuentes y datos por confirmar</h2>
+<h3 id="171-fuentes-de-elaboración">17.1. Fuentes de elaboración</h3>
+<p>Se priorizaron <code>AGENTS.md</code>, <code>docs/ESTADO_PROYECTO.md</code>, <code>docs/README.md</code> y la documentación vigente de ambos repositorios:</p>
+<ul>
+<li>Frontend: <code>docs/modules/ventas/INTEGRACION_VENTAS_CREDITOS.md</code>, <code>docs/modules/compras/INTERFAZ.md</code>, <code>docs/modules/seguridad/README.md</code>, <code>docs/modules/caja/IMPLEMENTACION_FRONTEND.md</code>, <code>docs/modules/reportes/INTEGRACION_API.md</code>.</li>
+<li>Backend: contratos efectivos de Inventario (secciones 19/20 y complementos posteriores), Compras, Caja y Ventas/Créditos; <code>docs/modules/reportes/INTEGRACION_API.md</code>, diagnóstico vigente de Seguridad, <code>docs/api/FACTILIZA.md</code> y registro de migraciones.</li>
+<li>Verificación puntual de rótulos y comportamiento: login, menú compartido, Inventario, operaciones de Ventas/Créditos, Usuarios, Empleados y Reportes.</li>
+</ul>
+<p>Las confirmaciones recientes de los estados prevalecen sobre pendientes históricos sustituidos: el QR y los packs comerciales fueron comunicados como operativos; Seguridad y analítica permanecen en validación. La discrepancia documental sobre aplicación de CAJA-03 debe aclararse sin reejecutar SQL.</p>
+<h3 id="172-confirmaciones-necesarias-para-la-edición-académica-final">17.2. Confirmaciones necesarias para la edición académica final</h3>
+<ul>
+<li>Datos de portada, autores, docente, asignatura, sede, periodo y fecha.</li>
+<li>URL oficial, contacto de soporte y responsables de aprobación.</li>
+<li>Versiones exactas publicadas de frontend/backend y disponibilidad de Seguridad y analítica.</li>
+<li>Resultado de aceptación manual pendiente, en particular «A cuenta», validaciones financieras y exportaciones.</li>
+<li>Entorno y datos autorizados para las 50 figuras; autorización para reproducir el QR propio.</li>
+<li>Formato institucional de Word/PDF y eventual inclusión de logotipo institucional autorizado.</li>
+</ul>
+<p><strong>Cierre documental:</strong> contenido elaborado sobre evidencia local; revisión y aprobación humanas pendientes. No se realizaron pruebas, compilaciones, servicios, SQL, commits, push ni despliegues en BOD-DOC-01.</p>
+
+</body>
+</html>
