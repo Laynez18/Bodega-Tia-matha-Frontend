@@ -1,5 +1,13 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-DOC-01 — manuales oficiales · 05/12/2026
+
+**IMPLEMENTADO documentalmente / EN VALIDACIÓN humana.** Elaborado [Manual de usuario](manuales/MANUAL_USUARIO.md), con 17 capítulos desarrollados, procedimientos de todos los módulos y nueve reportes, requisitos/resultados/advertencias y 50 figuras pendientes numeradas, sin imágenes simuladas. Manual de programador en el backend: 25 capítulos y cuatro diagramas Mermaid.
+
+- Documentación existente priorizada y cotejo estático selectivo de pantallas/rótulos/contratos. Ambos Git inicialmente limpios; solo documentación modificada. Sin pruebas, compilación, instalaciones, servicios, SQL, producción, commits/push/despliegue.
+- Se separan implementación, confirmaciones del usuario, aprobación y despliegue; Seguridad y analítica siguen EN VALIDACIÓN, motor desactivado e incidencia «A cuenta» conservados. No se atribuye verificación bancaria a Yape ni validez SUNAT a comprobantes.
+- Pendientes: completar datos académicos y operativos, identificar versiones, obtener las 50 figuras autorizadas y revisión/aprobación humana. No se confirma aplicación de migraciones por la documentación; discrepancia CAJA-03 señalada en manual técnico. Índice actualizado.
+
 ## BOD-DASH-REP-01 — Inicio y Reportes · 05/12/2026
 
 **EN VALIDACIÓN MANUAL** (estado EN VALIDACIÓN): conectado en código a fuentes reales, no desplegado ni certificado contra Railway. Cambios preexistentes SEG-01 conservados sin modificación funcional ni SQL.

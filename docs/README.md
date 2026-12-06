@@ -1,5 +1,9 @@
 # Índice documental — Frontend
 
+## Manual oficial
+
+- [Manual de usuario — BOD-DOC-01](manuales/MANUAL_USUARIO.md): 17 capítulos desarrollados y 50 figuras pendientes; procedimientos, nueve reportes, solución de problemas y glosario. Revisión humana y datos editoriales pendientes, sin certificación de despliegue. Manual técnico en `docs/manuales/MANUAL_PROGRAMADOR.md` del repositorio backend.
+
 BOD-SEG-01 · 05/12/2026: cinco vistas de Seguridad consolidadas, **EN VALIDACIÓN MANUAL**, SQL/backend/despliegue y aceptación reales pendientes. [Contrato y checklist de Seguridad](modules/seguridad/README.md#bod-seg-01--consolidación--05122026), estado actualizado en `ESTADO_PROYECTO.md`; conservar SEG-04 y no repetir auditorías.
 
 BOD-INV-04-F · 2026-12-04: integración V2 implementada en las seis vistas; páginas SQL de 20, contadores y CSV completo, productos/catálogos/presentaciones y lecturas de existencias/lotes. **EN VALIDACIÓN**, motor desactivado y dependencias SQL/permisos/HTTP pendientes. Contrato efectivo cotejado directamente con backend; [integración vigente](modules/inventario/INTEGRACION_API.md) y [checklist manual](modules/inventario/PLAN_IMPLEMENTACION.md). Los estados inferiores son antecedentes.
