@@ -2,6 +2,7 @@ import { api, obtenerSesion } from "../login/login.js";
 import { skeleton, estadoDesdeError, botonLimpiarFiltros, conBotonCargando, toast } from "../assets/componentes-ui.js";
 import { crearOperacion, ocultarModalSeguro } from "../assets/operacion-financiera.js";
 import { documentoVenta, descargarPDF, imprimirComprobante } from "./comprobante.js";
+import { instalarLectorCamara } from "./lector-camara.js";
 
 const base="/api/ventas/gestion";
 let sesion,modal;
@@ -282,6 +283,10 @@ async function nuevaVenta() {
   entrada.addEventListener("keydown",e=>{
     if(e.key!=="Enter"||!modo.checked||etapa!==1||e.isComposing||e.repeat)return;
     e.preventDefault();const codigo=entrada.value.trim();if(!codigo)return;
+    buscarCodigoExacto(codigo);
+  });
+  function buscarCodigoExacto(codigo) {
+    if(cerrado||etapa!==1)return;
     limpiarProducto();entrada.focus();const turno=revisionProducto;
     encolar(async()=>{
       const r=await get(`/productos/codigo?${new URLSearchParams({codigo})}`);
@@ -291,7 +296,8 @@ async function nuevaVenta() {
     }).catch(e=>error(e,m.error)).finally(()=>{
       if(!cerrado&&turno===revisionProducto){sincronizarProducto();entrada.focus();}
     });
-  });
+  }
+  instalarLectorCamara(m,entrada,buscarCodigoExacto);
   const lista=n("div"),total=n("p",null,"ven-total");pasos[1].append(lista,total);
   function encolar(accion) {
     trabajos++;actualizarNavegacion();

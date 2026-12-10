@@ -10,6 +10,8 @@ const files = [
   "serve.json",
   "assets/ilustraciones/bodega-login.svg",
   "assets/marca/isotipo.svg",
+  "assets/vendor/zxing-0.21.3/index.min.js",
+  "assets/vendor/zxing-0.21.3/LICENSE",
   ...[
     "btn-loading.js", "componentes-ui.js", "componentes-ui.css", "ui-demo.js", "exportar-tabla.js", "analitica-ui.js",
     "caja-notificacion-global.js", "caja-api.js", "operacion-financiera.js", "config.js",
@@ -31,7 +33,7 @@ const files = [
     ["seguridad", "seguridad.html", "auditoria.html", "auditoria.js",
       "empleados.html", "empleados.js", "permisos.html", "permisos.js",
       "roles.html", "roles.js", "usuarios.html", "usuarios.js"],
-    ["ventas", "ventas.html", "ventas.js", "operaciones.js", "comprobante.js", "ventas.css"],
+    ["ventas", "ventas.html", "ventas.js", "operaciones.js", "comprobante.js", "lector-camara.js", "ventas.css"],
   ].flatMap(([directory, ...names]) => names.map(name => `${directory}/${name}`)),
 ];
 

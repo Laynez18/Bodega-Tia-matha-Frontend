@@ -1,5 +1,15 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-SCAN-01 — cámara en Ventas · 10/12/2026
+
+**IMPLEMENTADO / EN VALIDACIÓN manual**, no desplegado. Botón de cámara junto al buscador, vista de escaneo dentro del modal existente (sin superposición ni pérdida de datos), video/guía/cancelación/selector de cámaras. ZXing 0.21.3 local con licencia Apache-2.0; sin CDN del lector ni envío de imágenes/video.
+
+- Misma búsqueda exacta, cola y `agregarProducto()` del lector por teclado; texto detectado sin conversión/trim, ceros iniciales conservados y un resultado por sesión. Búsqueda manual, presentaciones y flujos financieros intactos.
+- Cámara solo tras activar; cierre/cancelación/cambio de cámara/navegación/logout liberan tracks, con invalidación de callbacks y tratamiento de permisos tardíos. Mensajes para permisos, ausencia y cámara ocupada; código no registrado usa aviso existente.
+- Archivos: `ventas/{lector-camara.js,operaciones.js,ventas.css}`, `assets/vendor/zxing-0.21.3/{index.min.js,LICENSE}`, manifiesto `scripts/serve-public.js` y documentación de Ventas/estado.
+- Verificado: sintaxis de JS propios/vendor, carga UMD real en VM, recursos del manifiesto y comprobaciones dirigidas con DOM/cámara dobles (duplicados, ceros, cambios, cierre, inicio/permiso/reproducción pendientes, navegación/logout y errores). Cotejo estático del camino exacto/cola/agregado y diff. Sin navegador, cámara/HTTP/productos reales, servicios ni pruebas masivas.
+- Pendiente del usuario: checklist [BOD-SCAN-01](modules/ventas/INTEGRACION_VENTAS_CREDITOS.md#bod-scan-01--lector-local-mediante-cámara--10122026). Reiniciar estáticos para publicar recursos; HTTPS o localhost obligatorio para cámara. Ambos Git inicialmente limpios; backend/SQL/módulos ajenos sin cambios, sin commit/push/despliegue.
+
 ## BOD-FINAL-01 — acabado visual de entrega 1.0 · 05/12/2026
 
 **IMPLEMENTADO / EN VALIDACIÓN visual humana**, no CERRADO ni desplegado. Paleta comercial aprobada en esta solicitud, sidebar oscuro, controles/estados compartidos e indicadores/gráficos analíticos mejorados sin reorganizar pantallas. Evolución SVG, dona de métodos y barras con valores reales; datos desconocidos/ceros/negativos preservados. Resumen: [BOD_FINAL_01.md](BOD_FINAL_01.md).

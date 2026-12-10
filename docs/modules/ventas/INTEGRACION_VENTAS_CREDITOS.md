@@ -2,6 +2,25 @@
 
 **IMPLEMENTADO / EN VALIDACIÓN**, sin despliegue ni pruebas de interfaz automatizadas.
 
+## BOD-SCAN-01 — lector local mediante cámara · 10/12/2026
+
+**IMPLEMENTADO / EN VALIDACIÓN manual.** `ventas/lector-camara.js` añade cámara al buscador de Nueva venta. El mismo modal alterna formulario/escáner y restaura los datos al cancelar o detectar; no se apilan modales Bootstrap. Video adaptable, guía, cancelar/Escape y selección entre cámaras después del permiso. Errores de permisos/cámara inexistente/ocupada visibles en el lector.
+
+- `@zxing/library@0.21.3`, `BrowserMultiFormatReader`, formatos EAN-13/EAN-8/UPC-A/UPC-E/Code 128 (internos incluidos). Distribución UMD original de npm, `package/umd/index.min.js`, copiada sin modificación a `assets/vendor/zxing-0.21.3/`, junto con `LICENSE` Apache-2.0. SHA-256 del JS: `d7cc8f69dd70bdcf3ac00c9ae572bf2acb9f4132ba379c72df842e4db918652d`.
+- Carga diferida desde el frontend, sin CDN del lector, instalación npm de ejecución ni cambio de dependencias. La transmisión/decodificación permanece local: solo el texto va al GET existente `/api/ventas/gestion/productos/codigo?codigo=…`, por cliente HTTP central. Reiniciar el servidor estático para copiar los nuevos recursos del manifiesto. Requiere HTTPS o localhost y permiso del navegador/sistema operativo.
+- `buscarCodigoExacto()` es el punto compartido con Enter del lector físico: conserva cola, `agregarProducto()`, consolidación, presentaciones y aviso «Código no encontrado». La cámara no depende del checkbox del lector por teclado. `getText()` se conserva como string exacto, sin normalizar ni convertir a número.
+- Una detección cierra la vista y libera todos los tracks antes de buscar; cancelar, Escape, cambio de cámara, salida del documento/módulo, pestaña oculta y bloqueo/cierre de sesión también liberan. Identidad/turno de sesión rechazan callbacks antiguos; inicio serializado, streams concedidos después de cancelar detenidos, reproducción pendiente cancelable para poder reabrir. Sin modificar autenticación ni flujos financieros.
+- Comprobado técnicamente: sintaxis JS propios/vendor, carga/exportaciones UMD real en VM, archivos/rutas del manifiesto; dobles de DOM/cámara para inicio único, duplicados, ceros iniciales, cambio de dispositivo, cancelación, permiso tardío y reproducción pendiente, navegación/logout/bloqueo y mensajes de cámara. Integración exacta/cola/agregado cotejada estáticamente. Fixture temporal fuera del repositorio; no equivale a navegador, HTTP o decodificación de productos reales.
+
+### Pruebas manuales pendientes (usuario)
+
+1. Nueva venta → Productos: búsqueda manual y lector de teclado/Enter siguen operativos; cámara no solicita permisos antes de pulsar su botón.
+2. Permitir cámara; verificar video/guía y leer productos reales de cada formato, códigos internos y ceros iniciales. Una sola incorporación; misma selección/presentación/stock que Enter. Código inexistente muestra aviso, sin agregar.
+3. Cancelar/Escape, incluso durante solicitud de permiso o primer fotograma; conceder permiso tardío y confirmar cámara apagada. Reabrir, cambiar entre cámaras, navegar a otro módulo, ocultar pestaña y cerrar sesión; comprobar indicador de cámara apagado y sin resultados tardíos.
+4. Denegar permisos, probar sin cámara y con cámara ocupada; mensajes claros y cancelación disponible. Validar foco/teclado, móvil y temas claro/oscuro, sin perder formulario/carrito al volver.
+
+Sin backend, base de datos, endpoints nuevos ni cambios de reglas. Sin servicios, commit, push o despliegue; no aceptación funcional declarada.
+
 ## BOD-COR-01 — corrección funcional/visual
 
 - Usuario confirma VEN-CRE-01 desplegado y SQL aplicado en Railway, con pruebas manuales favorables de búsqueda, efectivo/vuelto y emisión/listado. Se conserva ese flujo; las correcciones nuevas aún requieren despliegue y aceptación manual.

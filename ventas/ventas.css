@@ -1,4 +1,9 @@
 /* COR-01: solo composición; identidad, tipografía y controles proceden del DS compartido. */
+.ven-lector-visor { position:relative; overflow:hidden; border-radius:var(--ui-radius-control); background:#000; margin-block:12px; }
+.ven-lector-visor video { display:block; width:100%; height:min(48dvh,360px); object-fit:contain; }
+.ven-lector-guia { position:absolute; inset:30% 10%; border:3px solid #fff; border-radius:var(--ui-radius-control); box-shadow:0 0 0 999px #0005; pointer-events:none; }
+.ven-lector [hidden] { display:none!important; }
+.ven-venta .modal-content > [hidden],.ven-venta .modal-body > [hidden] { display:none!important; }
 .ventas .ven-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--ui-group-gap); margin-bottom:var(--ui-group-gap); }
 .ventas .ven-heading h1,.ventas .ven-heading p { margin-bottom:4px; }
 .ventas .ven-filtros { display:flex; flex-wrap:wrap; align-items:end; gap:var(--ui-group-gap); margin-bottom:var(--ui-group-gap); }
