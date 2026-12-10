@@ -459,7 +459,7 @@ buscador.addEventListener("input", () => {
 });
 async function buscarEmpleados(texto) {
   const revision = ++revisionBusqueda;
-  const respuesta = await api("GET", `/api/empleados?busqueda=${encodeURIComponent(texto)}&size=30`, undefined, { fresco: true });
+  const respuesta = await api("GET", `/api/empleados?estado=1&busqueda=${encodeURIComponent(texto)}&size=30`, undefined, { fresco: true });
   if (revision !== revisionBusqueda) return;
   const ocupados = idsEmpleadosConUsuario();
   llenarSelect(selectEmpleado,(respuesta.content || []).filter(e => !ocupados.has(e.idEmpleado)),

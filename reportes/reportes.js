@@ -6,7 +6,7 @@ const main=document.querySelector("main"),cabeceraMovil=main.querySelector("head
 const nav=el("nav",null,"nav nav-tabs flex-nowrap overflow-auto mb-3");
 nav.setAttribute("aria-label","Apartados de Reportes");
 const encabezado=el("div",null,"d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 ana-encabezado"),tituloReporte=el("h1","Reportes","h4 mb-0"),exportaciones=el("div",null,"d-flex flex-wrap gap-2");
-const excel=el("button","Excel (XML)","btn btn-outline-secondary btn-sm ana-exportar-excel"),pdf=el("button","PDF","btn btn-outline-secondary btn-sm ana-exportar-pdf");
+const excel=el("button","Excel (.xlsx)","btn btn-outline-secondary btn-sm ana-exportar-excel"),pdf=el("button","PDF","btn btn-outline-secondary btn-sm ana-exportar-pdf");
 for(const b of [excel,pdf])b.type="button";
 for(const [b,icono] of [[excel,"bi-file-earmark-spreadsheet"],[pdf,"bi-file-earmark-pdf"]]){
   const i=el("i",null,`bi ${icono}`);i.setAttribute("aria-hidden","true");b.prepend(i);

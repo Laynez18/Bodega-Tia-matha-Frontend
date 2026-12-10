@@ -190,8 +190,8 @@ export function carga(destino){destino.replaceChildren(skeleton("informacion"));
 export async function descargar(tipo,criterios,formatoArchivo,boton){
   await conBotonCargando(boton,async()=>{
     const p=new URLSearchParams(criterios);p.set("formato",formatoArchivo);
-    const blob=await api("GET",`/api/reportes/analitica/${tipo}/exportacion?${p}`,undefined,{fresco:true,respuesta:"blob",headers:{Accept:formatoArchivo==="pdf"?"application/pdf":"application/vnd.ms-excel"}});
-    const url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download=`Bodega-Tia-Martha-${tipo}-${hoyLima()}.${formatoArchivo==="pdf"?"pdf":"xml"}`;
+    const blob=await api("GET",`/api/reportes/analitica/${tipo}/exportacion?${p}`,undefined,{fresco:true,respuesta:"blob",headers:{Accept:formatoArchivo==="pdf"?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}});
+    const url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download=`Bodega-Tia-Martha-${tipo}-${hoyLima()}.${formatoArchivo==="pdf"?"pdf":"xlsx"}`;
     a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   },"Exportando…");
 }

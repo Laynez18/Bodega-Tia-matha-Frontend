@@ -26,6 +26,29 @@ import { skeleton, estadoDesdeError } from './componentes-ui.js';
     filtrarMenusPorPermisos(menu, new Set(datos.permisos || []));
     filtrarAccesos(menu, datos);
     contenedor.replaceChildren(...menu.childNodes);
+    // QA-001: escritorio y móvil parten del mismo árbol ya autorizado.
+    // Sustituye los enlaces legacy del offcanvas, no las rutas internas.
+    var movil = document.getElementById('menuMovil');
+    if (!movil) {
+      movil = document.createElement('div');
+      movil.id = 'menuMovil';
+      movil.className = 'offcanvas offcanvas-start bg-dark text-white';
+      movil.tabIndex = -1;
+      movil.setAttribute('aria-labelledby', 'menuMovilLabel');
+      movil.innerHTML = '<div class="offcanvas-header"><h2 class="offcanvas-title fs-5" id="menuMovilLabel">Bodega Tía Martha</h2><button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button></div><div class="offcanvas-body"></div>';
+      document.body.append(movil);
+    }
+    var menuMovil = contenedor.querySelector('aside').cloneNode(true);
+    menuMovil.className = 'offcanvas-body d-flex flex-column';
+    // Evitar IDs duplicados y conservar las referencias de collapse.
+    menuMovil.querySelectorAll('[id]').forEach(el => { el.id = 'movil-' + el.id; });
+    menuMovil.querySelectorAll('[data-bs-target],[aria-controls]').forEach(el => {
+      const target = el.getAttribute('data-bs-target');
+      if (target?.startsWith('#contenedor-')) el.setAttribute('data-bs-target', '#movil-' + target.slice(1));
+      const controls = el.getAttribute('aria-controls');
+      if (controls) el.setAttribute('aria-controls', 'movil-' + controls);
+    });
+    movil.querySelector('.offcanvas-body').replaceWith(menuMovil);
     aplicarNombreUsuario(datos);
 
     var STORAGE_KEY = 'mmAccordionEstado';
@@ -51,7 +74,7 @@ import { skeleton, estadoDesdeError } from './componentes-ui.js';
     }
 
     function initAcordeon() {
-      document.querySelectorAll('#accordionProcesos .accordion-button').forEach(function(btn) {
+      document.querySelectorAll('#accordionProcesos .accordion-button, #movil-accordionProcesos .accordion-button').forEach(function(btn) {
         btn.addEventListener('click', function() {
           var target = this.getAttribute('data-bs-target');
           if (!target) return;
@@ -66,7 +89,7 @@ import { skeleton, estadoDesdeError } from './componentes-ui.js';
     function restaurarAcordeon() {
       var estado = {};
       try { estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) {}
-      document.querySelectorAll('#accordionProcesos .accordion-button').forEach(function(btn) {
+      document.querySelectorAll('#accordionProcesos .accordion-button, #movil-accordionProcesos .accordion-button').forEach(function(btn) {
         var target = btn.getAttribute('data-bs-target');
         if (!target) return;
         var clave = target.replace('#', '');
@@ -98,7 +121,7 @@ import { skeleton, estadoDesdeError } from './componentes-ui.js';
 
     // Marcar link activo según la URL actual (solo el que coincide exactamente, incluida la pestaña)
     var rutaActual = window.location.pathname + window.location.search + window.location.hash;
-    contenedor.querySelectorAll('.nav-link').forEach(function(link) {
+    [...contenedor.querySelectorAll('.nav-link'), ...menuMovil.querySelectorAll('.nav-link')].forEach(function(link) {
       var href = link.getAttribute('href');
       if (!href) return;
       if (href === rutaActual) {

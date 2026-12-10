@@ -1,5 +1,15 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-QA-02 — correcciones finales · 10/12/2026
+
+**IMPLEMENTADO / EN VALIDACIÓN manual**, no desplegado. Ambos Git inicialmente limpios; BOD-SCAN-01 existente preservado.
+
+- QA-001: HTML móvil legacy divergente sustituido en inicialización por copia del sidebar autorizado; sin Mantenimiento, IDs/collapse propios y enlaces coherentes. Solo `assets/inject-sidebar.js`, no se retiran rutas ni permisos internos. [Navegación](frontend/NAVEGACION.md).
+- QA-002/003: PDF anterior de 7 puntos/columnas fijas corregido en backend con PDFBox; Excel XML sustituido por OOXML real/POI. Frontend `assets/analitica-ui.js`, `reportes/reportes.js` ajustan etiqueta/Accept/extensión `.xlsx`; mismos datos/totales/filtros/endpoints. [Contrato y checklist](modules/reportes/INTEGRACION_API.md).
+- QA-004: filtro Todos inicial/Activos/Inactivos, badges reales/reactivación en `seguridad/empleados.{html,js}`; `seguridad/usuarios.js` conserva selección solo activa explícita. Backend añade estado al DTO/filtro y PATCH de activación con permiso/lock/jerarquía existentes. Baja lógica, protección de privilegiados, sesión y auditoría conservadas. [Seguridad](modules/seguridad/README.md).
+- Evidencia: sintaxis de cinco ES modules/diff; Chrome headless con fixtures HTTP para coherencia móvil/IDs/collapse y listado/filtros/baja visible/reactivación. Backend: 33 tests dirigidos correctos sin datasource (18 analítica/documentos, 7 empleados, 8 sesión), compilación y reapertura XLSX/PDF, renderizado y límites de texto PDF. No equivalen a datos productivos, Excel real ni aceptación visual.
+- Pendiente humano: menús/roles/temas/móvil; nueve reportes en Excel/lector PDF, filtros/todas las filas/totales/columnas extensas; empleados y permisos/acceso inactivo/último privilegiado/auditoría real. No requiere SQL nuevo; sin migraciones, datos eliminados, servicios de aplicación, commit/push/despliegue.
+
 ## BOD-SCAN-01 — cámara en Ventas · 10/12/2026
 
 **IMPLEMENTADO / EN VALIDACIÓN manual**, no desplegado. Botón de cámara junto al buscador, vista de escaneo dentro del modal existente (sin superposición ni pérdida de datos), video/guía/cancelación/selector de cámaras. ZXing 0.21.3 local con licencia Apache-2.0; sin CDN del lector ni envío de imágenes/video.

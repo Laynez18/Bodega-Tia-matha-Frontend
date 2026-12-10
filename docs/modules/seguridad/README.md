@@ -1,5 +1,15 @@
 # Seguridad — entrada documental
 
+## BOD-QA-02 / QA-004 · 10/12/2026
+
+**IMPLEMENTADO / EN VALIDACIÓN manual.** Causa real: backend filtraba siempre `estado='1'`, DTO no devolvía estado y frontend tenía reactivación deshabilitada. `seguridad/empleados.html` añade Todos (inicial)/Activos/Inactivos; `empleados.js` consulta `estado=todos|1|0`, lectura fresca, descarta respuestas antiguas y conserva/reajusta página tras cambiar estado. Badge real y reactivación; edición de inactivos no se ofrece (conserva regla de edición activa).
+
+- Backend hermano: GET `/api/empleados` acepta `estado=todos|1|0`; **default HTTP 1 para compatibilidad de consumidores operativos**, mientras el listado administrativo envía `todos`. DTO añade `estado`. Nuevo PATCH `/{id}/activacion`, mismo `SEG_USUARIO`, bloqueo/revalidación viva y protección de identidad/jerarquía existentes; no reactiva cuentas/roles/privilegios por separado.
+- DELETE conserva baja lógica; sin eliminación ni esquema nuevo. Prohibición de baja del empleado asociado a privilegio activo conservada (incluido último superadministrador), sesión/login existentes rechazan empleado inactivo. Históricos/relaciones/auditoría se conservan; el registro por triggers depende del esquema vigente, no se da por instalado.
+- `seguridad/usuarios.js` solicita **estado=1** explícito para que el catálogo de nuevas asociaciones no incluya inactivos; backend continúa exigiendo empleado activo. No se cambia autenticación ni autorización.
+- Verificado: sintaxis de ambos JS; Chrome headless con API simulada comprueba Todos inicial, baja visible/Inactivo, filtros activos/inactivos y reactivación. Backend: 7 tests nuevos de filtro/DTO/baja lógica/activación/permiso/jerarquía/privilegiado y 8 existentes de sesión correctos, con dobles sin DB. No acreditan PostgreSQL, auditoría real, concurrencia o permisos HTTP desplegados.
+- Pendiente humano: repetir baja/reactivación y filtros con datos reales autorizados, buscar en Usuarios sin ofrecer inactivos; sesión de empleado desactivado debe perder acceso y no volver a autenticar; probar denegación directa sin permiso/por jerarquía y protección del último superadministrador. Cotejar historial/auditoría sin datos eliminados. Sin SQL/commit/push/despliegue.
+
 ## BOD-SEG-01 — consolidación · 05/12/2026
 
 **IMPLEMENTADO / EN VALIDACIÓN MANUAL**, no cierre funcional ni despliegue. Esta sección prevalece sobre tareas históricas siguientes.

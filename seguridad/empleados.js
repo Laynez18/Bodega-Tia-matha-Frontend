@@ -11,6 +11,8 @@ const paginacion = document.getElementById("paginacion-empleados");
 const btnPaginaAnterior = document.getElementById("btn-pagina-anterior");
 const btnPaginaSiguiente = document.getElementById("btn-pagina-siguiente");
 const textoPagina = document.getElementById("texto-pagina-actual");
+const filtroEstado = document.getElementById("filtro-estado-empleados");
+let revisionListado = 0;
 
 const CATALOGOS = [
   { ruta: "/api/tipos-identidad", select: "empleado-tipo-doc", id: ["idTipoIdentidad", "id"], texto: ["nTipoIdentidad", "nombre"] },
@@ -136,10 +138,10 @@ function filaEmpleado(e, indice) {
   const tdAcciones = document.createElement("td");
   tdAcciones.innerHTML =
     '<div class="d-flex gap-1">' +
-    '<button class="btn btn-outline-primary btn-sm" data-accion="editar" data-id="' + idEmp + '"><i class="bi bi-pencil"></i></button>' +
+    (activo ? '<button class="btn btn-outline-primary btn-sm" data-accion="editar" data-id="' + idEmp + '"><i class="bi bi-pencil"></i></button>' : '') +
     (activo
       ? '<button class="btn btn-outline-primary btn-sm" data-accion="desactivar" data-id="' + idEmp + '" title="Desactivar"><i class="bi bi-toggle-on"></i></button>'
-      : '<button class="btn btn-outline-secondary btn-sm" data-accion="activar" data-id="' + idEmp + '" title="Activar" disabled><i class="bi bi-toggle-off opacity-50"></i></button>') +
+      : '<button class="btn btn-outline-secondary btn-sm" data-accion="activar" data-id="' + idEmp + '" title="Reactivar empleado"><i class="bi bi-toggle-off"></i></button>') +
     "</div>";
   tr.appendChild(tdAcciones);
   return tr;
@@ -155,12 +157,15 @@ function filaMensaje(texto) {
 }
 
 async function listarEmpleados(page = paginaActual) {
+  const turno = ++revisionListado;
   const retirarSkeleton = mostrarSkeletonTabla(tbody);
   try {
-    const respuesta = await api("GET", `/api/empleados?page=${page}&size=${tamanoPagina}`);
+    const respuesta = await api("GET", `/api/empleados?page=${page}&size=${tamanoPagina}&estado=${filtroEstado.value}`, undefined, { fresco: true });
+    if (turno !== revisionListado) return;
     const empleados = respuesta.content || [];
     const total = respuesta.totalPages || 0;
     totalPaginas = total;
+    if (page > 0 && page >= total) return listarEmpleados(Math.max(0,total-1));
     paginaActual = page;
 
     actualizarControlesPaginacion();
@@ -171,7 +176,7 @@ async function listarEmpleados(page = paginaActual) {
     }
     tbody.replaceChildren(...empleados.map((e, i) => filaEmpleado(e, i)));
   } catch (err) {
-    if (!irALogin(err)) tbody.replaceChildren(filaMensaje(err.mensaje || "No se pudo cargar."));
+    if (turno === revisionListado && !irALogin(err)) tbody.replaceChildren(filaMensaje(err.mensaje || "No se pudo cargar."));
   } finally {
     retirarSkeleton();
   }
@@ -276,6 +281,18 @@ async function desactivarEmpleado(idEmp) {
   }
 }
 
+async function activarEmpleado(idEmp) {
+  if (!window.confirm("¿Reactivar al empleado #" + idEmp + "? No se reactivarán sus cuentas de usuario.")) return;
+  try {
+    if (!tieneCsrf()) await obtenerSesionRemota();
+    await api("PATCH", "/api/empleados/" + idEmp + "/activacion");
+    await listarEmpleados(paginaActual);
+  } catch (err) {
+    if (!irALogin(err)) alert(err.mensaje || "No se pudo reactivar el empleado.");
+  }
+}
+filtroEstado.addEventListener("change", () => listarEmpleados(0));
+
 function cargarDatosEdicion(emp) {
   const persona = emp.persona || emp;
   const tipoDocSel = document.getElementById("empleado-tipo-doc");
@@ -347,6 +364,8 @@ tbody.addEventListener("click", (e) => {
     modalInstance.show();
   } else if (boton.dataset.accion === "desactivar") {
     desactivarEmpleado(id);
+  } else if (boton.dataset.accion === "activar") {
+    activarEmpleado(id);
   }
 });
 

@@ -1,5 +1,11 @@
 # Navegación
 
+## BOD-QA-02 / QA-001 · 10/12/2026
+
+**IMPLEMENTADO / EN VALIDACIÓN manual.** La navegación móvil tenía HTML legacy independiente que aún enlazaba Mantenimiento, aunque `assets/sidebar.html` ya lo había retirado. `assets/inject-sidebar.js` ahora sustituye el cuerpo móvil por una copia del sidebar **después** de los filtros de sesión/permisos/rutas; crea offcanvas cuando el documento no lo trae. IDs/referencias collapse móviles con prefijo para no colisionar; mismo catálogo de enlaces/estado activo y componentes existentes, sin eliminar rutas/funcionalidades/permisos de Mantenimiento ni modificar el marco.
+
+Verificado en Chrome headless con fixtures HTTP locales: igualdad de enlaces escritorio/móvil, ausencia de Mantenimiento en el DOM final, IDs únicos y destinos collapse válidos. Los bloques estáticos históricos de los HTML no son la fuente de navegación tras inicializar. Pendiente humano: móvil/escritorio, abrir/cerrar grupos y navegar desde varios módulos con roles distintos, temas y logout/configuración. No se verificó producción ni se desplegó.
+
 Actualización BOD-UI-07 · 2026-12-04. Describe el **marco persistente con iframe ya existente**; no migración a SPA ni cambio de seguridad en esta intervención.
 
 ## Arquitectura vigente

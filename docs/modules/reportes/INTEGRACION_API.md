@@ -25,9 +25,9 @@ Permisos de cada tipo son AND y coinciden con el backend: Ventas REP_VENTAS; Inv
 
 ## Exportaciones y límites
 
-- **Excel (XML 2003), extensión .xml**: compatible con Excel, no XLSX. Identidad, metadatos, indicadores y todas las filas; tipos numéricos, IDs como texto y sin fórmulas a partir de contenido externo.
-- **PDF multipágina** real descargable, identidad textual/fechas/filtros/indicadores/totales/tabla; sin gráficos incrustados ni validez SUNAT. WinAnsi: si un carácter no es representable, error comprensible y alternativa XML Unicode, no sustitución silenciosa.
-- No se instalaron dependencias. >50 000 filas provoca 413 con solicitud de reducir filtros, nunca exportación parcial. Detalles/historiales tienen sus propias páginas.
+- **Excel OOXML real (.xlsx), QA-003**: generado con POI en backend; hojas Información/Reporte con metadatos, indicadores y todas las filas, tipos numéricos/fechas/booleanos, IDs como texto y sin fórmulas a partir de contenido externo. Botón Excel (.xlsx), Accept OOXML y descarga con extensión correcta; no se renombra un XML.
+- **PDF multipágina, QA-002**: PDFBox en backend, identidad/fechas/filtros/indicadores/totales/tabla, A4 vertical/horizontal según columnas y bandas si son numerosas, encabezados completos/repetidos y texto envuelto con métricas reales. Sin gráficos incrustados ni validez SUNAT. WinAnsi: carácter no representable produce error comprensible y alternativa XLSX Unicode, no sustitución silenciosa.
+- No se instalaron dependencias frontend. >50 000 filas provoca 413 con solicitud de reducir filtros, nunca exportación parcial. Detalles/historiales tienen sus propias páginas.
 - Stock/valoración y estados de padrón/autorización son actuales donde se indica; rotación comercial, ventas y recepciones corresponden al periodo. Créditos diferencian otorgamiento/abono del periodo y saldo al corte conciliado. Costos actuales son estimaciones, faltantes son «No verificable», no ceros simulados. Categorías/nombres sin snapshot y timestamps antiguos sin zona tienen límites históricos que deben revisarse.
 
 ## Archivos y validación
@@ -36,3 +36,11 @@ Permisos de cada tipo son AND y coinciden con el backend: Ventas REP_VENTAS; Inv
 - Backend: **15 tests focalizados correctos**, sin datasource ni SQL; autorización, filtros, composición/preagregación, decimales, XML/PDF y límites. Java compilado en esas comprobaciones; JS/manifiesto/imports/whitespace revisados. No navegador ni UI automatizada, HTTP/PostgreSQL reales, servicios o despliegue.
 - **No requiere migración nueva.** Usa expansiones comerciales existentes y no tablas/triggers de Seguridad. Prerrequisitos de arranque de cambios SEG preexistentes en el workspace no se modifican ni se dan por aplicados.
 - Pendiente: validación manual financiera/HTTP/visual con checklist único del contrato backend: concordancia con módulos operativos, packs, filtros/fronteras Lima, deuda histórica, varios turnos, costos estimados/faltantes, permisos/costos ocultos, exportación de todas las filas, errores parciales del Dashboard, temas/móvil/teclado/scroll. Sin SQL, commits/push/despliegues ni activación de V2.
+
+## BOD-QA-02 — exportaciones · 10/12/2026
+
+**IMPLEMENTADO / EN VALIDACIÓN manual.** Causas cotejadas directamente: XML 2003 enviado/descargado como `.xml` (el navegador lo presenta como árbol), y PDF monoespaciado de 7 puntos con columnas fijas/cabeceras recortadas sin medición real. Generador común corregido en backend, sin modificar consultas ni totales; detalle contractual y evidencia en su documento homónimo.
+
+Frontend: `assets/analitica-ui.js` y `reportes/reportes.js`; mismo cliente HTTP, filtros aplicados, permisos y formato lógico `excel|pdf`. Sintaxis comprobada; Accept/nombre/extensión cotejados, cabeceras HTTP comprobadas en tests de controlador backend. Backend: 18 casos dirigidos de analítica, reapertura XLSX/PDF y renderizado/medición PDF sin DB, no pruebas reales Microsoft Excel.
+
+Pendiente manual: exportar los nueve reportes con filtro/orden aplicados, cero resultados y varias páginas; abrir `.xlsx` en Microsoft Excel sin aviso de reparación, cotejar tipos/fechas/importes/cantidades/IDs/totales/todas las filas. Abrir PDF en navegador/lector, comprobar encabezado/filtros/columnas/bandas/numeración/filas largas, sin cortes ni superposición. Validar permisos de exportación y valores contra reportes operativos. Sin commit/push/despliegue.
