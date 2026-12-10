@@ -10,6 +10,7 @@ const files = [
   "serve.json",
   "assets/ilustraciones/bodega-login.svg",
   "assets/marca/isotipo.svg",
+  "assets/downloads/Bodega-Tia-Martha.apk",
   "assets/vendor/zxing-0.21.3/index.min.js",
   "assets/vendor/zxing-0.21.3/LICENSE",
   ...[

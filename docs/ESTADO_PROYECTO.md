@@ -1,5 +1,16 @@
 # Estado del proyecto — Frontend Bodega Tía Martha
 
+## BOD-APK-02 — descarga Android desde Dashboard · 10/12/2026
+
+**IMPLEMENTADO / EN VALIDACIÓN manual**, sin despliegue. Git frontend inicialmente limpio. Solo frontend: `inicio/inicio.js`, `serve.json`, `scripts/serve-public.js`, nuevo `assets/downloads/Bodega-Tia-Martha.apk` y este estado.
+
+- Copia binaria del APK debug BOD-APK-01, sin modificar/recompilar: **1 234 690 bytes (≈1,18 MiB)**. SHA-256 original/copia/descarga local iguales: `d6ebb8fc8e3fe4d3cde31ee9ce696a5b9c37fb9405e5c8c231b860fc3b371445`.
+- Botón «Descargar APK» con icono junto a Actualizar, secundario outlined con tokens institucionales por tema, mismas dimensiones y flex-wrap móvil. Aviso visible: versión Android de prueba, Android 8.0 o superior. Se incorpora tras obtener sesión; guard/permisos del Dashboard conservados.
+- Ruta relativa `../assets/downloads/Bodega-Tia-Martha.apk` (desde Inicio); URL pública estática `/assets/downloads/Bodega-Tia-Martha.apk`. Descarga directa con nombre `Bodega-Tia-Martha.apk`, sin pestañas, servicios externos ni credenciales adicionales; el archivo estático no incorpora un nuevo control de acceso.
+- Incluido en manifiesto público; MIME `application/vnd.android.package-archive`, `Content-Disposition: attachment`, nombre fijo, `no-cache` y `nosniff` en serve.json. No excluido de Git ni Docker; 1,18 MiB queda por debajo del límite habitual de GitHub de 100 MiB y no se identificó impedimento por tamaño. COPY del Dockerfile y manifiesto existentes incluyen el recurso; no se verificaron cuotas/remoto/versión Railway publicados.
+- Verificado: sintaxis JS/JSON, copia de staging con manifiesto real y HTTP local mediante serve-handler, cabeceras/nombre/tamaño/hash y descarga real en Chrome headless sin pestaña nueva. Geometría 1280/375/320 px, claro/oscuro: sin desbordamiento y misma altura de ambos botones; Actualizar conserva peticiones con API simulada. Sin cambios a indicadores/gráficos/lógica, QA-02, lector, backend/DB o repositorio Android.
+- Pendiente usuario: aceptación visual humana, descargar/abrir e instalar desde navegador Android real y comprobar en Railway tras despliegue autorizado/reinicio de estáticos. El WebView del APK BOD-APK-01 tiene una allowlist de descargas que no incluye APK; la autodescarga desde esa app no está soportada por esa versión y no se amplió aquí. APK continúa pendiente de aceptación funcional en dispositivo. Sin commit/push/despliegue.
+
 ## BOD-QA-02 — correcciones finales · 10/12/2026
 
 **IMPLEMENTADO / EN VALIDACIÓN manual**, no desplegado. Ambos Git inicialmente limpios; BOD-SCAN-01 existente preservado.

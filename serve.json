@@ -1,6 +1,17 @@
 {
   "cleanUrls": false,
   "directoryListing": false,
+  "headers": [
+    {
+      "source": "assets/downloads/Bodega-Tia-Martha.apk",
+      "headers": [
+        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"Bodega-Tia-Martha.apk\"" },
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/", "destination": "/index.html" }
   ]

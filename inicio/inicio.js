@@ -5,8 +5,18 @@ import { nombres,permite,el,indicadores,graficos,tabla,errorVisible,carga } from
 const main=document.querySelector("main"),movil=main.querySelector("header");
 const header=el("div",null,"d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 ana-encabezado");
 const actualizar=el("button","Actualizar Dashboard","btn btn-primary btn-sm");actualizar.type="button";
+const acciones=el("div",null,"d-flex flex-column gap-1"),botones=el("div",null,"d-flex flex-wrap align-items-center gap-2");
+botones.append(actualizar);acciones.append(botones);
+const apk=el("a",null,"btn btn-outline-secondary btn-sm d-inline-flex align-items-center");
+apk.href="../assets/downloads/Bodega-Tia-Martha.apk";apk.download="Bodega-Tia-Martha.apk";
+apk.style.setProperty("--ui-outline","var(--color-link)");
+apk.style.setProperty("--ui-outline-bg","var(--color-primary-soft)");
+const iconoApk=el("i",null,"bi bi-download me-1 lh-1");iconoApk.setAttribute("aria-hidden","true");
+apk.append(iconoApk,document.createTextNode("Descargar APK"));
+const ayudaApk=el("small","Versión Android de prueba · Android 8.0 o superior.","text-muted");
+ayudaApk.id="inicio-apk-ayuda";apk.setAttribute("aria-describedby",ayudaApk.id);
 const tiempo=el("p","Sin actualizar","small text-muted");
-header.append(el("h1","Inicio · Estado del negocio","h4 mb-0"),actualizar);
+header.append(el("h1","Inicio · Estado del negocio","h4 mb-0"),acciones);
 const acceso=el("nav",null,"d-flex flex-wrap gap-2 mb-3"),paneles=el("div",null,"row g-3");
 acceso.setAttribute("aria-label","Accesos operativos autorizados");
 main.replaceChildren(...[movil,header,tiempo,acceso,paneles].filter(Boolean));
@@ -48,6 +58,7 @@ async function cargar(){
 actualizar.addEventListener("click",()=>conBotonCargando(actualizar,cargar,"Actualizando…"));
 try{
   sesion=await obtenerSesion({forzar:true});
+  botones.append(apk);acciones.append(ayudaApk);
   for(const [label,[permiso,url]] of Object.entries(permisosAcceso)){
     if(!sesion.permisos?.includes("*")&&!sesion.permisos?.includes(permiso))continue;
     const a=el("a",label,"btn btn-outline-secondary btn-sm");a.href=url;acceso.append(a);
